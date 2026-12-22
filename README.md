@@ -19,6 +19,14 @@ make serve
 
 In another terminal, `curl -fsS http://127.0.0.1:8000/health` returns `{"status":"ok","service":"atlas-ai"}`. Stop the API with Ctrl+C. No database or model is required for liveness. Optional overrides are listed in [.env.example](.env.example). Put them in an untracked `.env` or export them in the shell. The API disables request access logs.
 
+## One-command demo
+
+After installing the prerequisites and pulling the two models below, run `make demo`. It starts the Compose database, uses a running loopback Ollama or launches one temporarily, and runs the API on an ephemeral local port. It removes only its own generated test databases. Stop the database with `make stop`. For the normal API and real model tests, use `make models` in a separate terminal if Ollama is stopped.
+
+The demonstration imports [Finch](examples/finch.md) and [Heron](examples/heron.md) twice and starts a second API process. The checks require stable document IDs, a separate citation per comparison fact, exact matches against the original line ranges and no citations for an unknown policy. A new database then receives a modified copy of one fact.
+
+**Observed on Ollama 0.40.25.** With `qwen3-embedding:0.6b` and `qwen3:4b-instruct`, the Chinese comparison returned 20 seconds for Finch and 90 seconds for Heron. Manual inspection confirmed that line 5 of each English manual states its respective replay duration. Neither manual mentions refunds. The model declined the refund question. Changing only the Finch replay duration to 47 seconds changed the answer to 47 seconds.
+
 ## Local database
 
 Compose runs PostgreSQL 16 with pgvector 0.8.1 on loopback port 55432. The Compose login is a public development default. Use only on a trusted single-user machine. Keep the named volume with `make stop` and restart with `make db`. Run `make migrate` before the first use. `GET /ready` reports 503 if the database or migrated schema is unavailable. `make test` creates and removes its own randomly named test database on this server.
