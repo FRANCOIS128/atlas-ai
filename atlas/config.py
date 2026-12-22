@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     embedding_model: str = Field(
         default="qwen3-embedding:0.6b", pattern=r"^[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+$"
     )
+    chat_model: Literal["qwen3:4b-instruct"] = "qwen3:4b-instruct"
     model_timeout: float = Field(default=120, gt=0, le=600)
 
     @property

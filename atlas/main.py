@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
+from atlas.answers import router as answers_router
 from atlas.config import Settings
 from atlas.database import Chunk, Document, engine_for
 from atlas.documents import router as documents_router
@@ -29,6 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.models = Ollama(app.state.settings)
     app.include_router(documents_router)
     app.include_router(retrieval_router)
+    app.include_router(answers_router)
 
     @app.get("/ready")
     def ready():

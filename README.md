@@ -2,7 +2,7 @@
 
 Atlas AI is a planned multi-document assistant for people who need to check an answer against the original text. Support engineers could compare product manuals, and students could trace an explanation back to lecture notes. The goal is to accept questions in English or Chinese and use retrieval-augmented generation (RAG) to connect every key claim to a source passage.
 
-**Status:** Phase 1 is in progress. The local API checks liveness and database readiness. The API imports and searches text. Answer generation is planned.
+**Status:** Phase 1 is in progress. The local API checks liveness and database readiness. It supports import, search and evidence-based answers.
 
 ## Local development
 
@@ -41,11 +41,17 @@ Search uses exact pgvector cosine distance with 1 minus distance as the score. E
 
 A local run with Ollama 0.40.25 and Qwen3 Embedding 0.6B (digest `ac6da0dfba84`) ranked the three English passages for “离线时能保存多少条消息？” as `messages.md` (0.82753), `drafts.md` (0.59916) and `screen.md` (0.39817). These are observed similarities for this fixture, not calibrated confidence scores.
 
+## Grounded answers
+
+With the same local Ollama service running, use `ollama pull qwen3:4b-instruct`. Send a JSON body such as `{"question":"离线时能保存多少条消息？", "top_k":5}` to `POST /ask`. The API sends retrieved passages to the local model as data, with no tools. It requests a structured list of claims, each with a source identifier and a verbatim quote. The server validates identifiers against that retrieval, checks quote membership, checks numeric tokens, and attaches the actual source text and line range. Citation numbers are local to each answer. The persistent locator is the chunk ID.
+
+An answer has status `answered`, `insufficient_evidence` or `empty_library`. The latter two return no citations. A model mismatch (409), malformed output or invalid citation (502), unavailable model (503) or timeout (504) also returns no citations. Check the cited text before relying on an answer. Structural checks cannot establish that a claim logically follows from its source or exclude every prompt injection.
+
 ## First user story
 
 A support engineer uploads two English manuals and asks in Chinese how long the product can work offline and what happens when it reconnects. If the limits differ by version, the answer should give both limits and cite the exact paragraph in each manual. If neither manual covers reconnection, the answer should say that the manuals leave that question open.
 
-The first local API will return paragraph references that can be checked against the input. Later phases will add PDF page references, clickable citations, shared workspaces and access controls.
+The local API returns paragraph references that can be checked against the input. Later phases will add PDF page references, clickable citations, shared workspaces and access controls.
 
 ## Design direction
 
