@@ -21,3 +21,7 @@ migrate:
 
 stop:
 	docker compose stop db
+
+.PHONY: test-real
+test-real:
+	ATLAS_REAL=1 uv run --locked pytest -q -s

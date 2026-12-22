@@ -2,7 +2,7 @@
 
 Atlas AI is a planned multi-document assistant for people who need to check an answer against the original text. Support engineers could compare product manuals, and students could trace an explanation back to lecture notes. The goal is to accept questions in English or Chinese and use retrieval-augmented generation (RAG) to connect every key claim to a source passage.
 
-**Status:** Phase 1 is in progress. The local API checks liveness and database readiness. Text import is available. Retrieval and answers are planned.
+**Status:** Phase 1 is in progress. The local API checks liveness and database readiness. The API imports and searches text. Answer generation is planned.
 
 ## Local development
 
@@ -30,6 +30,16 @@ Each document is unique by filename and content fingerprint. Chunks reference th
 Use `POST /documents` with a multipart `file` field. List imports with `GET /documents` and inspect ordered passages with `GET /documents/{id}/chunks`. The same filename and SHA-256 of the original bytes reuse the document and chunk IDs. Changed bytes or another name create a separate document.
 
 The importer accepts UTF-8 TXT and Markdown files up to 1 MiB. It normalizes line endings, treats Markdown ATX headings as section paths, and separates paragraphs at blank lines. Long paragraphs split every 800 Unicode code points with zero overlap. Source lines and positions start at one. Empty passages are skipped. The limits are 4,096 chunks per document and 1,024 characters per section path.
+
+## Vector search
+
+Run Ollama locally with `OLLAMA_NO_CLOUD=1 ollama serve`, then `ollama pull qwen3-embedding:0.6b` in a second terminal. The server connects only to 127.0.0.1 on the configured port (11434 by default). No model is required for the default test suite, which substitutes test vectors. Use `make test-real` for the additional live ranking test.
+
+Uploads persist the source before synchronous indexing. Re-upload the same file or send `POST /documents/{id}/index` to retry after a failure. Only fully indexed documents appear in `POST /search`. Send a JSON body such as `{"query":"How long does offline mode last?", "top_k":3}`. The limit defaults to 5 and must be between 1 and 10.
+
+Search uses exact pgvector cosine distance with 1 minus distance as the score. Each document stores the Ollama tag and digest. A mismatch returns 409. Restore the previous model or use a separate empty database. A different dimension requires a schema migration. The default embedding has 1,024 dimensions.
+
+A local run with Ollama 0.40.25 and Qwen3 Embedding 0.6B (digest `ac6da0dfba84`) ranked the three English passages for “离线时能保存多少条消息？” as `messages.md` (0.82753), `drafts.md` (0.59916) and `screen.md` (0.39817). These are observed similarities for this fixture, not calibrated confidence scores.
 
 ## First user story
 

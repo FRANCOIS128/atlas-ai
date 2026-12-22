@@ -37,7 +37,16 @@ def engine(test_settings):
         db.dispose()
 
 
+class StubModels:
+    def identity(self):
+        return "test-model@unit"
+
+    def embed(self, texts):
+        return [[1.0] + [0.0] * 1023 for _ in texts]
+
+
 @pytest.fixture
 def client(engine, test_settings):
     with TestClient(create_app(test_settings)) as api:
+        api.app.state.models = StubModels()
         yield api

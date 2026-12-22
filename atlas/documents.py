@@ -1,17 +1,16 @@
 import re
 from hashlib import sha256
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
 
-from atlas.database import Chunk, Document, session_for
+from atlas.database import Chunk, Document
+from atlas.retrieval import DB, index_document
 
 router = APIRouter(prefix="/documents")
-DB = Annotated[Session, Depends(session_for)]
+
 MAX_BYTES = 1_048_576
 CHUNK_CHARS = 800
 HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+)$")
@@ -87,7 +86,7 @@ def read_file(file: UploadFile):
 
 
 @router.post("", response_model=DocumentInfo)
-def ingest(file: UploadFile, db: DB):
+def ingest(file: UploadFile, request: Request, db: DB):
     name, fingerprint, text = read_file(file)
     doc_id = db.scalar(
         insert(Document)
@@ -96,9 +95,12 @@ def ingest(file: UploadFile, db: DB):
         .returning(Document.id)
     )
     if doc_id is None:
-        return db.scalars(
-            select(Document).where(Document.filename == name, Document.fingerprint == fingerprint)
+        existing_id = db.scalars(
+            select(Document.id).where(
+                Document.filename == name, Document.fingerprint == fingerprint
+            )
         ).one()
+        return index_document(db, existing_id, request.app.state.models)
     count = 0
     for count, part in enumerate(split_text(text, name.lower().endswith(".md")), 1):
         if count > 4096 or len(part.section) > 1024:
@@ -109,7 +111,12 @@ def ingest(file: UploadFile, db: DB):
     if not count:
         raise HTTPException(422, "No non-empty passages.")
     db.commit()
-    return db.get(Document, doc_id)
+    return index_document(db, doc_id, request.app.state.models)
+
+
+@router.post("/{document_id}/index", response_model=DocumentInfo)
+def retry(document_id: int, request: Request, db: DB):
+    return index_document(db, document_id, request.app.state.models)
 
 
 @router.get("", response_model=list[DocumentInfo])
