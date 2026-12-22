@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from atlas.config import Settings
 from atlas.database import Chunk, Document, engine_for
+from atlas.documents import router as documents_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -23,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings or Settings()
 
     app.state.engine = engine_for(app.state.settings)
+    app.include_router(documents_router)
 
     @app.get("/ready")
     def ready():

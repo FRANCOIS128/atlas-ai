@@ -8,6 +8,7 @@ dependencies = [
     "pgvector>=0.4,<1",
     "psycopg[binary]>=3.2,<4",
     "pydantic-settings>=2.7,<3",
+    "python-multipart>=0.0.20",
     "sqlalchemy>=2.0,<2.1",
     "uvicorn>=0.34,<1",
 ]

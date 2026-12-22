@@ -2,7 +2,7 @@
 
 Atlas AI is a planned multi-document assistant for people who need to check an answer against the original text. Support engineers could compare product manuals, and students could trace an explanation back to lecture notes. The goal is to accept questions in English or Chinese and use retrieval-augmented generation (RAG) to connect every key claim to a source passage.
 
-**Status:** Phase 1 is in progress. The local API checks liveness and database readiness. Document ingestion, retrieval and answers are planned.
+**Status:** Phase 1 is in progress. The local API checks liveness and database readiness. Text import is available. Retrieval and answers are planned.
 
 ## Local development
 
@@ -24,6 +24,12 @@ In another terminal, `curl -fsS http://127.0.0.1:8000/health` returns `{"status"
 Compose runs PostgreSQL 16 with pgvector 0.8.1 on loopback port 55432. The Compose login is a public development default. Use only on a trusted single-user machine. Keep the named volume with `make stop` and restart with `make db`. Run `make migrate` before the first use. `GET /ready` reports 503 if the database or migrated schema is unavailable. `make test` creates and removes its own randomly named test database on this server.
 
 Each document is unique by filename and content fingerprint. Chunks reference the parent and carry a unique ordinal within it, a section, a line range and a nullable 1024-dimensional vector. A document starts pending.
+
+## Importing documents
+
+Use `POST /documents` with a multipart `file` field. List imports with `GET /documents` and inspect ordered passages with `GET /documents/{id}/chunks`. The same filename and SHA-256 of the original bytes reuse the document and chunk IDs. Changed bytes or another name create a separate document.
+
+The importer accepts UTF-8 TXT and Markdown files up to 1 MiB. It normalizes line endings, treats Markdown ATX headings as section paths, and separates paragraphs at blank lines. Long paragraphs split every 800 Unicode code points with zero overlap. Source lines and positions start at one. Empty passages are skipped. The limits are 4,096 chunks per document and 1,024 characters per section path.
 
 ## First user story
 
