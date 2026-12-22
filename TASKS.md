@@ -1,10 +1,10 @@
 # Phase 1 — Minimal local RAG
 
-**Status:** All seven units are pending. Wait for explicit authorization to start Phase 1.
+**Status:** 1 of 7 units complete.
 
 Work in order, one independently verified unit at a time. Follow [AGENTS.md](AGENTS.md) and the [roadmap](docs/ROADMAP.md). Each unit includes its own tests and any documentation needed to repeat them.
 
-- [ ] **1. API** — Start FastAPI on loopback. Verify startup and a health request without requiring a database or model.
+- [x] **1. API** — Start FastAPI on loopback. Verify startup and a health request without requiring a database or model.
 - [ ] **2. Database** — Set up PostgreSQL and pgvector. Apply the schema to an empty database and test persistence and retrieval of document and passage records.
 - [ ] **3. Chunking** — Ingest plain text and Markdown. Test paragraph boundaries, stable source references, empty input and long passages. Check that each chunk maps back to the original text.
 - [ ] **4. Vector retrieval** — Generate real local embeddings, store them in pgvector and retrieve ranked passages. Verify that Chinese and English queries find the expected English paragraph in a small corpus.

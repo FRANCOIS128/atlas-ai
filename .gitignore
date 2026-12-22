@@ -8,6 +8,7 @@ Thumbs.db
 .env.*
 *.env
 .envrc
+!.env.example
 .venv/
 venv/
 
