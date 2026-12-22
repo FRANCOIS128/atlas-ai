@@ -2,20 +2,28 @@
 
 Atlas AI is a planned multi-document assistant for people who need to check an answer against the original text. Support engineers could compare product manuals, and students could trace an explanation back to lecture notes. The goal is to accept questions in English or Chinese and use retrieval-augmented generation (RAG) to connect every key claim to a source passage.
 
-**Status:** Phase 1 is in progress. The loopback-only API exposes a health check. Document ingestion, retrieval and answers are planned.
+**Status:** Phase 1 is in progress. The local API checks liveness and database readiness. Document ingestion, retrieval and answers are planned.
 
 ## Local development
 
-Use Python 3.12, Make and uv 0.14.0. If uv is missing, install it in an isolated tool environment with `pipx install uv==0.14.0`. From the repository root run:
+Use Python 3.12, Docker Compose v2, Make and uv 0.14.0. If uv is missing, install it in an isolated tool environment with `pipx install uv==0.14.0`. From the repository root run:
 
 ```sh
 make setup
+make db
+make migrate
 make lint
 make test
 make serve
 ```
 
 In another terminal, `curl -fsS http://127.0.0.1:8000/health` returns `{"status":"ok","service":"atlas-ai"}`. Stop the API with Ctrl+C. No database or model is required for liveness. Optional overrides are listed in [.env.example](.env.example). Put them in an untracked `.env` or export them in the shell. The API disables request access logs.
+
+## Local database
+
+Compose runs PostgreSQL 16 with pgvector 0.8.1 on loopback port 55432. The Compose login is a public development default. Use only on a trusted single-user machine. Keep the named volume with `make stop` and restart with `make db`. Run `make migrate` before the first use. `GET /ready` reports 503 if the database or migrated schema is unavailable. `make test` creates and removes its own randomly named test database on this server.
+
+Each document is unique by filename and content fingerprint. Chunks reference the parent and carry a unique ordinal within it, a section, a line range and a nullable 1024-dimensional vector. A document starts pending.
 
 ## First user story
 

@@ -10,3 +10,11 @@ class Settings(BaseSettings):
     )
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["INFO", "WARNING", "ERROR"] = "INFO"
+    db_port: int = Field(default=55432, ge=1, le=65535)
+    db_name: str = Field(default="atlas", pattern=r"^atlas(?:_[a-z0-9_]{1,50})?$")
+
+    @property
+    def database_url(self) -> str:
+        return (
+            f"postgresql+psycopg://atlas:atlas-local-only@127.0.0.1:{self.db_port}/{self.db_name}"
+        )

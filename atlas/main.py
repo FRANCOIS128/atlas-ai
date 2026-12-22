@@ -1,14 +1,37 @@
 import logging
+from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from atlas.config import Settings
+from atlas.database import Chunk, Document, engine_for
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    app = FastAPI(title="Atlas AI")
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        try:
+            yield
+        finally:
+            app.state.engine.dispose()
+
+    app = FastAPI(title="Atlas AI", lifespan=lifespan)
     app.state.settings = settings or Settings()
+
+    app.state.engine = engine_for(app.state.settings)
+
+    @app.get("/ready")
+    def ready():
+        try:
+            with app.state.engine.connect() as conn:
+                conn.execute(select(Document, Chunk).join(Chunk).limit(0))
+        except SQLAlchemyError:
+            return JSONResponse({"status": "unavailable"}, status_code=503)
+        return {"status": "ready"}
 
     @app.get("/health")
     def health() -> dict[str, str]:

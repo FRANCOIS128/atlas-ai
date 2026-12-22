@@ -11,3 +11,13 @@ lint:
 
 test:
 	uv run --locked pytest -q
+
+.PHONY: db migrate stop
+db:
+	docker compose up -d --wait db
+
+migrate:
+	uv run --locked alembic upgrade head
+
+stop:
+	docker compose stop db

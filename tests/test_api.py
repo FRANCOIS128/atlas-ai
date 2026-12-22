@@ -18,3 +18,12 @@ def test_invalid_settings_rejected_without_echoing_values(monkeypatch, key, valu
     with pytest.raises(ValidationError) as error:
         create_app()
     assert value not in str(error.value)
+
+
+def test_database_outage_does_not_break_liveness(monkeypatch):
+    monkeypatch.setenv("ATLAS_DB_PORT", "1")
+    with TestClient(create_app()) as client:
+        assert client.get("/health").status_code == 200
+        response = client.get("/ready")
+        assert response.status_code == 503
+        assert response.json() == {"status": "unavailable"}
