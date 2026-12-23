@@ -1,0 +1,54 @@
+{
+  "config": {
+    "manifest": "25f1de0e5455d270a72e4e049f020bebe98a2fb66aa057fdd7d808269abd9cba",
+    "embedding": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "instruction": "Instruct: Retrieve passages that answer the question.\nQuery: ",
+    "metric": "exact cosine",
+    "k": 5,
+    "rrf_c": 60,
+    "depth": 10,
+    "diagnostic_depth": 20,
+    "routes": [
+      "dense",
+      "keyword",
+      "rrf",
+      "rerank",
+      "rrf20",
+      "rerank20"
+    ],
+    "passes": 3,
+    "postgres": "16.12 (Debian 16.12-1.pgdg12+1)",
+    "pgvector": "0.8.1",
+    "ollama": "0.40.25",
+    "rerank": {
+      "model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "revision": "1427fd652930e4ba29e8149678df786c240d8825",
+      "sha256": {
+        "tokenizer.json": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+        "onnx/model_qint8_arm64.onnx": "1825907d6c1a9001ff78124780bbde20a614a8c3df3b63409cf3c72c6fe5c8b4"
+      },
+      "token_limit": 256,
+      "pool_and_batch": 10,
+      "threads": 4,
+      "provider": "CPUExecutionProvider"
+    },
+    "packages": {
+      "tokenizers": "0.23.3",
+      "onnxruntime": "1.32.0",
+      "numpy": "2.5.5",
+      "sqlalchemy": "2.0.59",
+      "psycopg": "3.3.10"
+    },
+    "lock": "29f7338ad11bb232ab1d89c4f6e8b92620e12aa123d17e968d3f7f736fd72013"
+  },
+  "fingerprint": "00a7e58ed994ea0946e590f49c497f715cb6d1912be5a8589b0c0b476a304777",
+  "machine": {
+    "system": "Darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "processor": "Apple M3 Pro",
+    "python": "3.12.0",
+    "memory_bytes": "19327352832"
+  },
+  "requests_sha256": "8a56c643ae9d986936bae829948d6c1417e9fe6c22339b9d02b5bddd1536dd47"
+}

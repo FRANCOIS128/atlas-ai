@@ -74,3 +74,8 @@ reader-check: db web-build
 reranker:
 	$(UV) sync --locked --extra rerank
 	$(UV) run --locked --extra rerank python -m scripts.fetch_reranker
+
+.PHONY: benchmark
+benchmark: db
+	$(UV) run --locked --extra rerank python -u -m experiments.compare
+	$(UV) run --locked --extra rerank python -m experiments.report
