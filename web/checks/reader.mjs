@@ -83,7 +83,7 @@ try {
   await page.route("**/api/collections/1/conversations/123/messages", (r) =>
     r.fulfill({ json: [entry] }),
   );
-  await page.route("**/api/documents/**", (route) => {
+  await page.route("**/api/documents/*/versions/**", (route) => {
     const url = new URL(route.request().url()).pathname;
     lookups.push(url);
     const c = citations.find((item) => path(item) === url);

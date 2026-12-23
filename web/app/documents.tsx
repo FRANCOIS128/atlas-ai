@@ -28,7 +28,7 @@ export default function Documents({
   const [failures, setFailures] = useState<Failure[]>([]);
   const [active, setActive] = useState("");
   const [deleting, setDeleting] = useState<Removal>();
-  const [cleanup, setCleanup] = useState<Removal>();
+  const [cleanup, setCleanup] = useState<Removal[]>([]);
   const [dragging, drag] = useState(false);
   const [busy, setBusy] = useState(false);
   const modal = useRef<HTMLDialogElement>(null);
@@ -42,11 +42,15 @@ export default function Documents({
     let timer: number;
     async function load() {
       try {
-        const [docs, jobs] = await Promise.all([
+        const [docs, jobs, pending] = await Promise.all([
           library.documents(id, c.signal),
           json<Job[]>("/imports?collection_id=" + id, { signal: c.signal }),
+          json<Removal[]>("/documents/cleanup-pending?collection_id=" + id, {
+            signal: c.signal,
+          }),
         ]);
         if (c.signal.aborted) return;
+        setCleanup(pending);
         const byDoc = new Map(jobs.map((j) => [j.document_id, j]));
         setRows(docs.map((doc) => ({ doc, job: byDoc.get(doc.id) })));
         if (jobs.some((j) => ["processing", "queued"].includes(j.status)))
@@ -104,12 +108,11 @@ export default function Documents({
     setBusy(true);
     setNotice("");
     try {
-      const result = await json<{ cleanup_pending?: boolean }>(path, {
+      await json(path, {
         method: removal ? "DELETE" : "POST",
       });
       if (removal) {
         removed(removal.id);
-        setCleanup(result.cleanup_pending ? removal : undefined);
         setFailures((old) => old.filter((f) => f.documentId !== removal.id));
       }
     } catch {
@@ -199,17 +202,17 @@ export default function Documents({
             </button>
           </div>
         )}
-        {cleanup && (
-          <div className="warning">
-            {cleanup.filename} 已删除，原文件等待清理。
+        {cleanup.map((item) => (
+          <div key={item.id} className="warning">
+            {item.filename} 已删除，原文件等待清理。
             <button
               disabled={busy}
-              onClick={() => act("/documents/" + cleanup.id, cleanup)}
+              onClick={() => act("/documents/" + item.id, item)}
             >
               重试清理
             </button>
           </div>
-        )}
+        ))}
       </div>
       <h2>文档 {rows && <span>{rows.length}</span>}</h2>
       {!rows ? (

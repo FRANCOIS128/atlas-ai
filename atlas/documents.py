@@ -34,6 +34,11 @@ class DocumentInfo(BaseModel):
     model: str | None
 
 
+class PendingCleanup(BaseModel):
+    id: int
+    filename: str
+
+
 class Passage(BaseModel):
     filename: str
     id: int
@@ -286,6 +291,20 @@ def documents(db: DB, collection_id: CollectionFilter = 1):
         .order_by(Document.id)
     )
     return [info(v) for v in db.scalars(query)]
+
+
+@router.get("/cleanup-pending", response_model=list[PendingCleanup])
+def pending_cleanup(db: DB, collection_id: CollectionFilter = 1):
+    require_collection(db, collection_id)
+    return db.execute(
+        select(Document.id, Document.filename)
+        .where(
+            Document.collection_id == collection_id,
+            Document.deleted.is_(True),
+            Document.cleanup_pending.is_(True),
+        )
+        .order_by(Document.id)
+    ).all()
 
 
 @router.get("/{document_id}/versions", response_model=list[DocumentInfo])

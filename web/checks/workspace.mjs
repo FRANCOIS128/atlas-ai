@@ -113,6 +113,32 @@ try {
   await button("重新连接").click();
   await button("打开资料库").click();
   await picker.waitFor();
+  const waiting = [
+    { id: 102, filename: "first.pdf" },
+    { id: 103, filename: "second.pdf" },
+  ];
+  await page.route(
+    "**/api/documents/cleanup-pending?collection_id=" + id,
+    (r) => r.fulfill({ json: waiting }),
+  );
+  await page.route("**/api/documents/102", (r) => {
+    assert.equal(r.request().method(), "DELETE");
+    waiting.shift();
+    return r.fulfill({ json: { status: "deleted", cleanup_pending: false } });
+  });
+  await page.reload();
+  await button("打开资料库").click();
+  const warnings = page.locator(".warning");
+  await warnings.filter({ hasText: "second.pdf" }).waitFor();
+  await warnings.filter({ hasText: "first.pdf" }).getByRole("button").click();
+  await warnings.filter({ hasText: "first.pdf" }).waitFor({ state: "hidden" });
+  assert.equal(waiting.length, 1);
+  await picker.selectOption("1");
+  await page.getByText("已就绪", { exact: true }).waitFor();
+  assert.equal(await warnings.count(), 0);
+  await picker.selectOption(id);
+  await warnings.filter({ hasText: "second.pdf" }).waitFor();
+  assert.equal(await warnings.count(), 1);
   assert.deepEqual(errors, []);
   console.log(
     "Collection creation, switch, persistence, mobile drawer, focus and reconnect passed.",

@@ -12,6 +12,8 @@
 
 **Stream completion fix.** The client waits for EOF after the final validated event and rejects a second terminal event. All 24 stream tests passed. Desktop and mobile Chrome each recorded one intentional disconnect and no aborted successful answers.
 
+**Cleanup recovery fix.** The API restores all pending file cleanups in the selected collection after restart. A simulated object storage failure and a browser fixture verified retrying only one of two deletions. The default suite passed 115 tests with three live checks skipped. The production browser checks passed.
+
 # Phase 2 — Document processing
 
 **Status:** 7 of 7 units complete.

@@ -1,7 +1,9 @@
+from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from atlas import jobs
 from atlas.database import Chunk, Document
+from atlas.main import create_app
 from atlas.storage import StorageError
 
 ORIGINAL = {"file": ("orbit.md", b"Orbit saves 14 clips.")}
@@ -101,3 +103,36 @@ def test_failed_dispatch_is_retryable_without_reupload(client, test_settings, mo
     assert (
         current["version_id"] == failed["version_id"] and current["text"] == "Orbit saves 36 clips."
     )
+
+
+def test_pending_cleanup_survives_restart_and_is_scoped(client, test_settings, monkeypatch):
+    other = client.post("/collections", json={"name": "Other"}).raise_for_status().json()["id"]
+    pending = "/documents/cleanup-pending"
+
+    def offline(*args):
+        raise StorageError
+
+    def remove(collection, name):
+        doc = (
+            client.post(
+                f"/documents?collection_id={collection}", files={"file": (name, b"One clip.")}
+            )
+            .raise_for_status()
+            .json()
+        )
+        assert client.delete(f"/documents/{doc['id']}").json()["cleanup_pending"]
+        return {"id": doc["id"], "filename": name}
+
+    with monkeypatch.context() as patch:
+        patch.setattr(client.app.state.storage, "remove", offline)
+        first = remove(1, "one.md")
+        second = remove(1, "two.md")
+        separate = remove(other, "one.md")
+    with TestClient(create_app(test_settings)) as reopened:
+        assert reopened.get(pending).json() == [first, second]
+        assert reopened.get(pending, params={"collection_id": other}).json() == [separate]
+        assert reopened.get(pending, params={"collection_id": 2147483647}).status_code == 404
+        assert reopened.get("/documents").json() == []
+        assert not reopened.delete(f"/documents/{first['id']}").json()["cleanup_pending"]
+        assert reopened.get(pending).json() == [second]
+        assert reopened.get(pending, params={"collection_id": other}).json() == [separate]

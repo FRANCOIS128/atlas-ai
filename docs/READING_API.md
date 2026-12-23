@@ -14,6 +14,8 @@ Use `GET /imports?collection_id=1` on page load and when changing collections. O
 
 Each row contains the [job progress fields](DOCUMENT_API.md) plus the submitted `filename` and version `number`. Use `document_id` to pair the job with the document list. A failed or pending update can appear here while `GET /documents` still shows the previous searchable version. Poll `GET /imports/{job_id}` for changes. The individual progress response keeps its original fields.
 
+After a deletion, `GET /documents/cleanup-pending?collection_id=1` lists only deleted documents whose original files still need cleanup. Each entry contains the document `id` and `filename`. Repeat `DELETE /documents/{id}` for the selected entry after storage recovers. A successful cleanup removes only that entry. Deleted documents remain outside search throughout recovery.
+
 ## Conversations
 
 Use the following routes under `/collections/{collection_id}/conversations`.
