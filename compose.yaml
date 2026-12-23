@@ -27,6 +27,36 @@ services:
       - "127.0.0.1:${ATLAS_MINIO_PORT:-19000}:9000"
     volumes:
       - minio-data:/data
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${ATLAS_REDIS_PORT:-16379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  worker:
+    profiles: ["worker"]
+    build: .
+    env_file: .cache/local-minio.env
+    environment:
+      ATLAS_COMPOSE_WORKER: "true"
+      ATLAS_DB_NAME: "${ATLAS_DB_NAME:-atlas}"
+      ATLAS_OLLAMA_PORT: "${ATLAS_OLLAMA_PORT:-11434}"
+      ATLAS_EMBEDDING_MODEL: "${ATLAS_EMBEDDING_MODEL:-qwen3-embedding:0.6b}"
+      ATLAS_MODEL_TIMEOUT: "${ATLAS_MODEL_TIMEOUT:-120}"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
 volumes:
+  redis-data:
   minio-data:
   postgres-data:

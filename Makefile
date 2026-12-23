@@ -17,14 +17,14 @@ test:
 .PHONY: db migrate stop
 db:
 	$(UV) run --locked python -m scripts.local_store init
-	docker compose up -d --wait db minio
+	docker compose up -d --wait db minio redis
 	$(UV) run --locked python -m scripts.local_store wait
 
 migrate:
 	$(UV) run --locked alembic upgrade head
 
 stop:
-	docker compose stop db minio
+	docker compose --profile worker stop worker redis minio db
 
 .PHONY: test-real
 test-real:
@@ -37,3 +37,7 @@ demo: db
 .PHONY: models
 models:
 	$(UV) run --locked python -m scripts.local_models
+
+.PHONY: worker
+worker:
+	$(UV) run --locked python -m atlas.worker

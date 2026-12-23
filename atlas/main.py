@@ -9,8 +9,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from atlas.answers import router as answers_router
 from atlas.config import Settings
-from atlas.database import Chunk, Document, DocumentVersion, engine_for
+from atlas.database import Chunk, Document, DocumentVersion, ImportJob, engine_for
 from atlas.documents import router as documents_router
+from atlas.jobs import router as imports_router
 from atlas.models import Ollama
 from atlas.retrieval import router as retrieval_router
 from atlas.storage import MissingOriginal, ObjectStore, StorageError
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse({"detail": "Original file unavailable for this version."}, 410)
         return JSONResponse({"detail": "Local object store unavailable. Retry the request."}, 503)
 
+    app.include_router(imports_router)
     app.include_router(documents_router)
     app.include_router(retrieval_router)
     app.include_router(answers_router)
@@ -45,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def ready():
         try:
             with app.state.engine.connect() as conn:
+                conn.execute(select(ImportJob).limit(0))
                 conn.execute(
                     select(Document, DocumentVersion, Chunk)
                     .select_from(Chunk)

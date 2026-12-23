@@ -1,5 +1,6 @@
 """Local object storage. Names supplied by a client never become object paths."""
 
+import os
 from contextlib import contextmanager
 from functools import cached_property
 from hashlib import sha256
@@ -43,11 +44,15 @@ class ObjectStore:
 
     @cached_property
     def client(self):
-        config = dotenv_values(".cache/local-minio.env", interpolate=False)
+        config = (
+            os.environ
+            if self.settings.compose_worker
+            else dotenv_values(".cache/local-minio.env", interpolate=False)
+        )
         if not config.get("MINIO_ROOT_PASSWORD"):
             raise StorageError
         return Minio(
-            f"127.0.0.1:{self.settings.minio_port}",
+            self.settings.minio_endpoint,
             access_key="atlas-local",
             secret_key=config["MINIO_ROOT_PASSWORD"],
             secure=False,

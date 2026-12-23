@@ -9,6 +9,11 @@ flowchart LR
     U[Local client] -->|Upload DOCX, PDF, TXT or Markdown| I[FastAPI importer]
     I -->|Paragraphs and source locations| D[(PostgreSQL 16 + pgvector)]
     I -->|Original bytes| M[(MinIO)]
+    I -->|Background job ID| Q[(Redis)]
+    Q --> W[Celery worker]
+    W -->|Fetch original| M
+    W -->|Embed chunks| E
+    W -->|Progress and passages| D
     I -->|Passages| E[Local Qwen3 Embedding]
     E -->|1024 dimensions per passage| D
     U -->|Search or ask| R[FastAPI retriever]
@@ -21,7 +26,7 @@ flowchart LR
     V -->|Answer and original excerpts| U
 ```
 
-The API runs on the host. Docker Compose runs PostgreSQL with pgvector 0.8.1 and a private MinIO instance. SQLAlchemy manages records and Alembic manages schema changes. Ollama runs both models on loopback. No paid API or personal keys are needed.
+The API runs on the host. Docker Compose runs PostgreSQL with pgvector 0.8.1 with a private MinIO instance and Redis. SQLAlchemy manages records and Alembic manages schema changes. Ollama runs both models on loopback. No paid API or personal keys are needed.
 
 ## Set up a fresh checkout
 
@@ -39,7 +44,7 @@ make lint
 make test
 ```
 
-`make setup` installs [locked dependencies](uv.lock) into `.venv`. The default Compose project is `atlas-ai`. For a second isolated checkout, set a unique `COMPOSE_PROJECT_NAME` and unused `ATLAS_DB_PORT` and `ATLAS_MINIO_PORT` values before starting Compose. Keep the same settings in each terminal, including when stopping. Compose creates the database `atlas`. Only use this instance for local development. The database login in [compose.yaml](compose.yaml) is a public development default.
+`make setup` installs [locked dependencies](uv.lock) into `.venv`. The default Compose project is `atlas-ai`. For a second isolated checkout, set a unique `COMPOSE_PROJECT_NAME` and unused `ATLAS_DB_PORT`, `ATLAS_MINIO_PORT` and `ATLAS_REDIS_PORT` values before starting Compose. Keep the same settings in each terminal, including when stopping. Compose creates the database `atlas`. Only use this instance for local development. The database login in [compose.yaml](compose.yaml) is a public development default.
 
 ### Prepare the two local models
 
@@ -158,6 +163,7 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | --- | --- | --- |
 | `ATLAS_PORT` | 8000 | API loopback port |
 | `ATLAS_LOG_LEVEL` | INFO | INFO, WARNING or ERROR |
+| `ATLAS_REDIS_PORT` | 16379 | Redis loopback port |
 | `ATLAS_MINIO_PORT` | 19000 | MinIO loopback port |
 | `ATLAS_DB_PORT` | 55432 | Compose and API database port on loopback |
 | `ATLAS_DB_NAME` | atlas | Existing application database. Changing this value does not create a database. |
@@ -170,7 +176,7 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 - **Source locations.** The importer normalizes newlines, uses Markdown ATX headings as a section path and separates paragraphs at blank lines. Long paragraphs split every 800 Unicode code points with zero overlap. Lines and positions start at one. A long line may span several chunks. Each document allows 4,096 passages and section paths up to 1,024 characters.
 - **Search.** Only fully indexed documents participate. Exact pgvector cosine search ranks by ascending distance with chunk ID as a tiebreaker. The score is one minus cosine distance. Both query endpoints accept up to 800 characters and `top_k` from 1 to 10, default 5. Similarity alone does not establish support for an answer.
 - **Answers.** The model receives numbered passages as untrusted evidence and has no tools. The API checks that IDs belong to this retrieval, that quotes occur in their passages and that numeric tokens occur in the quotes. It attaches the stored excerpt and location. Use `chunk_id` to locate a passage. Each answer has its own `source_id` numbering. These checks cannot prove entailment or prevent every prompt injection. Read the cited text before relying on the answer.
-- **Scope.** Use only on a trusted single-user machine. There is no authentication or workspace isolation. Indexing runs synchronously. PDF, DOCX, background jobs and a reader UI are outside Phase 1.
+- **Scope.** Use only on a trusted single-user machine. There is no authentication or workspace isolation. Choose synchronous uploads or background imports. A reader UI is outside this phase.
 
 ## Tests and CI
 
@@ -181,7 +187,7 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | `make test-real` | The same suite plus live bilingual ranking and grounded generation with Ollama already running |
 | `make demo` | Separate real-model HTTP scenario with an API restart and source checks |
 
-[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests. Each runner installs the locked environment, checks style, starts temporary PostgreSQL and MinIO services, applies migrations, checks schema drift with `uv run --locked alembic check` and runs the default suite. Live model checks run locally. If using the project-local uv installation, prefix the Alembic command with `.cache/bin/`.
+[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests. Each runner installs the locked environment, checks style, starts temporary PostgreSQL, MinIO and Redis services, applies migrations, checks schema drift with `uv run --locked alembic check` and runs the default suite. Live model checks run locally. If using the project-local uv installation, prefix the Alembic command with `.cache/bin/`.
 
 In a live retrieval test, “离线时能保存多少条消息？” ranked the English passages in `messages.md` (0.82753), `drafts.md` (0.59916) and `screen.md` (0.39817) in that order. These measurements describe this small fixture only.
 
@@ -225,3 +231,23 @@ PyMuPDF reads one physical page at a time, starting at 1. A printed page label i
 The DOCX reader uses python-docx in document order. Heading 1 through Heading 9 build the section path. Every main-body paragraph, including headings and empty paragraphs, counts toward the 1-based `block` number. Each table row counts as one block in place. Nonempty cell values are separated by ` | `. A merged cell contributes text only at its first occurrence. Nested tables require flattening before import.
 
 Long blocks split at 800 Unicode code points and keep the same block number. Repeated headings can share a path. Use the version and block number together, then compare the chunk excerpt with the original paragraph or table row. DOCX citations have null page and line fields. Headers, footers, floating text boxes, tracked changes and images are outside the supported body traversal. Save legacy Word formats as standard macro-free DOCX.
+
+## Background imports
+
+`make db` starts PostgreSQL, MinIO and Redis. Run `make migrate`, then keep `make models`, `make serve` and `make worker` in separate terminals. On Docker Desktop you can run the worker with `docker compose --profile worker up -d --build worker`. That worker uses the Compose network for storage and the broker, and `host.docker.internal` for the host model. Use the host worker if that address cannot reach loopback. Keep the model bound to the local machine. Stop the foreground worker with Ctrl+C before running `make stop`.
+
+The synchronous endpoints stay available. To submit a background job, use the following commands, substituting the actual document and job IDs. The second upload example targets an existing document.
+
+```sh
+api=http://127.0.0.1:8000
+curl -fsS -F file=@examples/finch.md "$api/imports"
+curl -fsS -F file=@examples/finch.md "$api/imports?document_id=1"
+curl -fsS "$api/imports/1"
+curl -fsS -X POST "$api/imports/1/retry"
+```
+
+HTTP 202 identifies a persisted job. Read `status`, `step`, `attempts`, `chunk_count`, `retryable`, `error` and `ocr_pages` from its progress endpoint. PostgreSQL tracks queued, processing, ready and failed jobs. Redis carries only the job ID on a queue named after the database. A version has one job. Resubmitting the same input finds that job. The worker commits a complete chunk set before embedding. A database lock excludes simultaneous deliveries and is released when the worker disconnects.
+
+For temporary object or model errors, two automatic retries use delays of 2 and 4 seconds. After a crash, start a replacement worker and retry the original job. A live owner keeps its work. A completed job returns its existing result. Retry a dispatch failure after restoring Redis. Correct malformed files and submit changed bytes as a new version. Use the job endpoint for pending background work.
+
+`make test` interrupts a real isolated Celery process after chunk persistence and verifies recovery and duplicate delivery. The interruption test controls timing through a loopback model double. It runs real PostgreSQL, Redis and MinIO.

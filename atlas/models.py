@@ -6,7 +6,7 @@ from atlas.config import Settings
 
 class Ollama:
     def __init__(self, settings: Settings):
-        self.url = f"http://127.0.0.1:{settings.ollama_port}/api/"
+        self.url = settings.ollama_url
         self.timeout = settings.model_timeout
         self.name = settings.embedding_model
         self.chat_model = settings.chat_model

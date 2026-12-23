@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
-from atlas.database import Chunk, Document
+from atlas.database import Chunk, Document, ImportJob
 from atlas.database import DocumentVersion as Version
 from atlas.extraction import extract_binary
 from atlas.retrieval import DB, index_document
@@ -180,12 +180,24 @@ def add_chunks(db, version, parts):
         raise HTTPException(422, "No non-empty passages.")
 
 
-def import_version(db, request, file, document_id=None):
+def prepare_upload(db, file, document_id):
     name, raw = read_file(file)
     fingerprint = sha256(raw).hexdigest()
     suffix = name.lower().rsplit(".", 1)[-1]
     processor = f"{suffix}-v1" if suffix in {"pdf", "docx"} else "v1"
     version, fresh = reserve(db, document_id, name, fingerprint, processor)
+    return version, fresh, raw
+
+
+def require_sync(db, version_id):
+    job = db.scalar(select(ImportJob).where(ImportJob.version_id == version_id))
+    if job and job.status != "ready":
+        raise HTTPException(409, f"Use /imports/{job.id} to check or retry this import.")
+
+
+def import_version(db, request, file, document_id=None):
+    version, fresh, raw = prepare_upload(db, file, document_id)
+    require_sync(db, version.id)
     if fresh:
         add_chunks(db, version, parse_file(version, raw))
     db.flush()
@@ -214,6 +226,7 @@ def retry(document_id: int, request: Request, db: DB):
         .order_by(Version.number.desc())
         .limit(1)
     )
+    require_sync(db, latest)
     return info(index_document(db, latest, request.app.state.models))
 
 

@@ -93,6 +93,22 @@ class Chunk(Base):
     embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
 
 
+class ImportJob(Base):
+    __tablename__ = "import_jobs"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued','processing','ready','failed')"),
+        CheckConstraint("attempts >= 0 AND failures >= 0"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    version_id: Mapped[int] = mapped_column(ForeignKey("document_versions.id"), unique=True)
+    status: Mapped[str] = mapped_column(default="queued")
+    step: Mapped[str] = mapped_column(default="waiting")
+    attempts: Mapped[int] = mapped_column(default=0)
+    failures: Mapped[int] = mapped_column(default=0)
+    retryable: Mapped[bool] = mapped_column(default=True)
+    error: Mapped[str | None]
+
+
 def engine_for(settings: Settings):
     return create_engine(
         settings.database_url,
