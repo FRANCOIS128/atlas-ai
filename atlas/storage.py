@@ -89,6 +89,13 @@ class ObjectStore:
             raise StorageError
         return data
 
+    def remove(self, version):
+        try:
+            with storage_errors():
+                self.client.remove_object(self.bucket, self.key(version))
+        except MissingOriginal:
+            pass
+
     def clear_test_objects(self):
         prefix = self.settings.db_name
         if not prefix.startswith("atlas_test_") or len(prefix) != len("atlas_test_") + 32:

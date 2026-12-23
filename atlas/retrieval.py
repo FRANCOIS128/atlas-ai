@@ -62,48 +62,70 @@ def active_models():
     return (
         select(Version.model)
         .join(Document, Document.active_version_id == Version.id)
-        .where(Version.status == "indexed")
+        .where(Version.status == "indexed", Document.deleted.is_(False))
         .distinct()
     )
 
 
+def lock_source(db, document_id, version_id):
+    doc = db.get(Document, document_id, with_for_update=True, populate_existing=True)
+    if doc.deleted:
+        raise HTTPException(410, "Document deleted.")
+    version = db.get(Version, version_id, with_for_update=True, populate_existing=True)
+    return doc, version
+
+
 def index_document(db: Session, version_id: int, models: Ollama):
-    version = db.get(Version, version_id, with_for_update=True)
+    version = db.get(Version, version_id)
     if version is None:
         raise HTTPException(404, "Unknown version.")
+    doc_id = version.document_id
+    if db.get(Document, doc_id).deleted:
+        raise HTTPException(410, "Document deleted.")
     if version.status == "indexed":
         require_same(version.model, models.identity())
         return version
-    doc = db.get(Document, version.document_id, with_for_update=True)
+    source = select(Chunk).where(Chunk.version_id == version_id).order_by(Chunk.position)
+    inputs = [
+        (part.id, f"{version.filename}\n{part.section}\n{part.text}") for part in db.scalars(source)
+    ]
+    if not inputs:
+        raise HTTPException(409, "No extracted passages. Retry the original import.")
+    # Release the read transaction while the model is working. Do not block newer uploads.
+    db.commit()
     try:
         ident = models.identity()
-        # Serialize model selection across concurrent imports, including the first two.
-        db.execute(select(func.pg_advisory_xact_lock(1745971)))
-        existing = db.scalars(active_models())
-        for old in existing:
-            require_same(old, ident)
-        parts = db.scalars(
-            select(Chunk).where(Chunk.version_id == version_id).order_by(Chunk.position)
-        ).all()
-        for start in range(0, len(parts), 16):
-            batch = parts[start : start + 16]
-            vectors = encode(models, [f"{version.filename}\n{c.section}\n{c.text}" for c in batch])
-            for c, vector in zip(batch, vectors, strict=True):
-                c.embedding = vector
+        vectors = []
+        for start in range(0, len(inputs), 16):
+            vectors.extend(encode(models, [text for _, text in inputs[start : start + 16]]))
         require_same(ident, models.identity())
-    except HTTPException:
-        # Keep source passages for retry without exposing a partially indexed document.
-        for c in db.scalars(select(Chunk).where(Chunk.version_id == version_id)):
-            c.embedding = None
-        version.status = "failed"
-        version.model = None
+        doc, version = lock_source(db, doc_id, version_id)
+        if version.status == "indexed":
+            require_same(version.model, ident)
+            return version
+        db.execute(select(func.pg_advisory_xact_lock(1745971)))
+        for current in db.scalars(active_models()):
+            require_same(current, ident)
+        parts = db.scalars(source).all()
+        if [c.id for c in parts] != [i for i, _ in inputs]:
+            raise HTTPException(409, "Source changed during embedding.")
+        for part, vector in zip(parts, vectors, strict=True):
+            part.embedding = vector
+        version.model = ident
+        version.status = "indexed"
+        latest = db.scalar(select(func.max(Version.number)).where(Version.document_id == doc_id))
+        if latest == version.number:
+            doc.active_version_id = version_id
         db.commit()
+        return version
+    except HTTPException:
+        db.rollback()
+        _, version = lock_source(db, doc_id, version_id)
+        if version.status != "indexed":
+            version.status = "failed"
+            version.model = None
+            db.commit()
         raise
-    version.model = ident
-    version.status = "indexed"
-    doc.active_version_id = version_id
-    db.commit()
-    return version
 
 
 def retrieve(db: Session, models: Ollama, query: Query) -> list[Hit]:
@@ -135,7 +157,12 @@ def retrieve(db: Session, models: Ollama, query: Query) -> list[Hit]:
         .select_from(Chunk)
         .join(Version, Version.id == Chunk.version_id)
         .join(Document, Document.active_version_id == Version.id)
-        .where(Version.status == "indexed", Version.model == identity, Chunk.embedding.is_not(None))
+        .where(
+            Version.status == "indexed",
+            Version.model == identity,
+            Document.deleted.is_(False),
+            Chunk.embedding.is_not(None),
+        )
         .order_by(distance, Chunk.id)
         .limit(query.top_k)
     ).mappings()

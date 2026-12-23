@@ -7,8 +7,8 @@ from redis.exceptions import RedisError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.database import Chunk, DocumentVersion, ImportJob, engine_for
-from atlas.documents import add_chunks, parse_file, prepare_upload
+from atlas.database import Chunk, Document, DocumentVersion, ImportJob, engine_for
+from atlas.documents import add_chunks, get_document, parse_file, prepare_upload
 from atlas.models import Ollama
 from atlas.retrieval import DB, index_document
 from atlas.storage import ObjectStore, StorageError
@@ -35,6 +35,7 @@ def get_job(db, job_id):
     job = db.get(ImportJob, job_id)
     if job is None:
         raise HTTPException(404, "Unknown import.")
+    get_document(db, db.get(DocumentVersion, job.version_id).document_id)
     return job
 
 
@@ -115,6 +116,8 @@ def claim(conn, job_id):
 def retry(job_id: int, request: Request, db: DB):
     acquired = claim(db, job_id)
     job = get_job(db, job_id)
+    get_document(db, db.get(DocumentVersion, job.version_id).document_id, lock=True)
+    db.refresh(job)
     if not acquired or job.status == "ready":
         return progress(db, job)
     if not job.retryable:
@@ -143,23 +146,34 @@ def run_job(settings, job_id, models=None):
             job = db.get(ImportJob, job_id)
             if job is None or job.status not in {"queued", "processing"}:
                 return
+            version = db.get(DocumentVersion, job.version_id)
+            doc_id = version.document_id
+            if db.get(Document, doc_id, with_for_update=True).deleted:
+                return
             job.status, job.error = "processing", None
             job.attempts += 1
             checkpoint(db, job, "reading")
             try:
-                version = db.get(DocumentVersion, job.version_id)
                 if version.status != "indexed":
                     if not count_chunks(db, version.id):
                         raw = ObjectStore(settings).get(version)
+                        get_document(db, doc_id, lock=True)
                         checkpoint(db, job, "extracting")
-                        add_chunks(db, version, parse_file(version, raw))
+                        parts = list(parse_file(version, raw))
+                        get_document(db, doc_id, lock=True)
+                        add_chunks(db, version, parts)
+                    get_document(db, doc_id, lock=True)
                     checkpoint(db, job, "embedding")
                     index_document(db, job.version_id, models or Ollama(settings))
+                doc = get_document(db, doc_id, lock=True)
                 job.status, job.retryable = "ready", False
-                checkpoint(db, job, "complete")
+                checkpoint(
+                    db, job, "complete" if doc.active_version_id == version.id else "superseded"
+                )
             except (HTTPException, StorageError) as error:
                 db.rollback()
-                failure(db, settings, job, error)
+                if not db.get(Document, doc_id, with_for_update=True).deleted:
+                    failure(db, settings, job, error)
     finally:
         engine.dispose()
 

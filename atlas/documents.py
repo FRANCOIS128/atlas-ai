@@ -3,14 +3,15 @@ from hashlib import sha256
 
 from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 
 from atlas.database import Chunk, Document, ImportJob
 from atlas.database import DocumentVersion as Version
 from atlas.extraction import extract_binary
 from atlas.retrieval import DB, index_document
-from atlas.storage import MAX_BYTES
+from atlas.storage import MAX_BYTES, StorageError
 from atlas.validation import validate_payload
 
 router = APIRouter(prefix="/documents")
@@ -124,9 +125,11 @@ def info(version: Version):
 
 
 def get_document(db, document_id, *, lock=False):
-    doc = db.get(Document, document_id, with_for_update=lock)
+    doc = db.get(Document, document_id, with_for_update=lock, populate_existing=True)
     if doc is None:
         raise HTTPException(404, "Unknown document.")
+    if doc.deleted:
+        raise HTTPException(410, "Document deleted. Its sources are unavailable.")
     return doc
 
 
@@ -135,13 +138,17 @@ def reserve(db, document_id, name, fingerprint, processor="v1"):
         document_id = db.scalar(
             insert(Document)
             .values(filename=name, fingerprint=fingerprint)
-            .on_conflict_do_nothing(index_elements=["filename", "fingerprint"])
+            .on_conflict_do_nothing(
+                index_elements=["filename", "fingerprint"], index_where=Document.deleted.is_(False)
+            )
             .returning(Document.id)
         )
         if document_id is None:
             document_id = db.scalar(
                 select(Document.id).where(
-                    Document.filename == name, Document.fingerprint == fingerprint
+                    Document.filename == name,
+                    Document.fingerprint == fingerprint,
+                    Document.deleted.is_(False),
                 )
             )
     get_document(db, document_id, lock=True)
@@ -244,6 +251,7 @@ def documents(db: DB):
         select(Version)
         .select_from(Document)
         .join(Version, Version.id == func.coalesce(Document.active_version_id, newest))
+        .where(Document.deleted.is_(False))
         .order_by(Document.id)
     )
     return [info(v) for v in db.scalars(query)]
@@ -286,6 +294,7 @@ def passages(document_id: int, db: DB):
 
 @router.get("/{document_id}/versions/{version_id}/chunks/{chunk_id}", response_model=Passage)
 def original(document_id: int, version_id: int, chunk_id: int, db: DB):
+    get_document(db, document_id)
     row = (
         db.execute(
             source_query(document_id).where(
@@ -304,6 +313,7 @@ def original(document_id: int, version_id: int, chunk_id: int, db: DB):
 
 @router.get("/{document_id}/versions/{version_id}/file", response_class=Response)
 def download(document_id: int, version_id: int, request: Request, db: DB):
+    get_document(db, document_id)
     version = db.get(Version, version_id)
     if version is None or version.document_id != document_id:
         raise HTTPException(404, "Unknown version.")
@@ -312,3 +322,31 @@ def download(document_id: int, version_id: int, request: Request, db: DB):
         media_type="application/octet-stream",
         headers={"Content-Disposition": "attachment", "X-Content-Type-Options": "nosniff"},
     )
+
+
+@router.delete("/{document_id}")
+def remove_document(document_id: int, request: Request, db: DB):
+    doc = db.get(Document, document_id, with_for_update=True)
+    if doc is None:
+        raise HTTPException(404, "Unknown document.")
+    if not doc.deleted:
+        doc.deleted, doc.cleanup_pending, doc.active_version_id = True, True, None
+        versions = select(Version.id).where(Version.document_id == document_id)
+        db.execute(
+            sql_update(ImportJob)
+            .where(ImportJob.version_id.in_(versions))
+            .values(status="failed", step="deleted", retryable=False, error="Document deleted.")
+        )
+        db.execute(delete(Chunk).where(Chunk.document_id == document_id))
+        # Make sources unavailable before any potentially failing object calls.
+        db.commit()
+    if doc.cleanup_pending:
+        originals = db.scalars(select(Version).where(Version.document_id == document_id))
+        try:
+            for version in originals:
+                request.app.state.storage.remove(version)
+        except StorageError:
+            return {"status": "deleted", "cleanup_pending": True}
+        doc.cleanup_pending = False
+        db.commit()
+    return {"status": "deleted", "cleanup_pending": False}

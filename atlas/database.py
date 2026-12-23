@@ -7,9 +7,11 @@ from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Integer,
     UniqueConstraint,
     create_engine,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
@@ -25,7 +27,13 @@ class Base(DeclarativeBase):
 class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
-        UniqueConstraint("filename", "fingerprint"),
+        Index(
+            "uq_live_upload",
+            "filename",
+            "fingerprint",
+            unique=True,
+            postgresql_where=text("deleted IS FALSE"),
+        ),
         ForeignKeyConstraint(
             ["id", "active_version_id"],
             ["document_versions.document_id", "document_versions.id"],
@@ -38,6 +46,8 @@ class Document(Base):
     filename: Mapped[str]
     fingerprint: Mapped[str]
     active_version_id: Mapped[int | None]
+    deleted: Mapped[bool] = mapped_column(server_default="false")
+    cleanup_pending: Mapped[bool] = mapped_column(server_default="false")
 
 
 class DocumentVersion(Base):
