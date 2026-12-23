@@ -11,3 +11,9 @@ All paths select only indexed, active, non-deleted versions with stored vectors 
 PostgreSQL counts distinct matching terms across filename, section and text. An ASCII identifier containing digits or a connector has weight three and other terms have weight one. Hyphens, underscores and dots between alphanumeric runs stay inside a token. Parentheses are delimiters. A fixed regular expression tokenizes the passage and SQL parameters supply the lowercase query terms. Common English function words are dropped.
 
 Each run of Han characters contributes distinct overlapping two-character substrings, or one character for a singleton. PostgreSQL tests these literally. This supports shared written terms but cannot translate, segment words reliably or recover synonyms. Zero overlap gives no result. This is weighted term overlap, without BM25 length normalization or corpus frequencies. It scans scoped passages and targets small local collections.
+
+## Hybrid retrieval
+
+RRF takes 10 candidates from each path. Each distinct (version ID, chunk ID) receives `1 / (60 + rank)` once per list in which it occurs. Ranks start at one. Sort the sum descending with the same stable tiebreakers. Truncate after fusion to the requested K (default 5). Raw cosine and term overlap never mix.
+
+An empty list contributes nothing. Two empty lists return no results. A failed required path fails the request. A version replaced or deleted between the two reads causes HTTP 409. The answer validator checks every supplied source again after generation.

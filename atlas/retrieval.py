@@ -19,6 +19,9 @@ router = APIRouter()
 DB = Annotated[Session, Depends(session_for)]
 
 
+RRF_C = 60
+DEPTH = 10
+
 DocumentId = Annotated[int, Field(ge=1, le=2147483647, strict=True)]
 INSTRUCTION = "Instruct: Retrieve passages that answer the question.\nQuery: "
 
@@ -231,8 +234,57 @@ def keyword(db, query, limit, trace):
         return ordered(db, statement, score.desc(), limit)
 
 
+def fuse(*rankings: list[Hit]) -> list[Hit]:
+    candidates_by_key = {}
+    totals = {}
+    for hits in rankings:
+        seen = set()
+        for rank, hit in enumerate(hits, 1):
+            key = hit.version_id, hit.chunk_id
+            if key in seen:
+                continue
+            seen.add(key)
+            candidates_by_key[key] = hit
+            totals[key] = totals.get(key, 0.0) + 1 / (RRF_C + rank)
+    ordered_keys = sorted(totals, key=lambda k: (-totals[k], candidates_by_key[k].tie()))
+    return [candidates_by_key[k].model_copy(update={"score": totals[k]}) for k in ordered_keys]
+
+
+def verify_active(db, query, hits):
+    expected = {(h.document_id, h.version_id) for h in hits}
+    if not expected:
+        return
+    current = db.execute(
+        select(Document.id, Document.active_version_id)
+        .where(
+            scope(query), Document.id.in_({doc for doc, _ in expected}), Document.deleted.is_(False)
+        )
+        .order_by(Document.id)
+        .with_for_update(read=True)
+    )
+    if set(current) != expected:
+        raise HTTPException(409, "source_changed")
+
+
+def hybrid(db, models, query, depth, trace):
+    semantic = dense(db, models, query, depth, trace)
+    lexical = keyword(db, query, depth, trace)
+    with trace.measure("fusion"):
+        pool = fuse(semantic, lexical)
+        trace.counts.update(dense=len(semantic), keyword=len(lexical), union=len(pool))
+        # PostgreSQL READ COMMITTED can see a publication between the two queries.
+        verify_active(db, query, pool)
+        return pool
+
+
 def retrieve(
-    db: Session, models: Ollama, query: Query, *, strategy="dense", trace: Trace | None = None
+    db: Session,
+    models: Ollama,
+    query: Query,
+    *,
+    strategy="dense",
+    depth=DEPTH,
+    trace: Trace | None = None,
 ) -> list[Hit]:
     require_collection(db, query.collection_id)
     trace = trace or Trace()
@@ -240,6 +292,8 @@ def retrieve(
         hits = dense(db, models, query, query.top_k, trace)
     elif strategy == "keyword":
         hits = keyword(db, query, query.top_k, trace)
+    elif strategy == "rrf":
+        hits = hybrid(db, models, query, depth, trace)[: query.top_k]
     else:
         raise ValueError("Unknown retrieval strategy")
     trace.counts[strategy] = len(hits)

@@ -4,10 +4,8 @@ import re
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
 
-from atlas.database import Document
-from atlas.retrieval import DB, Hit, Query, retrieve
+from atlas.retrieval import DB, Hit, Query, retrieve, verify_active
 
 router = APIRouter()
 
@@ -118,19 +116,7 @@ def validate_answer(db, question, sources, raw):
             citations=[],
         )
     # Every passage can influence a claim, including passages the model did not cite.
-    expected = {h.document_id: h.version_id for h in sources.values()}
-    current = db.execute(
-        select(Document.id, Document.active_version_id)
-        .where(
-            Document.collection_id == question.collection_id,
-            Document.id.in_(expected),
-            Document.deleted.is_(False),
-        )
-        .order_by(Document.id)
-        .with_for_update(read=True)
-    ).all()
-    if dict(current) != expected:
-        raise HTTPException(409, "source_changed")
+    verify_active(db, question, sources.values())
     draft = Draft.model_validate_json(raw)
     if not draft.claims:
         return Answer(
