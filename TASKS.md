@@ -1,3 +1,15 @@
+# Phase 4 — Retrieval experiments
+
+**Status:** 1 of 7 units complete.
+
+- [x] **1. Frozen development protocol** — Locked atlas-dev-v1 before ranking. Six original manuals contain 57 passages for 44 answerable and four unsupported requests. AI-authored labels use manifest digests and source lines. All four fixture and tamper checks passed. See experiments/dev/protocol.md.
+- [ ] **2. Dense baseline and metrics**
+- [ ] **3. Keyword retrieval**
+- [ ] **4. Reciprocal rank fusion**
+- [ ] **5. Local reranking**
+- [ ] **6. Comparative measurements**
+- [ ] **7. Runtime selection and handoff**
+
 # Phase 3 — Interactive reading
 
 **Status:** 7 of 7 units complete.

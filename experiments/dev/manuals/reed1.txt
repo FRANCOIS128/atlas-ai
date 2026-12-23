@@ -1,0 +1,17 @@
+Reed R-17 field recorder, first edition. Firmware 1.4 keeps 6 seconds of audio in the pre-roll buffer before you press Record.
+
+The first Reed edition accepts microSD cards up to 32 GB. Format the card in the recorder before the first session.
+
+On Reed firmware 1.4 the high-pass filter (HPF) cuts frequencies below 70 Hz to reduce wind noise.
+
+Call reed_set_gain() on Reed R-17 firmware 1.4 with an integer from 0 to 24 dB. Values outside this interval leave the level unchanged.
+
+A flashing RD-041 on the first Reed recorder means the card is write-protected. Slide the lock tab away from the edge.
+
+Reed R-17 edition 1 inserts a cue marker whenever you tap the side wheel during a take. The audio continues uninterrupted.
+
+The first Reed edition uses two AA cells. Replace both when the battery symbol turns amber.
+
+Reed edition 1 rolls over to a new WAV file once a take reaches 2 GB. The next file carries the same take number.
+
+For Reed firmware 1.4, hold Stop for 3 seconds to lock the keypad. The microphone stays live while the controls are locked.

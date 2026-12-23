@@ -1,0 +1,13 @@
+{
+  "version": "atlas-dev-v1",
+  "sha256": {
+    "manuals/cedar1.txt": "2814eb54f992f20bd6fe28836c75091e4503b0f805b7aad7a0f40899488972c7",
+    "manuals/cedar2.txt": "284593d3667f4c156f699db65b4a4e59e3ea5b79c26b827f27d594fe3d9a2731",
+    "manuals/reed1.txt": "58ef5c04b1aaf3bce2c5364837daab2430357a622749f43e435a63bf8c654d2a",
+    "manuals/reed2.txt": "1577dcb1b4c10d415fc2050ecd0016f4b71533abb0a7cacb8bc0bc99a544e854",
+    "manuals/ridge.txt": "8ce02a80cba3c9b9268d30ca2ccef91f62174be92d36d95e7e2167bedd3bd4b8",
+    "manuals/summit.txt": "7899f17bf42546cfe6b17089cbca8017c397ce8c79125098cca45f712c05c4a3",
+    "protocol.md": "65f9c5a8a570604e5920ec6cd359a4943a8cfbf5383120e035280a1079786c05",
+    "queries.jsonl": "067992b2614863ca479cc47ff39020228b4c8708c35680b405c1d837bc849381"
+  }
+}

@@ -1,0 +1,17 @@
+The Ridge R-17S pocket recorder saves the last 9 seconds of sound from its pre-roll buffer when a recording begins.
+
+The Ridge R-17S card slot accepts microSD media up to 64 GB. A blue light marks an active write.
+
+Ridge R-17S automatic gain control (AGC) takes 250 ms to restore the original level after a loud sound.
+
+Use ridge_set_gain_db() to adjust the Ridge R-17S input in half-decibel steps. The range is 0 to 18 dB.
+
+The Ridge R-17S warning RD-041S flags a full card. Copy the takes to a computer before clearing space.
+
+On Ridge R-17S, press the star key to add a cue. Each take holds up to 40 cue points.
+
+The Ridge R-17S screen fades after 45 seconds without a key press. Recording continues at the selected rate.
+
+Ridge R-17S transfer mode exposes a read-only USB drive. Eject the drive from the computer to resume recording.
+
+To separate speakers on Ridge R-17S, choose Split Mono. The recorder writes one WAV file for each microphone.

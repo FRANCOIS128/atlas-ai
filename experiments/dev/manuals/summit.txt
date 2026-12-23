@@ -1,0 +1,19 @@
+The Summit terrain mapper carries model number SM-410S on the rear mounting plate.
+
+Summit stores up to 3600 survey points offline. Connect to the field hub to upload a full queue.
+
+Summit draws contour lines at a vertical interval of 1 metre by default. A preview can use a different interval.
+
+Summit reports E-471S when a coordinate file uses commas as decimal separators. Export with decimal points and try again.
+
+On Summit, the PDOP indicator blinks when satellite geometry exceeds the configured limit of 4.5.
+
+Summit uses a DEM grid with 25 centimetre cells for the shaded relief preview.
+
+The Summit function read_grade_rad() returns the signed slope angle in radians.
+
+Summit samples a path every 6 metres in profile mode and saves the profile separately from the track.
+
+On Summit, touch the blue flag twice to bookmark a temporary benchmark. The bookmark remains through a restart.
+
+Summit saves the raw survey log to a removable card when you slide the archive switch to the left.

@@ -1,0 +1,17 @@
+Reed R-17 field recorder, second edition. Firmware 2.1 keeps 14 seconds of audio in the pre-roll buffer before you press Record.
+
+Reed edition 2 supports microSD cards up to 128 GB. The setup screen shows free space in minutes at the selected recording quality.
+
+The high-pass filter (HPF) on Reed firmware 2.1 offers two cutoff frequencies, 80 Hz and 120 Hz.
+
+On Reed R-17 firmware 2.1, reed_set_gain_db() accepts whole numbers from -6 to 36 dB. The function returns the applied gain.
+
+When the second Reed recorder displays RD-014, the card is too slow. Switch to a card rated V30 or faster.
+
+On Reed edition 2, double-tap the side wheel to flag a moment in a recording. A single tap only wakes the display.
+
+The second Reed edition runs for 11 hours on one full charge of the internal battery with the display off.
+
+Reed edition 2 starts another WAV file when the current file reaches 4 GB. The file name gains a numeric suffix.
+
+Reed firmware 2.1 stores a backup channel at a level 12 dB below the main track. Enable Safety Track before the session.
