@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from atlas.collections import require_collection
 from atlas.database import DIMENSIONS, Chunk, Document, session_for
 from atlas.database import DocumentVersion as Version
+from atlas.lexical import lexical_score
 from atlas.models import Ollama
 
 router = APIRouter()
@@ -221,11 +222,27 @@ def dense(db, models, query, limit, trace):
         return ordered(db, statement, distance, limit)
 
 
-def retrieve(db: Session, models: Ollama, query: Query, *, trace: Trace | None = None) -> list[Hit]:
+def keyword(db, query, limit, trace):
+    with trace.measure("keyword_sql"):
+        score = lexical_score(query.query)
+        if score is None:
+            return []
+        statement = candidates(query, score).where(score > 0)
+        return ordered(db, statement, score.desc(), limit)
+
+
+def retrieve(
+    db: Session, models: Ollama, query: Query, *, strategy="dense", trace: Trace | None = None
+) -> list[Hit]:
     require_collection(db, query.collection_id)
     trace = trace or Trace()
-    hits = dense(db, models, query, query.top_k, trace)
-    trace.counts["dense"] = len(hits)
+    if strategy == "dense":
+        hits = dense(db, models, query, query.top_k, trace)
+    elif strategy == "keyword":
+        hits = keyword(db, query, query.top_k, trace)
+    else:
+        raise ValueError("Unknown retrieval strategy")
+    trace.counts[strategy] = len(hits)
     return hits
 
 
