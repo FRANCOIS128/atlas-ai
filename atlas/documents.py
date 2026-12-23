@@ -1,7 +1,7 @@
 import re
 from hashlib import sha256
 
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -9,10 +9,11 @@ from sqlalchemy.dialects.postgresql import insert
 from atlas.database import Chunk, Document
 from atlas.database import DocumentVersion as Version
 from atlas.retrieval import DB, index_document
+from atlas.storage import MAX_BYTES
+from atlas.validation import validate_payload
 
 router = APIRouter(prefix="/documents")
 
-MAX_BYTES = 1_048_576
 CHUNK_CHARS = 800
 HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+)$")
 
@@ -82,13 +83,14 @@ def read_file(file: UploadFile):
     raw = file.file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise HTTPException(413, "The file exceeds 1 MiB.")
+    validate_payload(name, raw)
     try:
         text = raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
     except UnicodeDecodeError:
         raise HTTPException(422, "Expected UTF-8 text.") from None
     if "\x00" in text:
         raise HTTPException(422, "NUL characters are not supported.")
-    return name, sha256(raw).hexdigest(), text
+    return name, raw, text
 
 
 def info(version: Version):
@@ -160,10 +162,13 @@ def add_chunks(db, version, parts):
 
 
 def import_version(db, request, file, document_id=None):
-    name, fingerprint, text = read_file(file)
+    name, raw, text = read_file(file)
+    fingerprint = sha256(raw).hexdigest()
     version, fresh = reserve(db, document_id, name, fingerprint)
     if fresh:
         add_chunks(db, version, split_text(text, name.lower().endswith(".md")))
+    db.flush()
+    request.app.state.storage.put(version, raw)
     vid = version.id
     db.commit()
     return info(index_document(db, vid, request.app.state.models))
@@ -261,3 +266,15 @@ def original(document_id: int, version_id: int, chunk_id: int, db: DB):
     if row is None:
         raise HTTPException(404, "Unknown source.")
     return row
+
+
+@router.get("/{document_id}/versions/{version_id}/file", response_class=Response)
+def download(document_id: int, version_id: int, request: Request, db: DB):
+    version = db.get(Version, version_id)
+    if version is None or version.document_id != document_id:
+        raise HTTPException(404, "Unknown version.")
+    return Response(
+        content=request.app.state.storage.get(version),
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": "attachment", "X-Content-Type-Options": "nosniff"},
+    )

@@ -16,13 +16,15 @@ test:
 
 .PHONY: db migrate stop
 db:
-	docker compose up -d --wait db
+	$(UV) run --locked python -m scripts.local_store init
+	docker compose up -d --wait db minio
+	$(UV) run --locked python -m scripts.local_store wait
 
 migrate:
 	$(UV) run --locked alembic upgrade head
 
 stop:
-	docker compose stop db
+	docker compose stop db minio
 
 .PHONY: test-real
 test-real:

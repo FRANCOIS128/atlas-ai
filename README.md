@@ -8,6 +8,7 @@ Ask a question in Chinese or English and check each cited passage against the or
 flowchart LR
     U[Local client] -->|Upload TXT or Markdown| I[FastAPI importer]
     I -->|Paragraphs and source locations| D[(PostgreSQL 16 + pgvector)]
+    I -->|Original bytes| M[(MinIO)]
     I -->|Passages| E[Local Qwen3 Embedding]
     E -->|1024 dimensions per passage| D
     U -->|Search or ask| R[FastAPI retriever]
@@ -20,7 +21,7 @@ flowchart LR
     V -->|Answer and original excerpts| U
 ```
 
-The API runs on the host. Docker Compose runs PostgreSQL with pgvector 0.8.1. SQLAlchemy manages records and Alembic manages schema changes. Ollama runs both models on loopback. No paid API or personal keys are needed.
+The API runs on the host. Docker Compose runs PostgreSQL with pgvector 0.8.1 and a private MinIO instance. SQLAlchemy manages records and Alembic manages schema changes. Ollama runs both models on loopback. No paid API or personal keys are needed.
 
 ## Set up a fresh checkout
 
@@ -38,7 +39,7 @@ make lint
 make test
 ```
 
-`make setup` installs [locked dependencies](uv.lock) into `.venv`. The default Compose project is `atlas-ai`. For a second isolated checkout, set a unique `COMPOSE_PROJECT_NAME` and unused `ATLAS_DB_PORT` before starting Compose. Keep the same settings in each terminal, including when stopping. Compose creates the database `atlas`. Only use this instance for local development. The database login in [compose.yaml](compose.yaml) is a public development default.
+`make setup` installs [locked dependencies](uv.lock) into `.venv`. The default Compose project is `atlas-ai`. For a second isolated checkout, set a unique `COMPOSE_PROJECT_NAME` and unused `ATLAS_DB_PORT` and `ATLAS_MINIO_PORT` values before starting Compose. Keep the same settings in each terminal, including when stopping. Compose creates the database `atlas`. Only use this instance for local development. The database login in [compose.yaml](compose.yaml) is a public development default.
 
 ### Prepare the two local models
 
@@ -147,7 +148,7 @@ curl -fsS "$api/ask" -H 'Content-Type: application/json' \
 {"status":"insufficient_evidence","answer":"现有资料未说明这一点。","citations":[]}
 ```
 
-Stop `make serve` with Ctrl+C. Stop `make models` with Ctrl+C if you started it. Run `make stop` to stop the database and keep its named volume. Use `make db` to restart it.
+Stop `make serve` with Ctrl+C. Stop `make models` with Ctrl+C if you started it. Run `make stop` to stop the local Compose services and keep their named volumes. Use `make db` to restart it.
 
 ## Configuration and limits
 
@@ -157,6 +158,7 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | --- | --- | --- |
 | `ATLAS_PORT` | 8000 | API loopback port |
 | `ATLAS_LOG_LEVEL` | INFO | INFO, WARNING or ERROR |
+| `ATLAS_MINIO_PORT` | 19000 | MinIO loopback port |
 | `ATLAS_DB_PORT` | 55432 | Compose and API database port on loopback |
 | `ATLAS_DB_NAME` | atlas | Existing application database. Changing this value does not create a database. |
 | `ATLAS_OLLAMA_PORT` | 11434 | Loopback model server port |
@@ -175,11 +177,11 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | Command | What runs |
 | --- | --- |
 | `make lint` | Ruff lint and format checks |
-| `make test` | pytest with real PostgreSQL and pgvector, model doubles and two live tests skipped |
+| `make test` | pytest with real MinIO, PostgreSQL and pgvector, model doubles and two live tests skipped |
 | `make test-real` | The same suite plus live bilingual ranking and grounded generation with Ollama already running |
 | `make demo` | Separate real-model HTTP scenario with an API restart and source checks |
 
-[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests. Each runner installs the locked environment, checks style, starts a temporary Compose database, applies migrations, checks schema drift with `uv run --locked alembic check` and runs the default suite. Live model checks run locally. If using the project-local uv installation, prefix the Alembic command with `.cache/bin/`.
+[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests. Each runner installs the locked environment, checks style, starts temporary PostgreSQL and MinIO services, applies migrations, checks schema drift with `uv run --locked alembic check` and runs the default suite. Live model checks run locally. If using the project-local uv installation, prefix the Alembic command with `.cache/bin/`.
 
 In a live retrieval test, “离线时能保存多少条消息？” ranked the English passages in `messages.md` (0.82753), `drafts.md` (0.59916) and `screen.md` (0.39817) in that order. These measurements describe this small fixture only.
 
@@ -203,3 +205,11 @@ An independent `POST /documents` keeps the original filename and byte fingerprin
 `GET /documents/{id}/versions` lists versions in order. The existing chunks route, search and answers use the active version. To resolve a citation later, use `GET /documents/{document_id}/versions/{version_id}/chunks/{chunk_id}`. All three IDs must match. Source records carry a line range, a physical page or a block number. A missing locator field is null.
 
 Migration 0002 preserves existing document IDs, chunk IDs, text, line ranges and vectors as version 1. Indexed documents become active. Failed and pending records remain available for retry. Use `make migrate` before running the new API.
+
+## Original files
+
+`make db` creates local MinIO settings once in the ignored file `.cache/local-minio.env` with owner-only access. Keep that file with this checkout. Run API and test commands from the same project root. The console is disabled and only loopback can reach the object service. The bucket has no anonymous read policy. The single-user API can read originals, so do not expose the API to other users.
+
+Each new version stores its original bytes using internal database, document and version identifiers and the input digest. A filename never becomes a storage path. Use `GET /documents/{document_id}/versions/{version_id}/file` for a checksum-verified download. Older imports without a retained original return 410. A failed write returns 503 and rolls back the new record. Check `docker compose ps`, run `make db` and resend the same upload.
+
+The input limit is 1 MiB. Archive checks reject encrypted content, duplicate names, unsafe paths, invalid packages, more than 1,024 entries and more than 32 MiB expanded. Archive validation has a five-second budget. A format must also have a supported text extractor to be imported.

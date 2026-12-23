@@ -13,6 +13,7 @@ from atlas.database import Chunk, Document, DocumentVersion, engine_for
 from atlas.documents import router as documents_router
 from atlas.models import Ollama
 from atlas.retrieval import router as retrieval_router
+from atlas.storage import MissingOriginal, ObjectStore, StorageError
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -28,6 +29,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.engine = engine_for(app.state.settings)
     app.state.models = Ollama(app.state.settings)
+    app.state.storage = ObjectStore(app.state.settings)
+
+    @app.exception_handler(StorageError)
+    def unavailable(request, exc):
+        if isinstance(exc, MissingOriginal):
+            return JSONResponse({"detail": "Original file unavailable for this version."}, 410)
+        return JSONResponse({"detail": "Local object store unavailable. Retry the request."}, 503)
+
     app.include_router(documents_router)
     app.include_router(retrieval_router)
     app.include_router(answers_router)

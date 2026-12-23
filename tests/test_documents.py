@@ -59,3 +59,9 @@ def test_unicode_splits_and_lines(client):
 def test_invalid_input(client, name, raw, status):
     assert upload(client, name, raw).status_code == status
     assert client.get("/documents").json() == []
+
+
+def test_disguised_binary_is_rejected_before_import(client):
+    response = upload(client, "guide.txt", b"%PDF-1.5\n%%EOF")
+    assert response.status_code == 415
+    assert not client.get("/documents").json()

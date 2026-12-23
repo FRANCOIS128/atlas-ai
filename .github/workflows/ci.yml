@@ -22,13 +22,13 @@ jobs:
           make setup
       - name: Check style and formatting
         run: make lint
-      - name: Start PostgreSQL with pgvector and validate migrations
+      - name: Start PostgreSQL, pgvector and MinIO and validate migrations
         run: |
           make db
           make migrate
           uv run --locked alembic check
       - name: Run unit and database tests with model doubles
         run: make test
-      - name: Stop the job database
+      - name: Stop the job services
         if: always()
         run: make stop

@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     )
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["INFO", "WARNING", "ERROR"] = "INFO"
+    minio_port: int = Field(default=19000, ge=1, le=65535)
     db_port: int = Field(default=55432, ge=1, le=65535)
     db_name: str = Field(default="atlas", pattern=r"^atlas(?:_[a-z0-9_]{1,50})?$")
 

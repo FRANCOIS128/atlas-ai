@@ -1,9 +1,9 @@
 # Phase 2 — Document processing
 
-**Status:** 1 of 7 units complete.
+**Status:** 2 of 7 units complete.
 
 - [x] **1. Versioned sources** — Preserve legacy IDs and make updates explicit. Empty and legacy databases upgraded without schema drift. Live Finch answers changed from 20 to 47 seconds while the first citation still returned 20.
-- [ ] **2. Private storage** — Store original bytes with per-version object keys.
+- [x] **2. Private storage** — Store original bytes with per-version object keys. Signed reads matched both versions. Anonymous GET returned 403. A failed connection preserved the active source and re-upload succeeded.
 - [ ] **3. PDF** — Extract text and identify pages that need OCR.
 - [ ] **4. DOCX** — Preserve heading paths and body order.
 - [ ] **5. Background imports** — Track recoverable Redis and Celery jobs in PostgreSQL.

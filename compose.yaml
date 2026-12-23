@@ -15,5 +15,18 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+  minio:
+    image: chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
+    command: ["server", "/data"]
+    user: "0:0"
+    env_file: .cache/local-minio.env
+    environment:
+      MINIO_ROOT_USER: atlas-local
+      MINIO_BROWSER: "off"
+    ports:
+      - "127.0.0.1:${ATLAS_MINIO_PORT:-19000}:9000"
+    volumes:
+      - minio-data:/data
 volumes:
+  minio-data:
   postgres-data:

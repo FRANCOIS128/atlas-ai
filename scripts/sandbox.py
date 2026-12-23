@@ -8,6 +8,7 @@ from alembic.config import Config
 
 from atlas.config import Settings
 from atlas.database import engine_for
+from atlas.storage import ObjectStore
 
 
 @contextmanager
@@ -20,7 +21,11 @@ def isolated_database(revision: str = "head"):
             cfg = Config("alembic.ini")
             cfg.attributes["database_name"] = name
             command.upgrade(cfg, revision)
-            yield Settings(db_name=name)
+            settings = Settings(db_name=name)
+            try:
+                yield settings
+            finally:
+                ObjectStore(settings).clear_test_objects()
         finally:
             conn.exec_driver_sql(f'DROP DATABASE "{name}"')
     admin.dispose()
