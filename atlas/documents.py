@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 
-from atlas.database import Chunk, Document, ImportJob
+from atlas.database import Chunk, Document, ImportJob, PendingOriginal
 from atlas.database import DocumentVersion as Version
 from atlas.extraction import extract_binary
 from atlas.retrieval import DB, index_document
@@ -195,8 +195,9 @@ def add_chunks(db, version, parts):
         raise HTTPException(422, "No non-empty passages.")
 
 
-def prepare_upload(db, file, document_id):
+def prepare_upload(db, file, document_id, uploads):
     name, raw = read_file(file)
+    uploads.recover()
     fingerprint = sha256(raw).hexdigest()
     version, fresh = reserve(db, document_id, name, fingerprint)
     return version, fresh, raw
@@ -209,12 +210,13 @@ def require_sync(db, version_id):
 
 
 def import_version(db, request, file, document_id=None):
-    version, fresh, raw = prepare_upload(db, file, document_id)
+    uploads = request.app.state.uploads
+    version, fresh, raw = prepare_upload(db, file, document_id, uploads)
     require_sync(db, version.id)
     if fresh:
         add_chunks(db, version, parse_file(version, raw))
     db.flush()
-    request.app.state.storage.put(version, raw)
+    uploads.save(db, version, fresh, raw)
     vid = version.id
     db.commit()
     return info(index_document(db, vid, request.app.state.models))
@@ -346,13 +348,17 @@ def remove_document(document_id: int, request: Request, db: DB):
         db.execute(delete(Chunk).where(Chunk.document_id == document_id))
         # Make sources unavailable before any potentially failing object calls.
         db.commit()
-    if doc.cleanup_pending:
-        originals = db.scalars(select(Version).where(Version.document_id == document_id))
-        try:
-            for version in originals:
-                request.app.state.storage.remove(version)
-        except StorageError:
-            return {"status": "deleted", "cleanup_pending": True}
+    store = request.app.state.storage
+    try:
+        if doc.cleanup_pending:
+            for version in db.scalars(select(Version).where(Version.document_id == document_id)):
+                store.remove(version)
+        # Repeated DELETE also repairs tombstones created before migration 0006.
+        store.remove_remainders(document_id)
+    except StorageError:
+        doc.cleanup_pending = True
+    else:
+        db.execute(delete(PendingOriginal).where(PendingOriginal.document_id == document_id))
         doc.cleanup_pending = False
-        db.commit()
-    return {"status": "deleted", "cleanup_pending": False}
+    db.commit()
+    return {"status": "deleted", "cleanup_pending": doc.cleanup_pending}

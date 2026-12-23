@@ -5,7 +5,8 @@ from pydantic import ValidationError
 from atlas.main import create_app
 
 
-def test_health():
+def test_health(monkeypatch):
+    monkeypatch.setenv("ATLAS_DB_PORT", "1")
     with TestClient(create_app()) as client:
         response = client.get("/health")
     assert response.status_code == 200

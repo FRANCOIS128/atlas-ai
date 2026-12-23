@@ -87,11 +87,12 @@ def dispatch(db, settings, job_id, delay=0):
 
 @router.post("", response_model=Progress, status_code=202)
 def submit(file: UploadFile, request: Request, db: DB, document_id: int | None = None):
-    version, fresh, raw = prepare_upload(db, file, document_id)
+    uploads = request.app.state.uploads
+    version, fresh, raw = prepare_upload(db, file, document_id, uploads)
     job = db.scalar(select(ImportJob).where(ImportJob.version_id == version.id))
     if job is not None:
         return progress(db, job)
-    request.app.state.storage.put(version, raw)
+    uploads.save(db, version, fresh, raw)
     job = ImportJob(version_id=version.id)
     db.add(job)
     if not fresh and version.status == "indexed":

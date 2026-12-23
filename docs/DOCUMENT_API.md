@@ -34,6 +34,8 @@ An independent upload matches a live document by its initial filename and byte f
 
 `POST /documents` and `POST /documents/{document_id}/versions` accept the same file field and wait for indexing. `POST /documents/{document_id}/index` retries indexing the newest version if it has no pending background job. A 409 for an unfinished background import directs the caller to its job.
 
+If either upload endpoint returns 503 for an object write or the connection drops before a response, restore MinIO and repeat the upload with the same file, format and document target. A committed version keeps its ID. An interrupted write is cleaned up on API restart or the next upload. Use the job retry endpoint if you already received a job ID.
+
 The returned record contains `id` (document), `version_id`, `number`, `filename`, `model`, `ocr_pages` and `status` (`pending`, `indexed` or `failed`). `GET /documents` lists active versions or the newest attempt if none is active. `GET /documents/{document_id}/versions` lists the history. Only active indexed versions participate in search.
 
 ## Follow a citation

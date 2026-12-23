@@ -16,7 +16,9 @@ def test_settings():
 def engine(test_settings):
     db = engine_for(test_settings)
     with db.begin() as conn:
-        conn.exec_driver_sql("TRUNCATE import_jobs, chunks, document_versions, documents")
+        conn.exec_driver_sql(
+            "TRUNCATE pending_originals, import_jobs, chunks, document_versions, documents"
+        )
     try:
         yield db
     finally:

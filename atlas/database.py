@@ -72,6 +72,15 @@ class DocumentVersion(Base):
     model: Mapped[str | None]
 
 
+class PendingOriginal(Base):
+    # No foreign keys: the upload and even its parent document can roll back.
+    __tablename__ = "pending_originals"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    document_id: Mapped[int]
+    fingerprint: Mapped[str]
+
+
 class Chunk(Base):
     __tablename__ = "chunks"
     __table_args__ = (

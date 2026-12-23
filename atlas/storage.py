@@ -96,6 +96,17 @@ class ObjectStore:
         except MissingOriginal:
             pass
 
+    def remove_remainders(self, document_id: int):
+        # Older uploads could leave objects without a version row. Only sweep a
+        # tombstoned document, using the trailing slash to isolate sibling IDs.
+        prefix = f"{self.settings.db_name}/{document_id}/"
+        try:
+            with storage_errors():
+                for item in self.client.list_objects(self.bucket, prefix=prefix, recursive=True):
+                    self.client.remove_object(self.bucket, item.object_name)
+        except MissingOriginal:
+            pass
+
     def clear_test_objects(self):
         prefix = self.settings.db_name
         if not prefix.startswith("atlas_test_") or len(prefix) != len("atlas_test_") + 32:

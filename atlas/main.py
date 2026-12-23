@@ -9,10 +9,11 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from atlas.answers import router as answers_router
 from atlas.config import Settings
-from atlas.database import Chunk, Document, DocumentVersion, ImportJob, engine_for
+from atlas.database import Chunk, Document, DocumentVersion, ImportJob, PendingOriginal, engine_for
 from atlas.documents import router as documents_router
 from atlas.jobs import router as imports_router
 from atlas.models import Ollama
+from atlas.originals import OriginalUploads
 from atlas.retrieval import router as retrieval_router
 from atlas.storage import MissingOriginal, ObjectStore, StorageError
 
@@ -21,8 +22,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         try:
+            try:
+                app.state.uploads.recover()
+            except SQLAlchemyError:
+                logging.getLogger(__name__).warning(
+                    "Upload recovery deferred until the database is ready."
+                )
             yield
         finally:
+            app.state.uploads.close()
             app.state.engine.dispose()
 
     app = FastAPI(title="Atlas AI", lifespan=lifespan)
@@ -31,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine_for(app.state.settings)
     app.state.models = Ollama(app.state.settings)
     app.state.storage = ObjectStore(app.state.settings)
+    app.state.uploads = OriginalUploads(app.state.settings, app.state.storage)
 
     @app.exception_handler(StorageError)
     def unavailable(request, exc):
@@ -47,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def ready():
         try:
             with app.state.engine.connect() as conn:
+                conn.execute(select(PendingOriginal).limit(0))
                 conn.execute(select(ImportJob).limit(0))
                 conn.execute(
                     select(Document, DocumentVersion, Chunk)

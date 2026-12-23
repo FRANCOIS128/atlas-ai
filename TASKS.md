@@ -14,6 +14,8 @@
 
 **Format identity fix.** TXT and Markdown now have separate version keys. The original synchronous version, legacy version and failed-job cases all reproduced before the fix and passed afterward. The default suite passed 87 tests and skipped three live tests.
 
+**Interrupted upload fix.** Migration 0006 tracks pending original files. Real API subprocesses exited after successful MinIO writes during a first background submission and a synchronous update. Restart removed only the unfinished file in each case. Retrying twice kept one copy per version. Deleting the isolated examples left zero objects. The crash probes used model and broker doubles. The default suite passed 94 tests with three live tests skipped. All 97 passed with real model tests enabled.
+
 # Phase 1 — Minimal local RAG
 
 **Status:** 7 of 7 units complete.
