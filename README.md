@@ -2,6 +2,8 @@
 
 Ask a question in Chinese or English and check each cited passage against the original file. This single-user FastAPI service runs retrieval-augmented generation (RAG) on a local machine. It accepts DOCX, text PDFs, UTF-8 Markdown and plain text. The [Finch](examples/finch.md) and [Heron](examples/heron.md) manuals are original examples with different replay limits.
 
+For a full local run, prepare the models below and use `make lifecycle`. See the [document API reference](docs/DOCUMENT_API.md) for requests, job states, citations and recovery.
+
 ## How it works
 
 ```mermaid
@@ -26,7 +28,7 @@ flowchart LR
     V -->|Answer and original excerpts| U
 ```
 
-The API runs on the host. Docker Compose runs PostgreSQL with pgvector 0.8.1 with a private MinIO instance and Redis. SQLAlchemy manages records and Alembic manages schema changes. Ollama runs both models on loopback. No paid API or personal keys are needed.
+The API runs on the host. Docker Compose runs PostgreSQL with pgvector 0.8.1, a private MinIO instance and Redis. SQLAlchemy manages records and Alembic manages schema changes. Ollama runs both models on loopback. No paid API or personal keys are needed.
 
 ## Set up a fresh checkout
 
@@ -72,13 +74,36 @@ The reference run used Ollama 0.40.25. The following digests identify the weight
 
 When `.cache/bin/ollama` exists, the launcher uses it with `.cache/runtime/models` as its store. For that setup, use `.cache/bin/ollama` for the CLI commands above. A server started by the project sets `OLLAMA_NO_CLOUD=1`.
 
-## Run the demo
+## Verify the document lifecycle
+
+```sh
+make lifecycle
+```
+
+After setup and model preparation, this command starts the local Compose services, an isolated API and separate Celery processes. It reuses or starts loopback Ollama. It requires no pre-existing worker. It generates an original PDF and DOCX in memory, reads the original [Finch manual](examples/finch.md) and checks that all three originals download byte for byte. The demo uses a temporary database, a dedicated Redis queue and a private object prefix. It deletes only its own Skylark example. Run `make stop` to stop Compose afterward.
+
+The update deliberately gives one worker a non-listening model port. Its real HTTP calls fail while the API can still answer questions. After two automatic retries, a replacement worker with the correct port processes a manual retry of the same job. The command verifies the answers, active hit IDs, historical excerpts and deletion responses. Expect `Lifecycle checks passed.` at the end.
+
+### Observed with the reference models
+
+| Step | Verified result |
+| --- | --- |
+| Import and repeat | Two Skylark PDF passages. The repeated bytes preserved both the version and job. |
+| Ask about Replay | 24 seconds, physical page 2, chunk 2. |
+| Failed update | Three failed attempts. The candidate had two stored chunks. Only the two original chunks were active. The answer stayed at 24 seconds. |
+| Retry and publish | Attempt four completed. Two active chunks, IDs 6 and 7. The answer changed to 58 seconds on physical page 2. |
+| Resolve history | `/documents/1/versions/1/chunks/2` still returned the 24-second source. |
+| Delete the example | Both version-specific citations and both original files returned 410. No Skylark hit remained. Robin and Finch remained searchable. |
+
+For “Skylark Recorder 的 Replay 缓冲区能保存多少秒视频？”, the final answer was “Skylark Recorder 的 Replay 缓冲区能保存 58 秒视频。 [1]”. The original second page says “Skylark Recorder stores 58 seconds of video in its Replay buffer.” In the DOCX, the 73-report answer cited `Robin Console / Offline storage`, block 3. The Finch answer cited line 5 and gave 20 seconds. These locations and numbers match the generated source documents and the Markdown original. IDs and wording can differ between runs.
+
+## Run the bilingual Markdown demo
 
 ```sh
 make demo
 ```
 
-The demo starts the database and reuses a local Ollama server or starts one temporarily. It uses real HTTP requests to a temporary API on loopback. It prints the questions, ranking, answers, locations and source text. Expect `Demo checks passed.` on success. The demo stops its own API and any model server it started. It leaves Compose running.
+The demo starts the Compose services and reuses a local Ollama server or starts one temporarily. It uses real HTTP requests to a temporary API on loopback. It prints the questions, ranking, answers, locations and source text. Expect `Demo checks passed.` on success. The demo stops its own API and any model server it started. It leaves the Compose services running.
 
 **Automated checks** cover importing both manuals twice, stable IDs, persistence across a fresh API process, a single-product question, a two-product comparison with separate evidence, an unsupported refund question and a changed fact. Each cited passage must match the retrieved chunk and the source lines. Tests and demos migrate uniquely named databases and remove only the ones they created.
 
@@ -111,7 +136,7 @@ curl -fsS "$api/ask" -H 'Content-Type: application/json' \
   -d '{"question":"请分别说明 Finch Recorder 和 Heron Recorder 按 Replay 时各保存多少秒视频。"}'
 ```
 
-The example assumes an empty database before the two uploads. Substitute the returned document ID for `1` when needed. The first two search hits in the reference run scored 0.83215 and 0.80150. Here is the actual answer from the local API, formatted for readability. IDs, wording and scores may vary.
+The example assumes an empty database before the two uploads. Substitute the returned document ID for `1` when needed. The first two search hits in the reference run scored 0.83215 and 0.80150. The Phase 1 response below shows the original fields. Current citations also include `version_id`, `page` and `block`. IDs, wording and scores may vary.
 
 ```json
 {
@@ -183,8 +208,9 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | Command | What runs |
 | --- | --- |
 | `make lint` | Ruff lint and format checks |
-| `make test` | pytest with real MinIO, PostgreSQL and pgvector, model doubles and two live tests skipped |
-| `make test-real` | The same suite plus live bilingual ranking and grounded generation with Ollama already running |
+| `make test` | pytest with real MinIO, PostgreSQL and pgvector, model doubles and three live tests skipped |
+| `make test-real` | The same suite plus live bilingual ranking, grounded generation and the full document lifecycle with Ollama already running |
+| `make lifecycle` | Real-model PDF, DOCX and Markdown imports, failed update, retry, version switch, deletion and history checks |
 | `make demo` | Separate real-model HTTP scenario with an API restart and source checks |
 
 [GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests. Each runner installs the locked environment, checks style, starts temporary PostgreSQL, MinIO and Redis services, applies migrations, checks schema drift with `uv run --locked alembic check` and runs the default suite. Live model checks run locally. If using the project-local uv installation, prefix the Alembic command with `.cache/bin/`.
@@ -202,7 +228,7 @@ In a live retrieval test, “离线时能保存多少条消息？” ranked the 
 | HTTP 502 | The model returned invalid vectors, malformed output or unverifiable references. Check the model tags and retry. The API withholds invalid answers. |
 | Model HTTP 503 or 504 | Verify the loopback port and installed tags with `ollama list`. For a slow cold start, increase `ATLAS_MODEL_TIMEOUT` and restart the API. |
 
-See the [roadmap](docs/ROADMAP.md), [Phase 1 checklist](TASKS.md) and [development rules](AGENTS.md).
+See the [roadmap](docs/ROADMAP.md), [Phase 1 and 2 checklists](TASKS.md) and [development rules](AGENTS.md).
 
 ## Document versions
 

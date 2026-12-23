@@ -41,3 +41,7 @@ models:
 .PHONY: worker
 worker:
 	$(UV) run --locked python -m atlas.worker
+
+.PHONY: lifecycle
+lifecycle: db
+	$(UV) run --locked python -u -m scripts.lifecycle
