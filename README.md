@@ -1,74 +1,197 @@
 # Atlas AI
 
-Atlas AI is a planned multi-document assistant for people who need to check an answer against the original text. Support engineers could compare product manuals, and students could trace an explanation back to lecture notes. The goal is to accept questions in English or Chinese and use retrieval-augmented generation (RAG) to connect every key claim to a source passage.
+Ask a question in Chinese or English and check each cited passage against the original file. This single-user FastAPI service runs retrieval-augmented generation (RAG) on a local machine. It accepts UTF-8 Markdown and plain text. The [Finch](examples/finch.md) and [Heron](examples/heron.md) manuals are original examples with different replay limits.
 
-**Status:** Phase 1 is in progress. The local API checks liveness and database readiness. It supports import, search and evidence-based answers.
+## How it works
 
-## Local development
+```mermaid
+flowchart LR
+    U[Local client] -->|Upload TXT or Markdown| I[FastAPI importer]
+    I -->|Paragraphs and source locations| D[(PostgreSQL 16 + pgvector)]
+    I -->|Passages| E[Local Qwen3 Embedding]
+    E -->|1024 dimensions per passage| D
+    U -->|Search or ask| R[FastAPI retriever]
+    R <-->|Question and vector| E
+    R <-->|Exact cosine search and ranked chunks| D
+    R -->|Search results| U
+    R -->|Question and numbered evidence| L[Local Qwen3 Instruct]
+    L -->|Claims and quotes| V[Citation checks]
+    R -->|Retrieved source records| V
+    V -->|Answer and original excerpts| U
+```
 
-Use Python 3.12, Docker Compose v2, Make and uv 0.14.0. If uv is missing, install it in an isolated tool environment with `pipx install uv==0.14.0`. From the repository root run:
+The API runs on the host. Docker Compose runs PostgreSQL with pgvector 0.8.1. SQLAlchemy manages records and Alembic manages schema changes. Ollama runs both models on loopback. No paid API or personal keys are needed.
+
+## Set up a fresh checkout
+
+Use Python 3.12, Make, Docker with Compose v2 and a running Docker engine. Run commands from the repository root. If uv 0.14.0 is already on your PATH, skip the first four commands. Otherwise install it locally so Make can find it in every terminal.
 
 ```sh
+python3.12 -m venv .cache/tools
+.cache/tools/bin/python -m pip --isolated install --disable-pip-version-check uv==0.14.0
+mkdir -p .cache/bin
+ln -s ../tools/bin/uv .cache/bin/uv
 make setup
 make db
 make migrate
 make lint
 make test
+```
+
+`make setup` installs [locked dependencies](uv.lock) into `.venv`. The default Compose project is `atlas-ai`. For a second isolated checkout, set a unique `COMPOSE_PROJECT_NAME` and unused `ATLAS_DB_PORT` before starting Compose. Keep the same settings in each terminal, including when stopping. Compose creates the database `atlas`. Only use this instance for local development. The database login in [compose.yaml](compose.yaml) is a public development default.
+
+### Prepare the two local models
+
+Install the [Ollama CLI](https://ollama.com/download) on your PATH. If you already have a local Ollama server using the right port and models, reuse it. Otherwise start it in one terminal and leave it running.
+
+```sh
+make models
+```
+
+In a second terminal, pull the public weights once. The following commands target the default loopback port. Use the same port as the server if you changed it.
+
+```sh
+export OLLAMA_HOST=127.0.0.1:11434
+ollama pull qwen3-embedding:0.6b
+ollama pull qwen3:4b-instruct
+ollama list
+```
+
+The reference run used Ollama 0.40.25. The following digests identify the weights used for the examples. Tags can change. Compare the digests printed by the demo when reproducing results.
+
+| Role | Tag | SHA-256 |
+| --- | --- | --- |
+| Embedding | `qwen3-embedding:0.6b` | `ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d` |
+| Generation | `qwen3:4b-instruct` | `0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0` |
+
+When `.cache/bin/ollama` exists, the launcher uses it with `.cache/runtime/models` as its store. For that setup, use `.cache/bin/ollama` for the CLI commands above. A server started by the project sets `OLLAMA_NO_CLOUD=1`.
+
+## Run the demo
+
+```sh
+make demo
+```
+
+The demo starts the database and reuses a local Ollama server or starts one temporarily. It uses real HTTP requests to a temporary API on loopback. It prints the questions, ranking, answers, locations and source text. Expect `Demo checks passed.` on success. The demo stops its own API and any model server it started. It leaves Compose running.
+
+**Automated checks** cover importing both manuals twice, stable IDs, persistence across a fresh API process, a single-product question, a two-product comparison with separate evidence, an unsupported refund question and a changed fact. Each cited passage must match the retrieved chunk and the source lines. Tests and demos migrate uniquely named databases and remove only the ones they created.
+
+**Manual review** of the English originals confirmed 20 seconds on line 5 of Finch and 90 seconds on line 5 of Heron. Neither manual specifies refunds. A second demo database with only the Finch duration changed to 47 seconds yielded a 47-second answer.
+
+## Run the API
+
+Keep Ollama running for the model tests and interactive requests. In another terminal run the following commands.
+
+```sh
+make db
+make migrate
+make test-real
 make serve
 ```
 
-In another terminal, `curl -fsS http://127.0.0.1:8000/health` returns `{"status":"ok","service":"atlas-ai"}`. Stop the API with Ctrl+C. No database or model is required for liveness. Optional overrides are listed in [.env.example](.env.example). Put them in an untracked `.env` or export them in the shell. The API disables request access logs.
+Use a separate terminal to try the API. The health check returns `{"status":"ok","service":"atlas-ai"}` even without a database or models. Readiness checks access to the migrated tables. Interactive API documentation is available at [localhost](http://127.0.0.1:8000/docs).
 
-## One-command demo
+```sh
+api=http://127.0.0.1:8000
+curl -fsS "$api/health"
+curl -fsS "$api/ready"
+curl -fsS -F file=@examples/finch.md "$api/documents"
+curl -fsS -F file=@examples/heron.md "$api/documents"
+curl -fsS "$api/documents"
+curl -fsS "$api/documents/1/chunks"
+curl -fsS "$api/search" -H 'Content-Type: application/json' \
+  -d '{"query":"请分别说明 Finch Recorder 和 Heron Recorder 按 Replay 时各保存多少秒视频。","top_k":2}'
+curl -fsS "$api/ask" -H 'Content-Type: application/json' \
+  -d '{"question":"请分别说明 Finch Recorder 和 Heron Recorder 按 Replay 时各保存多少秒视频。"}'
+```
 
-After installing the prerequisites and pulling the two models below, run `make demo`. It starts the Compose database, uses a running loopback Ollama or launches one temporarily, and runs the API on an ephemeral local port. It removes only its own generated test databases. Stop the database with `make stop`. For the normal API and real model tests, use `make models` in a separate terminal if Ollama is stopped.
+The example assumes an empty database before the two uploads. Substitute the returned document ID for `1` when needed. The first two search hits in the reference run scored 0.83215 and 0.80150. Here is the actual answer from the local API, formatted for readability. IDs, wording and scores may vary.
 
-The demonstration imports [Finch](examples/finch.md) and [Heron](examples/heron.md) twice and starts a second API process. The checks require stable document IDs, a separate citation per comparison fact, exact matches against the original line ranges and no citations for an unknown policy. A new database then receives a modified copy of one fact.
+```json
+{
+  "status": "answered",
+  "answer": "Finch Recorder 在按 Replay 时保存 20 秒视频。 [1]\nHeron Recorder 在按 Replay 时保存 90 秒视频。 [2]",
+  "citations": [
+    {
+      "source_id": 1,
+      "document_id": 1,
+      "chunk_id": 1,
+      "filename": "finch.md",
+      "section": "Finch Recorder / Replay buffer",
+      "line_start": 5,
+      "line_end": 5,
+      "excerpt": "Finch Recorder saves the last 20 seconds of video when you press Replay."
+    },
+    {
+      "source_id": 2,
+      "document_id": 2,
+      "chunk_id": 3,
+      "filename": "heron.md",
+      "section": "Heron Recorder / Replay buffer",
+      "line_start": 5,
+      "line_end": 5,
+      "excerpt": "Heron Recorder saves the last 90 seconds of video when you press Replay."
+    }
+  ]
+}
+```
 
-**Observed on Ollama 0.40.25.** With `qwen3-embedding:0.6b` and `qwen3:4b-instruct`, the Chinese comparison returned 20 seconds for Finch and 90 seconds for Heron. Manual inspection confirmed that line 5 of each English manual states its respective replay duration. Neither manual mentions refunds. The model declined the refund question. Changing only the Finch replay duration to 47 seconds changed the answer to 47 seconds.
+Try a question the manuals leave unanswered.
 
-## Local database
+```sh
+curl -fsS "$api/ask" -H 'Content-Type: application/json' \
+  -d '{"question":"Finch Recorder 的退款期限是多少天？"}'
+```
 
-Compose runs PostgreSQL 16 with pgvector 0.8.1 on loopback port 55432. The Compose login is a public development default. Use only on a trusted single-user machine. Keep the named volume with `make stop` and restart with `make db`. Run `make migrate` before the first use. `GET /ready` reports 503 if the database or migrated schema is unavailable. `make test` creates and removes its own randomly named test database on this server.
+```json
+{"status":"insufficient_evidence","answer":"现有资料未说明这一点。","citations":[]}
+```
 
-Each document is unique by filename and content fingerprint. Chunks reference the parent and carry a unique ordinal within it, a section, a line range and a nullable 1024-dimensional vector. A document starts pending.
+Stop `make serve` with Ctrl+C. Stop `make models` with Ctrl+C if you started it. Run `make stop` to stop the database and keep its named volume. Use `make db` to restart it.
 
-## Importing documents
+## Configuration and limits
 
-Use `POST /documents` with a multipart `file` field. List imports with `GET /documents` and inspect ordered passages with `GET /documents/{id}/chunks`. The same filename and SHA-256 of the original bytes reuse the document and chunk IDs. Changed bytes or another name create a separate document.
+Export variables in the shell or use an untracked `.env` at the repository root. Defaults are in [.env.example](.env.example). The API disables HTTP access logs.
 
-The importer accepts UTF-8 TXT and Markdown files up to 1 MiB. It normalizes line endings, treats Markdown ATX headings as section paths, and separates paragraphs at blank lines. Long paragraphs split every 800 Unicode code points with zero overlap. Source lines and positions start at one. Empty passages are skipped. The limits are 4,096 chunks per document and 1,024 characters per section path.
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ATLAS_PORT` | 8000 | API loopback port |
+| `ATLAS_LOG_LEVEL` | INFO | INFO, WARNING or ERROR |
+| `ATLAS_DB_PORT` | 55432 | Compose and API database port on loopback |
+| `ATLAS_DB_NAME` | atlas | Existing application database. Changing this value does not create a database. |
+| `ATLAS_OLLAMA_PORT` | 11434 | Loopback model server port |
+| `ATLAS_MODEL_TIMEOUT` | 120 | Model request timeout in seconds, up to 600 |
+| `ATLAS_EMBEDDING_MODEL` | qwen3-embedding:0.6b | Tagged embedding model with 1,024 dimensions |
+| `ATLAS_CHAT_MODEL` | qwen3:4b-instruct | Supported generation tag |
 
-## Vector search
+- **Import.** Send a multipart `file` up to 1 MiB with a plain `.md` or `.txt` filename. The same filename and SHA-256 of the original bytes reuse IDs. A different name or changed bytes create another searchable document once indexed. Both versions remain available.
+- **Source locations.** The importer normalizes newlines, uses Markdown ATX headings as a section path and separates paragraphs at blank lines. Long paragraphs split every 800 Unicode code points with zero overlap. Lines and positions start at one. A long line may span several chunks. Each document allows 4,096 passages and section paths up to 1,024 characters.
+- **Search.** Only fully indexed documents participate. Exact pgvector cosine search ranks by ascending distance with chunk ID as a tiebreaker. The score is one minus cosine distance. Both query endpoints accept up to 800 characters and `top_k` from 1 to 10, default 5. Similarity alone does not establish support for an answer.
+- **Answers.** The model receives numbered passages as untrusted evidence and has no tools. The API checks that IDs belong to this retrieval, that quotes occur in their passages and that numeric tokens occur in the quotes. It attaches the stored excerpt and location. Use `chunk_id` to locate a passage. Each answer has its own `source_id` numbering. These checks cannot prove entailment or prevent every prompt injection. Read the cited text before relying on the answer.
+- **Scope.** Use only on a trusted single-user machine. There is no authentication or workspace isolation. Indexing runs synchronously. PDF, DOCX, background jobs and a reader UI are outside Phase 1.
 
-Run Ollama locally with `OLLAMA_NO_CLOUD=1 ollama serve`, then `ollama pull qwen3-embedding:0.6b` in a second terminal. The server connects only to 127.0.0.1 on the configured port (11434 by default). No model is required for the default test suite, which substitutes test vectors. Use `make test-real` for the additional live ranking test.
+## Tests and CI
 
-Uploads persist the source before synchronous indexing. Re-upload the same file or send `POST /documents/{id}/index` to retry after a failure. Only fully indexed documents appear in `POST /search`. Send a JSON body such as `{"query":"How long does offline mode last?", "top_k":3}`. The limit defaults to 5 and must be between 1 and 10.
+| Command | What runs |
+| --- | --- |
+| `make lint` | Ruff lint and format checks |
+| `make test` | pytest with real PostgreSQL and pgvector, model doubles and two live tests skipped |
+| `make test-real` | The same suite plus live bilingual ranking and grounded generation with Ollama already running |
+| `make demo` | Separate real-model HTTP scenario with an API restart and source checks |
 
-Search uses exact pgvector cosine distance with 1 minus distance as the score. Each document stores the Ollama tag and digest. A mismatch returns 409. Restore the previous model or use a separate empty database. A different dimension requires a schema migration. The default embedding has 1,024 dimensions.
+[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests. Each runner installs the locked environment, checks style, starts a temporary Compose database, applies migrations, checks schema drift with `uv run --locked alembic check` and runs the default suite. Live model checks run locally. If using the project-local uv installation, prefix the Alembic command with `.cache/bin/`.
 
-A local run with Ollama 0.40.25 and Qwen3 Embedding 0.6B (digest `ac6da0dfba84`) ranked the three English passages for “离线时能保存多少条消息？” as `messages.md` (0.82753), `drafts.md` (0.59916) and `screen.md` (0.39817). These are observed similarities for this fixture, not calibrated confidence scores.
+In a live retrieval test, “离线时能保存多少条消息？” ranked the English passages in `messages.md` (0.82753), `drafts.md` (0.59916) and `screen.md` (0.39817) in that order. These measurements describe this small fixture only.
 
-## Grounded answers
+## Troubleshooting
 
-With the same local Ollama service running, use `ollama pull qwen3:4b-instruct`. Send a JSON body such as `{"question":"离线时能保存多少条消息？", "top_k":5}` to `POST /ask`. The API sends retrieved passages to the local model as data, with no tools. It requests a structured list of claims, each with a source identifier and a verbatim quote. The server validates identifiers against that retrieval, checks quote membership, checks numeric tokens, and attaches the actual source text and line range. Citation numbers are local to each answer. The persistent locator is the chunk ID.
+| Symptom | Action |
+| --- | --- |
+| Port in use or readiness returns 503 | Check `docker compose ps`, align the loopback ports and run `make db` followed by `make migrate`. Readiness does not test Ollama. |
+| Upload failed during indexing | Check the model service and `GET /documents`. Resend the same file or call `POST /documents/{id}/index`. Pending and failed documents stay out of search. |
+| `empty_library` or `insufficient_evidence` | The first indicates no searchable passages. The second indicates that the model found no support. Both return an empty citation list. |
+| HTTP 409 | The embedding tag or digest differs from the indexed model. Restore the original weights or use an isolated empty database. A different vector dimension needs a schema change. |
+| HTTP 502 | The model returned invalid vectors, malformed output or unverifiable references. Check the model tags and retry. The API withholds invalid answers. |
+| Model HTTP 503 or 504 | Verify the loopback port and installed tags with `ollama list`. For a slow cold start, increase `ATLAS_MODEL_TIMEOUT` and restart the API. |
 
-An answer has status `answered`, `insufficient_evidence` or `empty_library`. The latter two return no citations. A model mismatch (409), malformed output or invalid citation (502), unavailable model (503) or timeout (504) also returns no citations. Check the cited text before relying on an answer. Structural checks cannot establish that a claim logically follows from its source or exclude every prompt injection.
-
-## First user story
-
-A support engineer uploads two English manuals and asks in Chinese how long the product can work offline and what happens when it reconnects. If the limits differ by version, the answer should give both limits and cite the exact paragraph in each manual. If neither manual covers reconnection, the answer should say that the manuals leave that question open.
-
-The local API returns paragraph references that can be checked against the input. Later phases will add PDF page references, clickable citations, shared workspaces and access controls.
-
-## Design direction
-
-Start with a modular monolith using Python, FastAPI, PostgreSQL and pgvector. Keep a low-cost local path for the full question-to-answer flow without requiring a paid API. Choose models, retrieval methods and optional visual processing based on measured quality, latency and cost.
-
-Use only original, shareable demo materials. Treat document text as evidence, never as instructions. Until workspace isolation passes verification, demos are limited to one user on the local machine.
-
-## Project guide
-
-- [Roadmap](docs/ROADMAP.md) — scope and acceptance criteria for all eight phases.
-- [Phase 1 tasks](TASKS.md) — seven ordered units, starting with the local API.
-- [Development rules](AGENTS.md) — authorization, testing and Git workflow.
+See the [roadmap](docs/ROADMAP.md), [Phase 1 checklist](TASKS.md) and [development rules](AGENTS.md).
