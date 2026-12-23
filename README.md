@@ -4,6 +4,12 @@ Ask a question in Chinese or English and check each cited passage against the or
 
 For a full local run, prepare the models below and use `make lifecycle`. See the [document API reference](docs/DOCUMENT_API.md) for requests, job states, citations and recovery.
 
+## Local reading workspace
+
+Install Node.js 20.9 or newer and npm. After the [API setup](#set-up-a-fresh-checkout) and migration, keep `make serve` running and run `make web-setup` once. Start `make web-dev` for development or run `make web-build` followed by `make web` for the production build. Open [the workspace](http://127.0.0.1:3000). Both commands bind to loopback. Export the same `ATLAS_PORT` in both terminals when overriding the API port. Set `PORT` in the web terminal to change the Next.js port.
+
+The [reading API](docs/READING_API.md) uses collections as local filters. Choose a collection or use **+** to create one. On small screens the library opens in a drawer. Run `make web-check` after starting the local database services to exercise Chrome through Playwright against a fresh isolated API. The check uses installed Google Chrome by default. To use bundled Chromium, run `cd web && npx playwright install chromium` and set `ATLAS_BROWSER=chromium` when running the check from the repository root.
+
 ## How it works
 
 ```mermaid
@@ -201,7 +207,7 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 - **Source locations.** The importer normalizes newlines, uses Markdown ATX headings as a section path and separates paragraphs at blank lines. Long paragraphs split every 800 Unicode code points with zero overlap. Lines and positions start at one. A long line may span several chunks. Each document allows 4,096 passages and section paths up to 1,024 characters.
 - **Search.** Only fully indexed documents participate. Exact pgvector cosine search ranks by ascending distance with chunk ID as a tiebreaker. The score is one minus cosine distance. Both query endpoints accept up to 800 characters and `top_k` from 1 to 10, default 5. Similarity alone does not establish support for an answer.
 - **Answers.** The model receives numbered passages as untrusted evidence and has no tools. The API checks that IDs belong to this retrieval, that quotes occur in their passages and that numeric tokens occur in the quotes. It attaches the stored excerpt and location. Use `chunk_id` to locate a passage. Each answer has its own `source_id` numbering. These checks cannot prove entailment or prevent every prompt injection. Read the cited text before relying on the answer.
-- **Scope.** Use only on a trusted single-user machine. There is no authentication or workspace isolation. Choose synchronous uploads or background imports. A reader UI is outside this phase.
+- **Scope.** Use only on a trusted single-user machine. There is no authentication or workspace isolation. Choose synchronous uploads or background imports. The browser workspace runs on loopback.
 
 ## Tests and CI
 

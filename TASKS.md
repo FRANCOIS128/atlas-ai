@@ -1,9 +1,9 @@
 # Phase 3 — Interactive reading
 
-**Status:** 1 of 7 units complete.
+**Status:** 2 of 7 units complete.
 
 - [x] **1. Collections and conversations** — Migration 0007 preserved existing versions in Library. Two collections with the same guide filename produced 26 and 49 seconds with live Ollama. An empty third collection returned no evidence. Search, history, immutable snapshots and duplicate uploads passed. The default suite passed 101 tests with three live tests skipped.
-- [ ] **2. Reading workspace**
+- [x] **2. Reading workspace** — The Next.js production build and TypeScript checks passed. Playwright used the real collection API to create, switch and reopen collections. Checked keyboard focus, a 375 px drawer, a synthetic long filename and recovery from a simulated connection failure.
 - [ ] **3. Upload and processing progress**
 - [ ] **4. Verified answer stream**
 - [ ] **5. Conversation history and recovery**

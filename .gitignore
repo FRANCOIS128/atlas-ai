@@ -69,3 +69,8 @@ dist/
 out/
 *.log
 tmp/
+
+# Local browser checks and Next.js generated files
+/output/playwright/
+web/next-env.d.ts
+*.tsbuildinfo

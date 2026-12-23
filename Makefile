@@ -45,3 +45,19 @@ worker:
 .PHONY: lifecycle
 lifecycle: db
 	$(UV) run --locked python -u -m scripts.lifecycle
+
+.PHONY: web-setup web-dev web-build web web-check
+web-setup:
+	cd web && npm ci --no-fund --no-audit
+
+web-dev:
+	cd web && NEXT_TELEMETRY_DISABLED=1 npm run dev
+
+web-build:
+	cd web && NEXT_TELEMETRY_DISABLED=1 npm run build && npm run typecheck
+
+web:
+	cd web && NEXT_TELEMETRY_DISABLED=1 npm start
+
+web-check: web-build
+	$(UV) run --locked python -m scripts.web_check
