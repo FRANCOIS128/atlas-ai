@@ -60,9 +60,13 @@ def check_docx(raw):
                     remaining -= len(piece)
                     if remaining < 0:
                         raise HTTPException(413, "Expanded DOCX exceeds 32 MiB.")
-                    if item.filename == "[Content_Types].xml":
+                    if item.filename.lower().endswith((".xml", ".rels")):
                         data = tail + piece.replace(b"\x00", b"").lower()
-                        if b"macroenabled" in data or b"vbaproject" in data:
+                        if b"<!doctype" in data:
+                            raise HTTPException(422, "Re-export the DOCX without a DTD.")
+                        if item.filename == "[Content_Types].xml" and (
+                            b"macroenabled" in data or b"vbaproject" in data
+                        ):
                             raise HTTPException(415, "Save a macro-free DOCX.")
                         tail = data[-16:]
             if size != item.file_size:

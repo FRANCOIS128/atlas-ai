@@ -96,3 +96,8 @@ def test_underreported_member_size_cannot_bypass_total_limit(monkeypatch):
     payload[offset : offset + 4] = (1).to_bytes(4, "little")
     monkeypatch.setattr(validation, "MAX_EXPANDED", len(TYPES) + len(BODY) + 100_000)
     rejected("guide.docx", bytes(payload), 413)
+
+
+def test_word_xml_with_document_type_is_outside_the_supported_subset():
+    body = b"<!DOCTYPE document>" + BODY
+    rejected("body.docx", package([PARTS[0], ("word/document.xml", body)]), 422)

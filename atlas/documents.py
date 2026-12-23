@@ -80,8 +80,8 @@ def read_file(file: UploadFile):
     name = file.filename or ""
     if not name.strip() or re.search(r"[/\\\x00-\x1f]", name) or len(name.encode()) > 255:
         raise HTTPException(400, "Use a plain filename of at most 255 bytes.")
-    if not name.lower().endswith((".md", ".txt", ".pdf")):
-        raise HTTPException(415, "Expected a .txt, .md or .pdf file.")
+    if not name.lower().endswith((".md", ".txt", ".pdf", ".docx")):
+        raise HTTPException(415, "Expected a .txt, .md, .pdf or .docx file.")
     raw = file.file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise HTTPException(413, "The file exceeds 1 MiB.")
@@ -91,7 +91,7 @@ def read_file(file: UploadFile):
 
 def parse_file(version, raw):
     suffix = version.filename.lower().rsplit(".", 1)[-1]
-    if suffix == "pdf":
+    if suffix in {"pdf", "docx"}:
         parts, version.ocr_pages = extract_binary(suffix, raw)
         for part in parts:
             text = part.pop("text")
@@ -183,7 +183,8 @@ def add_chunks(db, version, parts):
 def import_version(db, request, file, document_id=None):
     name, raw = read_file(file)
     fingerprint = sha256(raw).hexdigest()
-    processor = "pdf-v1" if name.lower().endswith(".pdf") else "v1"
+    suffix = name.lower().rsplit(".", 1)[-1]
+    processor = f"{suffix}-v1" if suffix in {"pdf", "docx"} else "v1"
     version, fresh = reserve(db, document_id, name, fingerprint, processor)
     if fresh:
         add_chunks(db, version, parse_file(version, raw))
