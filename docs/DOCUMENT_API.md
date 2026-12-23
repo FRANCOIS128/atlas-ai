@@ -28,7 +28,7 @@ Poll `GET /imports/{job_id}` while `queued` or `processing`. The count includes 
 - **Ready** — Refresh `GET /documents` to identify the active version. A late job may report `ready` with `step=superseded`. The previous active version stays searchable during updates and after a failed update.
 - **Failed** — Show `error`. For `step=dispatch`, restore Redis. For a retryable failure or interrupted worker, restore the service and send `POST /imports/{job_id}/retry` without a body. Poll the same job. If `retryable` is false, correct the file and submit a new version.
 
-An independent upload matches a live document by its initial filename and byte fingerprint. Within a document, identical bytes and processor reuse the version. Repeating an asynchronous submission returns the existing job, including a failed one.
+An independent upload matches a live document by its initial filename and byte fingerprint. Within a document, identical bytes, input format and reader revision reuse the version. Changing TXT to Markdown or vice versa selects another reader even if the bytes are unchanged. Renaming within a format preserves the version. Repeating an asynchronous submission returns the existing job, including a failed one.
 
 ## Synchronous compatibility
 

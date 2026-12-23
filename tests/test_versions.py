@@ -69,3 +69,67 @@ def test_search_and_answer_reference_the_same_version_and_lines(client, monkeypa
     link = f"{root}/versions/{cite['version_id']}/chunks/{cite['chunk_id']}"
     upload(client, "Kite holds 90 files.", f"{root}/versions")
     assert client.get(link).json()["text"] == fact
+
+
+def test_same_bytes_with_a_new_text_format_get_new_sources(client):
+    raw = b"# Station\n\nStation holds 18 items."
+    txt = upload(client, raw, name="guide.TXT")
+    root = f"/documents/{txt['id']}"
+    before = client.get(root + "/chunks").json()
+    assert [c["text"] for c in before] == ["# Station", "Station holds 18 items."]
+    md = upload(client, raw, root + "/versions", "guide.md")
+    assert md["number"] == 2 and md["version_id"] != txt["version_id"]
+    assert upload(client, raw, root + "/versions", "renamed.MD") == md
+    assert upload(client, raw, root + "/versions", "copy.txt") == txt
+    (current,) = client.get(root + "/chunks").json()
+    assert current["version_id"] == md["version_id"]
+    assert (current["section"], current["line_start"]) == ("Station", 3)
+    old = f"{root}/versions/{txt['version_id']}/chunks/{before[0]['id']}"
+    assert client.get(old).json() == before[0]
+
+
+def test_legacy_v1_deduplication_uses_its_original_suffix(client, engine):
+    from hashlib import sha256
+
+    from sqlalchemy.orm import Session
+
+    from atlas.database import Chunk, Document, DocumentVersion
+
+    raw = b"# Station\n\nStation holds 18 items."
+    fingerprint = sha256(raw).hexdigest()
+    with Session(engine) as db:
+        doc = Document(filename="source.MD", fingerprint=fingerprint)
+        db.add(doc)
+        db.flush()
+        version = DocumentVersion(
+            document_id=doc.id,
+            number=1,
+            filename=doc.filename,
+            fingerprint=fingerprint,
+            processor="v1",
+            status="indexed",
+            model=client.app.state.models.identity(),
+        )
+        db.add(version)
+        db.flush()
+        doc.active_version_id = version.id
+        db.add(
+            Chunk(
+                document_id=doc.id,
+                version_id=version.id,
+                position=1,
+                section="Station",
+                line_start=3,
+                line_end=3,
+                text="Station holds 18 items.",
+                embedding=[1.0] + [0.0] * 1023,
+            )
+        )
+        route = f"/documents/{doc.id}/versions"
+        legacy_id = version.id
+        db.commit()
+    assert upload(client, raw, route, "old.md")["version_id"] == legacy_id
+    plain = upload(client, raw, route, "old.txt")
+    assert plain["number"] == 2 and plain["version_id"] != legacy_id
+    assert upload(client, raw, route, "source.MD")["version_id"] == legacy_id
+    assert len(client.get(route).json()) == 2

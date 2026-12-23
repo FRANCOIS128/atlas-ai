@@ -133,7 +133,9 @@ def get_document(db, document_id, *, lock=False):
     return doc
 
 
-def reserve(db, document_id, name, fingerprint, processor="v1"):
+def reserve(db, document_id, name, fingerprint):
+    suffix = name.lower().rsplit(".", 1)[-1]
+    processor = f"{suffix}-v1"
     if document_id is None:
         document_id = db.scalar(
             insert(Document)
@@ -152,11 +154,17 @@ def reserve(db, document_id, name, fingerprint, processor="v1"):
                 )
             )
     get_document(db, document_id, lock=True)
+    same_parser = Version.processor == processor
+    if processor in {"md-v1", "txt-v1"}:
+        # Legacy text versions share a tag. Their immutable filename records the reader.
+        same_parser |= (Version.processor == "v1") & func.lower(Version.filename).endswith(
+            f".{suffix}"
+        )
     existing = db.scalar(
         select(Version).where(
             Version.document_id == document_id,
             Version.fingerprint == fingerprint,
-            Version.processor == processor,
+            same_parser,
         )
     )
     if existing:
@@ -190,9 +198,7 @@ def add_chunks(db, version, parts):
 def prepare_upload(db, file, document_id):
     name, raw = read_file(file)
     fingerprint = sha256(raw).hexdigest()
-    suffix = name.lower().rsplit(".", 1)[-1]
-    processor = f"{suffix}-v1" if suffix in {"pdf", "docx"} else "v1"
-    version, fresh = reserve(db, document_id, name, fingerprint, processor)
+    version, fresh = reserve(db, document_id, name, fingerprint)
     return version, fresh, raw
 
 

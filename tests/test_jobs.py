@@ -69,3 +69,18 @@ def test_bad_format_has_actionable_failure_without_auto_retry(client, queue):
     assert failed["error"] and len(queue) == 1
     assert client.post(f"/imports/{job['id']}/retry").status_code == 409
     assert client.post("/search", json={"query": "broken"}).json() == []
+
+
+def test_switching_to_txt_does_not_reuse_a_failed_markdown_job(client, queue):
+    raw = b"# Station"
+    bad = client.post("/imports", files={"file": ("only.md", raw)}).raise_for_status().json()
+    failed = process(client, bad)
+    assert failed["status"] == "failed" and not failed["retryable"]
+    route = f"/imports?document_id={bad['document_id']}"
+    text = client.post(route, files={"file": ("only.TXT", raw)}).raise_for_status().json()
+    assert text["id"] != bad["id"] and text["version_id"] != bad["version_id"]
+    ready = process(client, text)
+    assert ready["status"] == "ready" and ready["chunk_count"] == 1
+    assert client.post(route, files={"file": ("copy.txt", raw)}).json() == ready
+    assert len(queue) == 2
+    assert client.get(f"/imports/{bad['id']}").json() == failed

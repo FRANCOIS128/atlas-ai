@@ -233,7 +233,7 @@ See the [roadmap](docs/ROADMAP.md), [Phase 1 and 2 checklists](TASKS.md) and [de
 
 ## Document versions
 
-An independent `POST /documents` keeps the original filename and byte fingerprint as its deduplication key. Two different files with the same name create independent documents. To update a specific document, send the multipart file to `POST /documents/{id}/versions`. The version identity combines the document ID, SHA-256 of the input bytes and processing revision. Replaying a successful request returns that version without reactivating a superseded one.
+An independent `POST /documents` keeps the original filename and byte fingerprint as its deduplication key. Two different files with the same name create independent documents. To update a specific document, send the multipart file to `POST /documents/{id}/versions`. The version identity combines the document ID, SHA-256 of the input bytes, format and processing revision. TXT and Markdown use different readers. Legacy text versions retain their IDs and use the stored filename to identify the original format. Replaying a successful request returns that version without reactivating a superseded one.
 
 `GET /documents/{id}/versions` lists versions in order. The existing chunks route, search and answers use the active version. To resolve a citation later, use `GET /documents/{document_id}/versions/{version_id}/chunks/{chunk_id}`. All three IDs must match. Source records carry a line range, a physical page or a block number. A missing locator field is null.
 

@@ -12,6 +12,8 @@
 
 **Follow-up fix.** Recheck every retrieved version before returning a generated answer. Both concurrent update and deletion reproduced stale drafts before the fix. Both now return HTTP 409 without citations. The final default suite passed 84 tests with three live tests skipped. All 87 passed with real models enabled.
 
+**Format identity fix.** TXT and Markdown now have separate version keys. The original synchronous version, legacy version and failed-job cases all reproduced before the fix and passed afterward. The default suite passed 87 tests and skipped three live tests.
+
 # Phase 1 — Minimal local RAG
 
 **Status:** 7 of 7 units complete.
