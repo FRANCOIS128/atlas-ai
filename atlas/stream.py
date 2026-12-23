@@ -55,14 +55,14 @@ def reserve(db, collection_id, conversation_id, body):
     return result, created is not None
 
 
-def search(state, question):
-    with Session(state.engine) as db:
+def search(state, question, actor):
+    with Session(state.engine, info={"actor": actor}) as db:
         hits, info = selected(db, state, question)
         return dict(enumerate(hits, 1)), info
 
 
-def finish(engine, message_id, question, sources, raw, failure, info):
-    with Session(engine) as db, db.begin():
+def finish(engine, message_id, question, sources, raw, failure, info, actor):
+    with Session(engine, info={"actor": actor}) as db, db.begin():
         message = db.get(Message, message_id, with_for_update=True)
         if message.status == "interrupted":
             if info is not None:
@@ -99,7 +99,7 @@ async def events(request, entry, created, question):
         yield event("retrieval")
         try:
             sources, info = await run_sync(
-                search, request.app.state, question, abandon_on_cancel=True
+                search, request.app.state, question, request.state.actor, abandon_on_cancel=True
             )
             if sources:
                 if await request.is_disconnected():
@@ -110,7 +110,9 @@ async def events(request, entry, created, question):
             failure = error_status(exc)
         if await request.is_disconnected():
             return
-        entry = await run_sync(finish, engine, entry.id, question, sources, raw, failure, info)
+        entry = await run_sync(
+            finish, engine, entry.id, question, sources, raw, failure, info, request.state.actor
+        )
     kind = "complete" if entry.status in SUCCESS else "error"
     yield event("cancelled" if entry.status == "cancelled" else kind, entry)
 

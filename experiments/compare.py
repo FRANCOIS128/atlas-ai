@@ -34,7 +34,7 @@ def plan(cases):
                 yield label, q, n
 
 
-def request(index, engine, models, case, label, n):
+def request(index, engine, models, actor, case, label, n):
     query = index.query(case)
     trace = Trace()
     error = None
@@ -43,7 +43,7 @@ def request(index, engine, models, case, label, n):
     depth = DEPTH if route == label else 20
     start = perf_counter()
     try:
-        with Session(engine) as db:
+        with Session(engine, info={"actor": actor}) as db:
             hits = retrieve(db, models, query, strategy=route, depth=depth, trace=trace)
     except (HTTPException, SQLAlchemyError) as exc:
         error = type(exc).__name__ + "-" + str(getattr(exc, "status_code", "sql"))
@@ -121,11 +121,11 @@ def environment(engine, models):
 def run():
     _, cases = read_set()
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    with corpus() as (index, engine, models):
+    with corpus() as (index, engine, models, actor):
         meta = environment(engine, models)
         with (OUTPUT / "requests.jsonl").open("w") as stream:
             for label, case, n in plan(cases):
-                row = request(index, engine, models, case, label, n)
+                row = request(index, engine, models, actor, case, label, n)
                 stream.write(json.dumps(row, separators=(",", ":")) + "\n")
                 if label == ROUTES[-1] and (n <= 0 or case == cases[-1]):
                     stream.flush()

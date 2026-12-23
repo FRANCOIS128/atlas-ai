@@ -76,14 +76,16 @@ def csrf(request: Request):
         raise HTTPException(403, "Same-origin request required.")
 
 
-def current_session(db, actor):
-    return db.scalar(
-        select(LoginSession).where(
-            LoginSession.digest == actor.digest,
-            LoginSession.user_id == actor.user_id,
-            LoginSession.expires_at > func.clock_timestamp(),
-        )
+def session_query(actor):
+    return select(LoginSession).where(
+        LoginSession.digest == actor.digest,
+        LoginSession.user_id == actor.user_id,
+        LoginSession.expires_at > func.clock_timestamp(),
     )
+
+
+def current_session(db, actor):
+    return db.scalar(session_query(actor))
 
 
 def require_session(request: Request):
@@ -110,13 +112,6 @@ def library_access(request: Request, actor: Annotated[Actor, Depends(require_ses
         membership = db.get(Membership, (int(value), actor.user_id))
         if not membership or not membership.active:
             raise HTTPException(403, "Workspace access required.")
-        # Close model access for restricted roles until all candidate paths enforce grants.
-        if (
-            membership.role != "owner"
-            and request.method == "POST"
-            and request.url.path.endswith(("/search", "/ask", "/stream", "/messages"))
-        ):
-            raise HTTPException(403, "Retrieval unavailable for this role.")
 
 
 def identity(user):

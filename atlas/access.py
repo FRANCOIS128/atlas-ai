@@ -16,7 +16,9 @@ router = APIRouter(prefix="/documents")
 
 
 def role(db, write=False):
-    actor = db.info["actor"]
+    actor = db.info.get("actor")
+    if not actor:
+        raise HTTPException(401, "Sign in required.")
     if not current_session(db, actor):
         raise HTTPException(401, "Session ended.")
     value = db.scalar(

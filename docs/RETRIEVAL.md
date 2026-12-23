@@ -31,3 +31,11 @@ Run `make reranker` with curl available to install the locked optional Python de
 The model scores up to 10 fused passages in one CPU batch with four intra-op threads. Each pair contains the query and a newline-separated filename, section and passage. Longest-first truncation limits the pair to 256 tokens including special tokens. The batch pads to its longest sequence. Sort raw logits descending. Scores have meaning only within the selected strategy. The process retains the loaded model and tokenizer. Restart it after replacing the artifacts.
 
 Missing files or dependencies, provider errors and invalid scores keep the fused order and report a degradation reason. An empty pool requires no inference. The final publication check runs after scoring.
+
+## Workspace filtering in Phase 5
+
+The access policy for new runs is `workspace-grants-v1`. Compared with the Phase 4 snapshot, both SQL paths now require a signed-in actor, the selected workspace, active membership and document visibility before ordering or limiting candidates. The collection, active indexed version, live document and optional document filter still apply. A scope with no visible index is empty even if it contains restricted manuals. Model discovery uses that same scope.
+
+Dense cosine, Keyword scoring, depth 10, c = 60, the cross-encoder and K remain unchanged. Only visible candidate text goes into the cross-encoder. The service checks the union before inference and rejects changes during scoring. Synchronous and streamed answers carry the same actor through server-side database sessions. The benchmark signs in to its own isolated library. The original timings describe the earlier filter and exclude Phase 5 permission checks.
+
+Run `uv run --locked pytest -q tests/test_candidate_access.py` with local services active. A synthetic marker distinguishes twelve hidden, higher-ranking paragraphs from a single visible passage. The tests inspect SQL results and both model inputs and exercise revocation between ranking stages.

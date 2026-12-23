@@ -14,7 +14,7 @@ from atlas.retrieval import INSTRUCTION, Query, retrieve
 from experiments.devset import ROOT, digest, read_set
 from experiments.metrics import summarize
 from scripts.local_models import local_models
-from scripts.sandbox import authenticated, isolated_database
+from scripts.sandbox import authenticated, isolated_database, retrieval_actor
 
 
 @dataclass
@@ -68,11 +68,13 @@ def corpus():
         TestClient(create_app(settings)) as client,
     ):
         authenticated(client, settings)
-        yield import_index(client), client.app.state.engine, client.app.state.models
+        actor = retrieval_actor(client)
+        yield import_index(client), client.app.state.engine, client.app.state.models, actor
 
 
 def configuration(models):
     return {
+        "scope_version": "workspace-grants-v1",
         "manifest": digest(ROOT / "manifest.json"),
         "embedding": models.identity(),
         "instruction": INSTRUCTION,
@@ -83,11 +85,11 @@ def configuration(models):
 
 def baseline():
     _, cases = read_set()
-    with corpus() as (index, engine, models):
+    with corpus() as (index, engine, models, actor):
         config = configuration(models)
         rows = []
         for case in cases:
-            with Session(engine) as db:
+            with Session(engine, info={"actor": actor}) as db:
                 hits = retrieve(db, models, index.query(case))
             rows.append({"id": case["id"], "ranked": index.ranks(hits)})
         if configuration(models) != config:

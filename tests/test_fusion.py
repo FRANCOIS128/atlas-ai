@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from atlas import retrieval
 from atlas.retrieval import Hit, Query, Trace, fuse, retrieve
+from scripts.sandbox import retrieval_actor
 
 
 def candidate(n):
@@ -38,7 +39,7 @@ def test_pool_and_zero_keyword_coverage(client, engine):
     client.post(
         "/documents", files={"file": ("facts.txt", "\n\n".join(f"term {i}" for i in range(22)))}
     ).raise_for_status()
-    with Session(engine) as db:
+    with Session(engine, info={"actor": retrieval_actor(client)}) as db:
         t = Trace()
         hits = retrieve(
             db, client.app.state.models, Query(query="missing", top_k=3), strategy="rrf", trace=t
@@ -65,7 +66,10 @@ def test_switch_between_lists_rejects_stale_fusion(client, engine, monkeypatch):
         return keyword(*args)
 
     monkeypatch.setattr(retrieval, "keyword", publish)
-    with Session(engine) as db, pytest.raises(HTTPException) as error:
+    with (
+        Session(engine, info={"actor": retrieval_actor(client)}) as db,
+        pytest.raises(HTTPException) as error,
+    ):
         retrieve(db, client.app.state.models, Query(query="term"), strategy="rrf")
     assert error.value.detail == "source_changed"
 
@@ -73,6 +77,9 @@ def test_switch_between_lists_rejects_stale_fusion(client, engine, monkeypatch):
 def test_broken_embedding_is_not_treated_as_empty(client, engine, monkeypatch):
     client.post("/documents", files={"file": ("item.txt", "term")}).raise_for_status()
     monkeypatch.setattr(client.app.state.models, "embed", lambda _: [])
-    with Session(engine) as db, pytest.raises(HTTPException) as error:
+    with (
+        Session(engine, info={"actor": retrieval_actor(client)}) as db,
+        pytest.raises(HTTPException) as error,
+    ):
         retrieve(db, client.app.state.models, Query(query="term"), strategy="rrf")
     assert error.value.status_code == 502

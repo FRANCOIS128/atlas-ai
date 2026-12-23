@@ -120,7 +120,7 @@ def generate(question, models, sources):
 def validate_answer(db, question, sources, raw):
     chinese = bool(re.search(r"[\u3400-\u9fff]", question.query))
     if not sources:
-        if db.scalar(active_models().where(scope(question)).limit(1)) is not None:
+        if db.scalar(active_models().where(scope(db, question)).limit(1)) is not None:
             return Answer(
                 status="insufficient_evidence",
                 answer="没有匹配的证据。" if chinese else "No matching evidence.",

@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 
 from atlas.retrieval import Query, retrieve
+from scripts.sandbox import retrieval_actor
 
 
 def test_ties_and_document_filters_before_limit(client):
@@ -34,7 +35,7 @@ def test_persistent_labels_survive_database_id_changes(client, engine):
     client.post("/documents", files={"file": ("0.txt", "out of scope")}).raise_for_status()
     index = import_index(client)
     assert len(index.labels) == 57
-    with Session(engine) as db:
+    with Session(engine, info={"actor": retrieval_actor(client)}) as db:
         query = Query(query="test", document_ids=[index.documents["reed1"]])
         hits = retrieve(db, client.app.state.models, query)
     assert index.ranks(hits) == ["reed1:1", "reed1:3", "reed1:5", "reed1:7", "reed1:9"]

@@ -2,10 +2,11 @@ import pytest
 from sqlalchemy.orm import Session
 
 from atlas.retrieval import Query, retrieve
+from scripts.sandbox import retrieval_actor
 
 
 def lookup(client, engine, text, **kwargs):
-    with Session(engine) as db:
+    with Session(engine, info={"actor": retrieval_actor(client)}) as db:
         return retrieve(db, None, Query(query=text, **kwargs), strategy="keyword")
 
 

@@ -10,6 +10,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas import rerank
+from atlas.access import role, visible
+from atlas.auth import session_query
 from atlas.collections import require_collection
 from atlas.config import Strategy
 from atlas.database import DIMENSIONS, Chunk, Document, session_for
@@ -185,14 +187,18 @@ def index_document(db: Session, version_id: int, models: Ollama):
         raise
 
 
-def scope(query):
-    condition = Document.collection_id == query.collection_id
+def scope(db, query):
+    condition = (
+        (Document.collection_id == query.collection_id)
+        & visible(db)
+        & session_query(db.info["actor"]).exists()
+    )
     if query.document_ids is not None:
         condition &= Document.id.in_(query.document_ids)
     return condition
 
 
-def candidates(query, score):
+def candidates(db, query, score):
     return (
         select(
             Chunk.id.label("chunk_id"),
@@ -214,7 +220,7 @@ def candidates(query, score):
         .join(Document, Document.active_version_id == Version.id)
         .where(
             Version.status == "indexed",
-            scope(query),
+            scope(db, query),
             Document.deleted.is_(False),
             Chunk.embedding.is_not(None),
         )
@@ -232,7 +238,7 @@ def ordered(db, statement, order, limit):
 
 def dense(db, models, query, limit, trace):
     with trace.measure("catalog"):
-        indexed = set(db.scalars(active_models().where(scope(query))))
+        indexed = set(db.scalars(active_models().where(scope(db, query))))
     if not indexed:
         return []
     with trace.measure("embed"):
@@ -243,7 +249,7 @@ def dense(db, models, query, limit, trace):
         require_same(identity, models.identity())
     with trace.measure("dense_sql"):
         distance = Chunk.embedding.cosine_distance(vector)
-        statement = candidates(query, 1 - distance).where(Version.model == identity)
+        statement = candidates(db, query, 1 - distance).where(Version.model == identity)
         return ordered(db, statement, distance, limit)
 
 
@@ -252,7 +258,7 @@ def keyword(db, query, limit, trace):
         score = lexical_score(query.query)
         if score is None:
             return []
-        statement = candidates(query, score).where(score > 0)
+        statement = candidates(db, query, score).where(score > 0)
         return ordered(db, statement, score.desc(), limit)
 
 
@@ -272,18 +278,21 @@ def fuse(*rankings: list[Hit]) -> list[Hit]:
     return [candidates_by_key[k].model_copy(update={"score": totals[k]}) for k in ordered_keys]
 
 
-def verify_active(db, query, hits):
+def verify_active(db, query, hits, *, lock=True):
+    role(db)
     expected = {(h.document_id, h.version_id) for h in hits}
     if not expected:
         return
-    current = db.execute(
+    stmt = (
         select(Document.id, Document.active_version_id)
         .where(
-            scope(query), Document.id.in_({doc for doc, _ in expected}), Document.deleted.is_(False)
+            scope(db, query),
+            Document.id.in_({doc for doc, _ in expected}),
+            Document.deleted.is_(False),
         )
         .order_by(Document.id)
-        .with_for_update(read=True)
     )
+    current = db.execute(stmt.with_for_update(read=True) if lock else stmt)
     if set(current) != expected:
         raise HTTPException(409, "source_changed")
 
@@ -306,6 +315,7 @@ def retrieve(
     depth=DEPTH,
     trace: Trace | None = None,
 ) -> list[Hit]:
+    role(db)
     require_collection(db, query.collection_id)
     trace = trace or Trace()
     if strategy == "dense":
@@ -316,6 +326,7 @@ def retrieve(
         pool = hybrid(db, models, query, depth, trace)
         ranked = pool
         if strategy == "rerank":
+            verify_active(db, query, pool, lock=False)
             with trace.measure("rerank"):
                 ranked = rerank.reorder(query.query, pool[: rerank.POOL], trace)
         # Catch publications between lists or during inference without holding a row lock.
@@ -324,6 +335,8 @@ def retrieve(
         hits = ranked[: query.top_k]
     else:
         raise ValueError("Unknown retrieval strategy")
+    if strategy in ("dense", "keyword"):
+        verify_active(db, query, hits, lock=False)
     trace.counts[strategy] = len(hits)
     return hits
 

@@ -5,10 +5,11 @@ from sqlalchemy.orm import Session
 
 from atlas import rerank
 from atlas.retrieval import Query, Trace, retrieve
+from scripts.sandbox import retrieval_actor
 
 
 def ranked(client, engine, strategy):
-    with Session(engine) as db:
+    with Session(engine, info={"actor": retrieval_actor(client)}) as db:
         trace = Trace()
         hits = retrieve(
             db,

@@ -7,7 +7,7 @@ from uuid import uuid4
 from alembic import command
 from alembic.config import Config
 
-from atlas.auth import provision
+from atlas.auth import COOKIE, Actor, digest, provision
 from atlas.config import Settings
 from atlas.database import engine_for
 from atlas.storage import ObjectStore
@@ -24,6 +24,18 @@ def authenticated(client, settings: Settings, username: str = "sandbox-owner"):
     client.headers["X-Atlas-CSRF"] = "1"
     client.post("/auth/login", json=credentials(settings, username)).raise_for_status()
     return client
+
+
+def retrieval_actor(client) -> Actor:
+    """Bind direct queries to the logged-in sandbox client before starting any timers."""
+    if client.app.state.settings.db_name not in _passwords:
+        raise ValueError("Retrieval harness requires an active isolated database.")
+    identity = client.get("/auth/me").raise_for_status().json()
+    return Actor(
+        user_id=identity["id"],
+        digest=digest(client.cookies[COOKIE]),
+        workspace_id=int(client.headers.get("x-atlas-workspace", "1")),
+    )
 
 
 @contextmanager
