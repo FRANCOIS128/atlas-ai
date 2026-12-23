@@ -6,7 +6,6 @@ import {
   Folder,
   PanelLeft,
   Plus,
-  Quote,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -98,6 +97,7 @@ export default function Page() {
   const [selected, select] = useState(0);
   const [offline, setOffline] = useState(false);
   const [attempt, retry] = useState(0);
+  const [removed, setRemoved] = useState(0);
   const [drawer, setDrawer] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -200,39 +200,24 @@ export default function Page() {
             }}
           />
         </div>
-        <Documents key={selected} id={selected} />
+        <Documents key={selected} id={selected} removed={setRemoved} />
         <footer className="local">
           <span />
           已连接本机资料库
         </footer>
       </aside>
-      <main className="center" inert={drawer}>
-        <Chat key={selected} id={selected}>
-          <button
-            ref={opener}
-            className="mobile icon"
-            aria-label="打开资料库"
-            onClick={() => setDrawer(true)}
-          >
-            <PanelLeft />
-          </button>
-          <BookOpen className="wide" />
-          阅读对话<span className="context">{collection.name}</span>
-        </Chat>
-      </main>
-      <aside className="reader" aria-label="原文" inert={drawer}>
-        <header>
-          <Quote />
-          原文核对
-        </header>
-        <div className="empty source-hint">
-          <span className="quote">
-            <Quote size={24} />
-          </span>
-          <h2>在这里核对原文</h2>
-          <p>选择回答中的引用，查看对应版本的原文和位置。</p>
-        </div>
-      </aside>
+      <Chat key={selected} id={selected} drawer={drawer} removed={removed}>
+        <button
+          ref={opener}
+          className="mobile icon"
+          aria-label="打开资料库"
+          onClick={() => setDrawer(true)}
+        >
+          <PanelLeft />
+        </button>
+        <BookOpen className="wide" />
+        阅读对话<span className="context">{collection.name}</span>
+      </Chat>
     </div>
   );
 }

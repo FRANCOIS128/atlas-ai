@@ -1,0 +1,170 @@
+.marker {
+  display: inline-flex;
+  padding: 0;
+  vertical-align: text-bottom;
+  min-width: 23px;
+  height: 23px;
+  border-radius: 7px;
+  font: 650 13px/1 system-ui;
+  background: #eeeaff;
+  color: #4e3abb;
+}
+.citations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.cite {
+  padding: 6px 10px;
+  max-width: 100%;
+  border: 1px solid #dedfea;
+  background: white;
+  color: #414964;
+  font-size: 13px;
+}
+.cite small {
+  font-weight: 400;
+  font-size: 12px;
+  flex: none;
+}
+.cite span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cite svg {
+  width: 15px;
+}
+.cite[aria-pressed="true"] {
+  border-color: #9d94ee;
+  background: #efedff;
+  color: #4937bf;
+}
+.marker[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.back,
+.download,
+.source-nav {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.reader .back {
+  margin-left: auto;
+  color: var(--muted);
+  padding: 7px;
+}
+.back svg,
+.download svg {
+  width: 16px;
+}
+.source-nav {
+  padding: 9px 20px;
+  color: var(--muted);
+}
+.source-nav span {
+  margin-right: auto;
+}
+.source-nav button {
+  height: 35px;
+  width: 35px;
+}
+.source-title {
+  display: flex;
+  gap: 12px;
+  color: var(--muted);
+  padding: 7px 22px 20px;
+  overflow-y: auto;
+  max-height: 25%;
+}
+.source-title svg {
+  color: var(--accent);
+  margin-top: 4px;
+}
+.source-title h2 {
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.source-title small {
+  font-size: 13px;
+}
+.paper {
+  overflow: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  flex: 1;
+  min-height: 0;
+  margin: 0 18px;
+  padding: 26px 22px;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
+}
+.paper h3 {
+  margin: 0 0 20px;
+  font:
+    600 18px/1.35 Georgia,
+    serif;
+  color: #384063;
+}
+.paper p {
+  font:
+    17px/1.8 Georgia,
+    "Songti SC",
+    serif;
+  white-space: pre-wrap;
+  color: #53586b;
+  margin-bottom: 20px;
+}
+.paper p.evidence {
+  color: var(--ink);
+}
+.paper mark {
+  background: #ffecab;
+  color: #382b0a;
+  border-bottom: 1px solid #e7bc48;
+  padding: 2px 0;
+}
+.download {
+  padding: 18px 24px;
+  color: var(--accent);
+  text-decoration: none;
+  width: fit-content;
+}
+.download:hover {
+  text-decoration: underline;
+}
+@media (max-width: 900px) {
+  .reader.open {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .workspace:has(.reader.open) .center {
+    visibility: hidden;
+  }
+  .reader .back {
+    padding: 8px;
+  }
+  .source-nav button {
+    width: 42px;
+    height: 42px;
+  }
+  .marker {
+    min-width: 27px;
+    height: 27px;
+  }
+}
+
+.file-error {
+  padding: 0 24px 16px;
+  font-size: 13px;
+}

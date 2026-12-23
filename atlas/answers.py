@@ -40,6 +40,7 @@ class Citation(BaseModel):
     page: int | None
     block: int | None
     excerpt: str
+    quotes: list[str] = Field(default_factory=list)
 
 
 class Answer(BaseModel):
@@ -90,9 +91,12 @@ def verified(draft: Draft, sources: dict[int, Hit]) -> Answer:
         if not numbers.issubset(available):
             raise ValueError
         lines.append(f"{item.claim} [{key}]")
-        citations[key] = Citation(
-            source_id=key, excerpt=hit.text, **hit.model_dump(exclude={"score", "text"})
-        )
+        if key not in citations:
+            citations[key] = Citation(
+                source_id=key, excerpt=hit.text, **hit.model_dump(exclude={"score", "text"})
+            )
+        if item.quote not in citations[key].quotes:
+            citations[key].quotes.append(item.quote)
     return Answer(status="answered", answer="\n".join(lines), citations=list(citations.values()))
 
 

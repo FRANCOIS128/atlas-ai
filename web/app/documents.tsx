@@ -15,7 +15,13 @@ type Failure = { file: File; message: string; documentId?: number };
 type Removal = { id: number; filename: string };
 const formats = ".txt,.md,.pdf,.docx";
 
-export default function Documents({ id }: { id: number }) {
+export default function Documents({
+  id,
+  removed,
+}: {
+  id: number;
+  removed: (id: number) => void;
+}) {
   const [rows, setRows] = useState<{ doc: DocumentInfo; job?: Job }[]>();
   const [revision, refresh] = useState(0);
   const [notice, setNotice] = useState("");
@@ -102,6 +108,7 @@ export default function Documents({ id }: { id: number }) {
         method: removal ? "DELETE" : "POST",
       });
       if (removal) {
+        removed(removal.id);
         setCleanup(result.cleanup_pending ? removal : undefined);
         setFailures((old) => old.filter((f) => f.documentId !== removal.id));
       }

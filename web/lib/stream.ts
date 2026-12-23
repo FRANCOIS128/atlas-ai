@@ -12,7 +12,7 @@ export type Citation = {
   page: number | null;
   block: number | null;
   excerpt: string;
-  quote?: string;
+  quotes?: string[];
 };
 type Turn = { question: string; request_id: string };
 export type Entry = Turn & {
@@ -44,7 +44,11 @@ function validCitation(cite: Citation) {
     [cite.filename, cite.section, cite.excerpt].every(
       (v) => typeof v === "string",
     ) &&
-    (cite.quote === undefined || typeof cite.quote === "string") &&
+    (cite.quotes === undefined ||
+      (Array.isArray(cite.quotes) &&
+        cite.quotes.every(
+          (q) => typeof q === "string" && cite.excerpt.includes(q),
+        ))) &&
     [cite.line_start, cite.line_end, cite.page, cite.block].every(
       (v) => v === null || positive(v),
     )

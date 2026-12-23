@@ -47,6 +47,12 @@ class Passage(BaseModel):
     text: str
 
 
+class PassageContext(BaseModel):
+    number: int
+    focus_id: int
+    passages: list[Passage]
+
+
 def paragraphs(text: str, markdown: bool):
     headings = []
     lines = []
@@ -322,7 +328,9 @@ def original(document_id: int, version_id: int, chunk_id: int, db: DB):
     get_document(db, document_id)
     row = (
         db.execute(
-            source_query(document_id).where(
+            source_query(document_id)
+            .add_columns(Version.number)
+            .where(
                 Chunk.version_id == version_id,
                 Chunk.id == chunk_id,
                 Version.status == "indexed",
@@ -334,6 +342,26 @@ def original(document_id: int, version_id: int, chunk_id: int, db: DB):
     if row is None:
         raise HTTPException(404, "Unknown source.")
     return row
+
+
+@router.get(
+    "/{document_id}/versions/{version_id}/chunks/{chunk_id}/context",
+    response_model=PassageContext,
+)
+def context(document_id: int, version_id: int, chunk_id: int, db: DB):
+    focus = original(document_id, version_id, chunk_id, db)
+    position = focus["position"]
+    stmt = source_query(document_id).where(
+        Chunk.version_id == version_id,
+        Chunk.position.between(position - 2, position + 2),
+    )
+    if focus["page"] is not None:
+        stmt = stmt.where(Chunk.page == focus["page"])
+    rows = db.execute(stmt.order_by(Chunk.position)).mappings().all()
+    # A concurrent deletion can remove the passages after the initial lookup.
+    if not any(row["id"] == chunk_id for row in rows):
+        raise HTTPException(410, "The cited passage is no longer available.")
+    return {"number": focus["number"], "focus_id": chunk_id, "passages": rows}
 
 
 @router.get("/{document_id}/versions/{version_id}/file", response_class=Response)

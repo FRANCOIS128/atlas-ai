@@ -56,7 +56,7 @@ def workspace(settings=None):
 
 if __name__ == "__main__":
     with workspace() as (web_url, api_url):
-        for check in ("workspace", "chat"):
+        for check in ("workspace", "chat", "reader"):
             subprocess.run(
                 ["node", f"checks/{check}.mjs"],
                 cwd="web",
