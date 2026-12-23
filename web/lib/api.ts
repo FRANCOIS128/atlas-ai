@@ -21,7 +21,10 @@ export async function json<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const res = await fetch("/api" + path, { cache: "no-store", ...init });
+  const headers = new Headers(init.headers);
+  if (init.method && init.method !== "GET") headers.set("X-Atlas-CSRF", "1");
+  const res = await fetch("/api" + path, { ...init, cache: "no-store", headers });
+  if (res.status === 204) return undefined as T;
   const body = await res.json();
   if (!res.ok)
     throw new ApiError(

@@ -10,6 +10,7 @@ from sqlalchemy import create_engine
 from atlas import jobs
 from atlas.main import create_app
 from atlas.storage import StorageError
+from scripts.sandbox import authenticated
 
 FIRST = {"file": ("maple.md", b"Maple holds 12 samples.")}
 UPDATE = {"file": ("maple.md", b"Maple holds 26 samples.")}
@@ -116,6 +117,7 @@ def test_lost_ack_on_existing_version_preserves_the_original(client, monkeypatch
     monkeypatch.setattr(store, "put", lost_ack)
     assert client.post("/documents", files=FIRST).status_code == 503
     with TestClient(create_app(test_settings)) as restarted:
+        authenticated(restarted, test_settings)
         assert restarted.get(original).content == FIRST["file"][1]
 
 

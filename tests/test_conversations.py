@@ -3,6 +3,7 @@ import json
 from fastapi.testclient import TestClient
 
 from atlas.main import create_app
+from scripts.sandbox import authenticated
 
 
 def test_collection_defaults_and_names(client):
@@ -76,6 +77,7 @@ def test_same_name_manuals_never_mix_search_generation_or_history(
         f"/documents/{first['id']}/versions", files={"file": ("guide.md", "New edition.")}
     ).raise_for_status()
     with TestClient(create_app(test_settings)) as api:
+        authenticated(api, test_settings)
         for route, message in histories:
             assert api.get(route).json() == [message]
             cite = message["citations"][0]

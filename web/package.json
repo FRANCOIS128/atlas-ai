@@ -10,6 +10,7 @@
     "build": "next build --webpack",
     "start": "next start -H 127.0.0.1",
     "typecheck": "tsc --noEmit",
+    "test:auth": "tsx --test checks/auth.test.ts",
     "test:stream": "tsx --test checks/stream.test.ts"
   },
   "dependencies": {

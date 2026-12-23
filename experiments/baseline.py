@@ -14,7 +14,7 @@ from atlas.retrieval import INSTRUCTION, Query, retrieve
 from experiments.devset import ROOT, digest, read_set
 from experiments.metrics import summarize
 from scripts.local_models import local_models
-from scripts.sandbox import isolated_database
+from scripts.sandbox import authenticated, isolated_database
 
 
 @dataclass
@@ -67,6 +67,7 @@ def corpus():
         local_models(settings),
         TestClient(create_app(settings)) as client,
     ):
+        authenticated(client, settings)
         yield import_index(client), client.app.state.engine, client.app.state.models
 
 

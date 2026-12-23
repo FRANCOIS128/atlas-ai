@@ -12,7 +12,7 @@ from sqlalchemy import select
 from atlas import jobs
 from atlas.database import Chunk
 from atlas.main import create_app
-from scripts.sandbox import isolated_database
+from scripts.sandbox import authenticated, isolated_database
 from scripts.test_worker import worker
 
 
@@ -89,6 +89,7 @@ def test_worker_crash_after_chunk_commit_reuses_chunks_on_retry_and_redelivery()
         block_first_embedding(db) as (settings, reached),
         TestClient(create_app(settings)) as api,
     ):
+        authenticated(api, settings)
         job = submit(api, "horizon.md", "# Horizon\nSaves 32 clips.\n\nArchives weekly.")
         assert job["status"] == "queued"
         check_recovery(api, job, settings, reached)

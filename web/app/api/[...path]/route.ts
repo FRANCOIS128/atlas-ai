@@ -4,6 +4,10 @@ async function proxy(
   request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
 ) {
+  const responseHeaders = new Headers({
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+  });
   const { path } = await params;
   const port = Number(process.env.ATLAS_PORT || 8000);
   if (
@@ -12,20 +16,29 @@ async function proxy(
     port > 65535 ||
     !path.every((part) => /^[a-z0-9_-]+$/.test(part))
   ) {
-    return new Response(null, { status: 400 });
+    return new Response(null, { status: 400, headers: responseHeaders });
   }
   const origin = request.headers.get("origin");
   const host = request.headers.get("host");
+  const csrf = request.headers.get("x-atlas-csrf");
+  const site = request.headers.get("sec-fetch-site");
   if (
     !host ||
     !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host) ||
-    (origin && origin !== "http://" + host)
+    (origin !== null && origin !== "http://" + host) ||
+    (request.method !== "GET" &&
+      (csrf !== "1" ||
+        (site !== null && site !== "same-origin" && site !== "none")))
   ) {
-    return new Response(null, { status: 403 });
+    return new Response(null, { status: 403, headers: responseHeaders });
   }
   const target = new URL("http://127.0.0.1:" + port + "/" + path.join("/"));
   target.search = request.nextUrl.search;
   const headers = new Headers();
+  if (csrf === "1") headers.set("x-atlas-csrf", csrf);
+  const session = request.cookies.get("atlas_session")?.value;
+  if (session && /^[A-Za-z0-9_-]{43}$/.test(session))
+    headers.set("cookie", "atlas_session=" + session);
   const type = request.headers.get("content-type");
   if (type) headers.set("content-type", type);
   try {
@@ -38,13 +51,14 @@ async function proxy(
       signal: request.signal,
       redirect: "error",
     } as RequestInit);
-    const responseHeaders = new Headers({
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff",
-    });
+    for (const cookie of upstream.headers.getSetCookie()) {
+      if (cookie.startsWith("atlas_session="))
+        responseHeaders.append("set-cookie", cookie);
+    }
     for (const name of [
       "content-type",
       "content-disposition",
+      "retry-after",
       "x-atlas-retrieval",
       "x-atlas-degraded",
     ]) {
@@ -56,7 +70,10 @@ async function proxy(
       headers: responseHeaders,
     });
   } catch {
-    return Response.json({ status: "offline" }, { status: 503 });
+    return Response.json(
+      { status: "offline" },
+      { status: 503, headers: responseHeaders },
+    );
   }
 }
 export { proxy as GET, proxy as POST, proxy as DELETE };

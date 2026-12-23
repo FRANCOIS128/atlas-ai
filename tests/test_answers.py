@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from atlas.main import create_app
 from atlas.models import Ollama
+from scripts.sandbox import authenticated
 
 QUESTION = "Cedar 的离线收件箱能存多少条消息？"
 FACT = "Cedar stores up to 75 messages in the offline inbox."
@@ -110,6 +111,7 @@ def test_generation_transport_errors(client, test_settings, monkeypatch, error, 
 @pytest.mark.skipif(os.getenv("ATLAS_REAL") != "1", reason="requires both local Ollama models")
 def test_live_cited_answer_and_refusal(engine, test_settings):
     with TestClient(create_app(test_settings)) as client:
+        authenticated(client, test_settings)
         seed(client)
         result = ask(client).json()
         print(result)

@@ -49,6 +49,7 @@ function receive(
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     assert.equal(url, "/api" + path);
     assert.equal(init.method, "POST");
+    assert.equal(new Headers(init.headers).get("x-atlas-csrf"), "1");
     assert.equal(init.signal, signal);
     assert.deepEqual(JSON.parse(String(init.body)), body);
     return reply;

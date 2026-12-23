@@ -38,6 +38,7 @@ export function upload(
     const query = new URLSearchParams({ collection_id: String(collection) });
     if (documentId) query.set("document_id", String(documentId));
     xhr.open("POST", "/api/imports?" + query);
+    xhr.setRequestHeader("X-Atlas-CSRF", "1");
     xhr.responseType = "json";
     xhr.timeout = 60000;
     const abort = () => xhr.abort();

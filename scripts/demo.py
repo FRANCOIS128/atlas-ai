@@ -13,7 +13,7 @@ import httpx2 as http
 
 from atlas.config import Settings
 from scripts.local_models import local_models
-from scripts.sandbox import isolated_database
+from scripts.sandbox import authenticated, isolated_database
 
 MANUALS = {
     name: Path(f"examples/{name}.md").read_text(encoding="utf-8") for name in ("finch", "heron")
@@ -49,7 +49,7 @@ def api(settings: Settings):
                 time.sleep(0.1)
             else:
                 raise RuntimeError("Demo API did not become ready.")
-            yield client
+            yield authenticated(client, settings)
     finally:
         if server.poll() is None:
             server.terminate()

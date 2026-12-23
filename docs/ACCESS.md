@@ -30,3 +30,19 @@ uv run --locked alembic check
 Migration 0009 refuses to assign a populated library without an explicit name. An empty installation without a specified owner has zero accounts and zero memberships. The named account starts without a password and cannot authenticate until provisioned locally. No first-login claim exists.
 
 Workspace 1 contains the original collections. Existing document, version, chunk, message and job identifiers remain unchanged. Composite foreign keys bind each document to its collection, version to document, job to version and actor, and conversation to collection and author in the same workspace. Messages inherit their thread and chunks inherit their version. Pending original uploads are rollback markers and have no public route. A retained inactive membership preserves attribution. Restore from backup when rolling back populated team data.
+
+## Accounts and sessions
+
+After the migration, run the provisioning command locally. Supply the exact username selected at migration. For example, run `uv run --locked python -m scripts.account local-steward`. For an unassigned empty library use `uv run --locked python -m scripts.account local-steward --personal-owner` once. Use the first form for other accounts. An operator cannot overwrite a provisioned account or claim an assigned library with this command. A new account has no membership. There is no public enrollment or email delivery.
+
+Use a private terminal. The password prompt accepts 12 to 256 characters and stores an Argon2id hash. Account creation and normal login never take a password on the command line. The API uses these routes.
+
+| Request | Result |
+| --- | --- |
+| `POST /auth/login` with JSON fields `username` and `password` | Identity and a fresh host-only HttpOnly cookie. Replaces the session presented in the request. |
+| `GET /auth/me` | Current account ID and username. Refresh this after a page reload. |
+| `POST /auth/logout` | Revokes the presented session in PostgreSQL and expires its cookie. |
+
+All writes including login require `X-Atlas-CSRF: 1`. The Next proxy checks Origin against the loopback host before forwarding requests. Browsers must use the same origin and send the custom header. Direct scripts without an Origin header must still send the custom header and maintain a private cookie jar. The API does not enable cross-origin requests. Invalid credentials and expired sessions return 401, permission or origin failures return 403 and storage or database outages return 503. Five failed attempts on one username or 40 total within one minute trigger 429.
+
+Each random 256-bit token expires after eight hours. Only its SHA-256 digest is stored. The server checks the session on requests, sends Cache-Control no-store and suppresses validation input echoes. Cookies use SameSite Strict on the local HTTP loopback origin. Cookie scope spans ports, so trust all services on that host and use a dedicated browser profile. Never expose this HTTP setup to a network. A hosted design would need HTTPS, Secure cookies, host isolation and a separate threat review. See the OWASP guidance on [sessions](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) and [password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).

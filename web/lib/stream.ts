@@ -155,6 +155,7 @@ export async function streamTurn(
     headers: {
       "Content-Type": "application/json",
       Accept: "text/event-stream",
+      "X-Atlas-CSRF": "1",
     },
     body: JSON.stringify(body),
     cache: "no-store",

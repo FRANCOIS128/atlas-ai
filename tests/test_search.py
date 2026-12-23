@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from atlas.database import Chunk, DocumentVersion
 from atlas.main import create_app
+from scripts.sandbox import authenticated
 
 
 def add(client, name, text):
@@ -50,6 +51,7 @@ def test_failed_index_can_retry_atomically(client, engine, monkeypatch):
 @pytest.mark.skipif(os.getenv("ATLAS_REAL") != "1", reason="requires local Ollama")
 def test_real_cross_language_ranking(engine, test_settings):
     with TestClient(create_app(test_settings)) as client:
+        authenticated(client, test_settings)
         assert search(client).json() == []
         for name, body in [
             ("messages", "The offline inbox can store up to 75 messages without a connection."),

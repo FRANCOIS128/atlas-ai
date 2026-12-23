@@ -1,10 +1,12 @@
 from collections.abc import Iterator
+from datetime import datetime
 
 from fastapi import Request
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     ARRAY,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -30,6 +32,20 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(unique=True)
     password_hash: Mapped[str | None]
+
+
+class LoginSession(Base):
+    __tablename__ = "sessions"
+    digest: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class LoginFailure(Base):
+    __tablename__ = "login_failures"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str]
+    failed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Workspace(Base):
@@ -227,4 +243,5 @@ def engine_for(settings: Settings):
 
 def session_for(request: Request) -> Iterator[Session]:
     with Session(request.app.state.engine) as session:
+        session.info["actor"] = request.state.actor
         yield session

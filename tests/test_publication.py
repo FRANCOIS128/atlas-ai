@@ -5,6 +5,7 @@ from atlas import jobs
 from atlas.database import Chunk, Document
 from atlas.main import create_app
 from atlas.storage import StorageError
+from scripts.sandbox import authenticated
 
 ORIGINAL = {"file": ("orbit.md", b"Orbit saves 14 clips.")}
 UPDATE = {"file": ("orbit.md", b"Orbit saves 36 clips.")}
@@ -129,6 +130,7 @@ def test_pending_cleanup_survives_restart_and_is_scoped(client, test_settings, m
         second = remove(1, "two.md")
         separate = remove(other, "one.md")
     with TestClient(create_app(test_settings)) as reopened:
+        authenticated(reopened, test_settings)
         assert reopened.get(pending).json() == [first, second]
         assert reopened.get(pending, params={"collection_id": other}).json() == [separate]
         assert reopened.get(pending, params={"collection_id": 2147483647}).status_code == 404

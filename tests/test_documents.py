@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from atlas.main import create_app
+from scripts.sandbox import authenticated
 
 
 def upload(client, name, data):
@@ -25,6 +26,7 @@ def test_persistent_source_locations_and_duplicates(client, test_settings):
         (2, "Guide / Setup", 6, 6, "Last line."),
     ]
     with TestClient(create_app(test_settings)) as restarted:
+        authenticated(restarted, test_settings)
         docs = restarted.get("/documents").json()
         assert [d["filename"] for d in docs] == ["guide.md", "faq.txt"]
         assert restarted.get(route).json() == original

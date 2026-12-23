@@ -8,10 +8,11 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 
 from atlas import rerank
+from atlas.auth import provision
 from atlas.database import engine_for
 from atlas.main import create_app
 from atlas.models import Ollama
-from scripts.sandbox import isolated_database
+from scripts.sandbox import authenticated, credentials, isolated_database
 
 
 def stream(client, path, body):
@@ -154,7 +155,9 @@ def test_legacy_history_replays_only_with_original_defaults():
                     (request_id,),
                 )
             command.upgrade(cfg, "head")
+            provision(settings, **credentials(settings, "steward"))
             with TestClient(create_app(settings)) as client:
+                authenticated(client, settings, "steward")
                 root = "/collections/1/conversations/42"
                 (entry,) = client.get(root + "/messages").json()
                 assert entry["answer"] == "No evidence." and entry["retrieval"] is None

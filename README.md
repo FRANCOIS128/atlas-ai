@@ -1,6 +1,6 @@
 # Atlas AI
 
-Ask a question in Chinese or English and check each cited passage against the original file. This single-user FastAPI service runs retrieval-augmented generation (RAG) on a local machine. It accepts DOCX, text PDFs, UTF-8 Markdown and plain text. The [Finch](examples/finch.md) and [Heron](examples/heron.md) manuals are original examples with different replay limits.
+Ask a question in Chinese or English and check each cited passage against the original file. This local FastAPI service runs retrieval-augmented generation (RAG) on a local machine. It accepts DOCX, text PDFs, UTF-8 Markdown and plain text. The [Finch](examples/finch.md) and [Heron](examples/heron.md) manuals are original examples with different replay limits.
 
 After [preparing the local models](#prepare-the-two-local-models), use [the browser walkthrough](#verify-the-reader-in-chrome) to try the complete reader. Run `make lifecycle` for the document processing checks. See the [document API reference](docs/DOCUMENT_API.md) for requests, job states, citations and recovery.
 
@@ -11,6 +11,10 @@ Dense remains the default for the local reader. Keyword put all nine identifier 
 After [preparing the local models](#prepare-the-two-local-models) and running [the optional reranker setup](docs/RETRIEVAL.md#optional-local-reranking), run `make benchmark` for the full comparison. To recompute the table from the committed run without inference, use `uv run --locked python -m experiments.report experiments/results`. The generated files go in `.cache/atlas-dev/`.
 
 When upgrading from Phase 3, run `make migrate` against the intended library and restart the API. Rebuild the production reader before restarting it. Migration 0008 adds optional retrieval metadata to history. The [API examples](docs/READING_API.md#retrieval-options) show how to choose a strategy and inspect fallback.
+
+## Local accounts
+
+Follow [the ownership and account instructions](docs/ACCESS.md) before upgrading a library. Existing data needs an explicit owner at migration. A new empty installation needs a local operator to run `uv run --locked python -m scripts.account local-steward --personal-owner` after `make migrate`. Never provision the test accounts against a real library.
 
 ## Local reading workspace
 
@@ -178,13 +182,18 @@ Use a separate terminal to try the API. The health check returns `{"status":"ok"
 api=http://127.0.0.1:8000
 curl -fsS "$api/health"
 curl -fsS "$api/ready"
-curl -fsS -F file=@examples/finch.md "$api/documents"
-curl -fsS -F file=@examples/heron.md "$api/documents"
-curl -fsS "$api/documents"
-curl -fsS "$api/documents/1/chunks"
-curl -fsS "$api/search" -H 'Content-Type: application/json' \
+# Keep this shell open for the remaining examples. Use a private temporary jar.
+umask 077
+jar=$(mktemp)
+uv run --locked python -c 'import getpass,json; print(json.dumps(dict(username="local-steward", password=getpass.getpass())))' | curl -fsS -c "$jar" -H 'X-Atlas-CSRF: 1' -H 'Content-Type: application/json' --data-binary @- "$api/auth/login"
+atlas_request() { curl -fsS -b "$jar" -H 'X-Atlas-CSRF: 1' "$@"; }
+atlas_request -F file=@examples/finch.md "$api/documents"
+atlas_request -F file=@examples/heron.md "$api/documents"
+atlas_request "$api/documents"
+atlas_request "$api/documents/1/chunks"
+atlas_request "$api/search" -H 'Content-Type: application/json' \
   -d '{"query":"请分别说明 Finch Recorder 和 Heron Recorder 按 Replay 时各保存多少秒视频。","top_k":2}'
-curl -fsS "$api/ask" -H 'Content-Type: application/json' \
+atlas_request "$api/ask" -H 'Content-Type: application/json' \
   -d '{"question":"请分别说明 Finch Recorder 和 Heron Recorder 按 Replay 时各保存多少秒视频。"}'
 ```
 
@@ -222,7 +231,7 @@ The example assumes an empty database before the two uploads. Substitute the ret
 Try a question the manuals leave unanswered.
 
 ```sh
-curl -fsS "$api/ask" -H 'Content-Type: application/json' \
+atlas_request "$api/ask" -H 'Content-Type: application/json' \
   -d '{"question":"Finch Recorder 的退款期限是多少天？"}'
 ```
 
@@ -230,7 +239,7 @@ curl -fsS "$api/ask" -H 'Content-Type: application/json' \
 {"status":"insufficient_evidence","answer":"现有资料未说明这一点。","citations":[]}
 ```
 
-Stop `make serve` with Ctrl+C. Stop `make models` with Ctrl+C if you started it. Run `make stop` to stop the local Compose services and keep their named volumes. Use `make db` to restart it.
+When finished with all examples run `atlas_request -X POST "$api/auth/logout"` and remove the temporary cookie jar. Stop `make serve` with Ctrl+C. Stop `make models` with Ctrl+C if you started it. Run `make stop` to stop the local Compose services and keep their named volumes. Use `make db` to restart it.
 
 ## Configuration and limits
 
@@ -255,7 +264,7 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 - **Source locations.** The importer normalizes newlines, uses Markdown ATX headings as a section path and separates paragraphs at blank lines. Long paragraphs split every 800 Unicode code points with zero overlap. Lines and positions start at one. A long line may span several chunks. Each document allows 4,096 passages and section paths up to 1,024 characters.
 - **Search.** Only fully indexed documents participate. Dense ranks by exact pgvector cosine distance and scores with one minus that distance. [Retrieval paths](docs/RETRIEVAL.md) share a stable ordering by filename, digest, position and chunk ID for ties. Compare scores only within a strategy. Both query endpoints accept up to 800 characters and `top_k` from 1 to 10, default 5. Similarity alone does not establish support for an answer.
 - **Answers.** The model receives numbered passages as untrusted evidence and has no tools. The API checks that IDs belong to this retrieval, that quotes occur in their passages and that numeric tokens occur in the quotes. It attaches the stored excerpt and location. Use `chunk_id` to locate a passage. Each answer has its own `source_id` numbering. These checks cannot prove entailment or prevent every prompt injection. Read the cited text before relying on the answer.
-- **Scope.** Use only on a trusted single-user machine. There is no authentication or workspace isolation. Choose synchronous uploads or background imports. The browser workspace runs on loopback.
+- **Scope.** Use only on a trusted local machine. Sign in with a provisioned account. Choose synchronous uploads or background imports. The browser workspace runs on loopback.
 
 ## Tests and CI
 
@@ -299,7 +308,7 @@ Migration 0002 preserves existing document IDs, chunk IDs, text, line ranges and
 
 ## Original files
 
-`make db` creates local MinIO settings once in the ignored file `.cache/local-minio.env` with owner-only access. Keep that file with this checkout. Run API and test commands from the same project root. The console is disabled and only loopback can reach the object service. The bucket has no anonymous read policy. The single-user API can read originals, so do not expose the API to other users.
+`make db` creates local MinIO settings once in the ignored file `.cache/local-minio.env` with owner-only access. Keep that file with this checkout. Run API and test commands from the same project root. The console is disabled and only loopback can reach the object service. The bucket has no anonymous read policy. The local API can read originals, so do not expose the API to other users.
 
 Each new version stores its original bytes using internal database, document and version identifiers and the input digest. A filename never becomes a storage path. Use `GET /documents/{document_id}/versions/{version_id}/file` for a checksum-verified download. Older imports without a retained original return 410. A failed write returns 503 and rolls back the new record. Check `docker compose ps`, run `make db` and resend the same upload.
 
@@ -327,10 +336,10 @@ The synchronous endpoints stay available. To submit a background job, use the fo
 
 ```sh
 api=http://127.0.0.1:8000
-curl -fsS -F file=@examples/finch.md "$api/imports"
-curl -fsS -F file=@examples/finch.md "$api/imports?document_id=1"
-curl -fsS "$api/imports/1"
-curl -fsS -X POST "$api/imports/1/retry"
+atlas_request -F file=@examples/finch.md "$api/imports"
+atlas_request -F file=@examples/finch.md "$api/imports?document_id=1"
+atlas_request "$api/imports/1"
+atlas_request -X POST "$api/imports/1/retry"
 ```
 
 HTTP 202 identifies a persisted job. Read `status`, `step`, `attempts`, `chunk_count`, `retryable`, `error` and `ocr_pages` from its progress endpoint. PostgreSQL tracks queued, processing, ready and failed jobs. Redis carries only the job ID on a queue named after the database. A version has one job. Resubmitting the same input finds that job. The worker commits a complete chunk set before embedding. A database lock excludes simultaneous deliveries and is released when the worker disconnects.
