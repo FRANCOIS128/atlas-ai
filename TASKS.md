@@ -1,3 +1,15 @@
+# Phase 5 — Workspace isolation
+
+**Status:** 1 of 7 units complete.
+
+- [x] **1. Workspace ownership and migration** — Migration 0009 refused an unnamed takeover, preserved historical IDs and evidence for the designated local owner, and rejected cross-workspace keys. Blank upgrades grant nothing. Fixed Alembic connection cleanup on refusal. The default suite passed 165 tests with three live tests skipped. See docs/ACCESS.md.
+- [ ] **2. Local authentication and revocable sessions**
+- [ ] **3. Team management and document grants**
+- [ ] **4. Authorized candidate selection**
+- [ ] **5. Revocation across delivery paths**
+- [ ] **6. Team reader**
+- [ ] **7. Permission regression and handoff**
+
 # Phase 4 — Retrieval experiments
 
 **Status:** 7 of 7 units complete.

@@ -141,6 +141,7 @@ def test_legacy_history_replays_only_with_original_defaults():
     with isolated_database("0007") as settings:
         cfg = Config("alembic.ini")
         cfg.attributes["database_name"] = settings.db_name
+        cfg.attributes["legacy_owner"] = "steward"
         engine = engine_for(settings)
         try:
             with engine.begin() as conn:

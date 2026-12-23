@@ -7,8 +7,10 @@ settings = Settings()
 if name := context.config.attributes.get("database_name"):
     settings = Settings(db_name=name)
 engine = engine_for(settings)
-with engine.connect() as connection:
-    context.configure(connection=connection, target_metadata=Base.metadata)
-    with context.begin_transaction():
-        context.run_migrations()
-engine.dispose()
+try:
+    with engine.connect() as connection:
+        context.configure(connection=connection, target_metadata=Base.metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+finally:
+    engine.dispose()

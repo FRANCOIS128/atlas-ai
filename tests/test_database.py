@@ -88,6 +88,7 @@ def test_upgrade_keeps_legacy_ids_sources_and_embeddings():
                 """)
             config = Config("alembic.ini")
             config.attributes["database_name"] = settings.db_name
+            config.attributes["legacy_owner"] = "steward"
             command.upgrade(config, "head")
             with legacy.begin() as conn:
                 rows = conn.exec_driver_sql("""

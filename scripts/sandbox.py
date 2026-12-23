@@ -20,6 +20,7 @@ def isolated_database(revision: str = "head"):
         try:
             cfg = Config("alembic.ini")
             cfg.attributes["database_name"] = name
+            cfg.attributes["legacy_owner"] = "sandbox-owner"
             command.upgrade(cfg, revision)
             settings = Settings(db_name=name)
             try:

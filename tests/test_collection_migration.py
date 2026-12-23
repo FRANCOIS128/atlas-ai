@@ -13,6 +13,7 @@ def test_existing_versions_enter_default_collection_and_deduplicate_only_there()
     with isolated_database("0006") as settings:
         config = Config("alembic.ini")
         config.attributes["database_name"] = settings.db_name
+        config.attributes["legacy_owner"] = "steward"
         engine = engine_for(settings)
         try:
             with engine.begin() as conn:

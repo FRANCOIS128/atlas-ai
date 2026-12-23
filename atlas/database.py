@@ -25,15 +25,52 @@ class Base(DeclarativeBase):
     pass
 
 
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(unique=True)
+    password_hash: Mapped[str | None]
+
+
+class Workspace(Base):
+    __tablename__ = "workspaces"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+
+
+class Membership(Base):
+    __tablename__ = "memberships"
+    __table_args__ = (CheckConstraint("role IN ('owner','editor','viewer')"),)
+    workspace_id: Mapped[int] = mapped_column(ForeignKey("workspaces.id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    role: Mapped[str]
+    active: Mapped[bool] = mapped_column(server_default="true")
+
+
 class Collection(Base):
     __tablename__ = "collections"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(unique=True)
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "name"),
+        UniqueConstraint("workspace_id", "id"),
+    )
+    workspace_id: Mapped[int] = mapped_column(ForeignKey("workspaces.id"), server_default="1")
+    name: Mapped[str]
 
 
 class Conversation(Base):
     __tablename__ = "conversations"
+    workspace_id: Mapped[int] = mapped_column(server_default="1")
+    owner_id: Mapped[int] = mapped_column(server_default="1")
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "collection_id"], ["collections.workspace_id", "collections.id"]
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "owner_id"], ["memberships.workspace_id", "memberships.user_id"]
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     collection_id: Mapped[int] = mapped_column(ForeignKey("collections.id"))
@@ -56,7 +93,12 @@ class Message(Base):
 
 class Document(Base):
     __tablename__ = "documents"
+    workspace_id: Mapped[int] = mapped_column(server_default="1")
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "collection_id"], ["collections.workspace_id", "collections.id"]
+        ),
+        UniqueConstraint("workspace_id", "id"),
         Index(
             "uq_live_upload",
             "collection_id",
@@ -84,7 +126,12 @@ class Document(Base):
 
 class DocumentVersion(Base):
     __tablename__ = "document_versions"
+    workspace_id: Mapped[int] = mapped_column(server_default="1")
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "document_id"], ["documents.workspace_id", "documents.id"]
+        ),
+        UniqueConstraint("workspace_id", "id"),
         UniqueConstraint("document_id", "id"),
         UniqueConstraint("document_id", "number"),
         UniqueConstraint("document_id", "fingerprint", "processor"),
@@ -146,7 +193,16 @@ class Chunk(Base):
 
 class ImportJob(Base):
     __tablename__ = "import_jobs"
+    workspace_id: Mapped[int] = mapped_column(server_default="1")
+    actor_id: Mapped[int] = mapped_column(server_default="1")
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "version_id"],
+            ["document_versions.workspace_id", "document_versions.id"],
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "actor_id"], ["memberships.workspace_id", "memberships.user_id"]
+        ),
         CheckConstraint("status IN ('queued','processing','ready','failed')"),
         CheckConstraint("attempts >= 0 AND failures >= 0"),
     )
