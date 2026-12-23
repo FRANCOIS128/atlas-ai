@@ -34,7 +34,7 @@ Run `make upload-check` with the local services and model weights available to v
 
 Type a question in the center and press Enter to send. Shift+Enter inserts a line break. Each question retrieves from the selected collection independently. The workspace shows retrieval and generation progress, then displays the verified answer with its numbered sources. **停止生成** stops waiting and requests cancellation. A finished result wins if the server has already committed it. On interruption the reader checks history before offering **重试**.
 
-Use **新建对话** to start a separate conversation or **历史对话** to reopen one. Reloading remembers the selected collection and its last conversation on this browser. The API stores questions, answers and citation snapshots in local PostgreSQL. Deleting a document does not erase saved conversation excerpts.
+Use **新建对话** to start a separate conversation or **历史对话** to reopen one. Reloading remembers the selected collection and its last conversation on this browser. The API stores questions, answers and citation snapshots in local PostgreSQL. Stored excerpts remain in the database. The reader hides a conversation when an input document becomes inaccessible.
 
 Select a numbered marker to open the original passage on the right or in a dedicated mobile view. Use the arrows to move between sources for that answer. **返回对话** restores focus to the original control. Downloading the original requests only that version. If it is gone, the reader reports this explicitly.
 

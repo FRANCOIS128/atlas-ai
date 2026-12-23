@@ -37,7 +37,8 @@ export type Entry = Turn & {
   } | null;
 };
 export type StreamEvent = {
-  type: "retrieval" | "generation" | "complete" | "error" | "cancelled";
+  type:
+    "retrieval" | "generation" | "complete" | "error" | "cancelled" | "revoked";
   message_id: number;
   seq: number;
   message?: Entry;
@@ -222,6 +223,10 @@ export async function streamTurn(
         messageId ??= event.message_id;
         seq += 1;
         requireValid(event.message_id === messageId && event.seq === seq);
+        if (event.type === "revoked") {
+          requireValid(!event.message);
+          throw new ApiError(403, "revoked", null);
+        }
         if (event.type !== "retrieval" && event.type !== "generation") {
           // This endpoint closes after one terminal event. Drain through EOF so
           // a successful browser request is never cancelled during teardown.

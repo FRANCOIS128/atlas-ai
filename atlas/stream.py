@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from atlas.answers import Question, error_status, generate, validate_answer
 from atlas.conversations import Entry, Turn, require_thread
 from atlas.database import Message
-from atlas.retrieval import DB, Options, selected
+from atlas.retrieval import DB, Options, selected, verify_active
 
 router = APIRouter(prefix="/collections/{collection_id}/conversations/{conversation_id}")
 SUCCESS = {"answered", "empty_library", "insufficient_evidence"}
@@ -41,6 +41,7 @@ def reserve(db, collection_id, conversation_id, body):
             question=body.question,
             request_id=str(body.request_id),
             status="interrupted",
+            source_ids=[],
             retrieval={"options": body.options()},
         )
         .on_conflict_do_nothing(index_elements=["conversation_id", "request_id"])
@@ -65,6 +66,7 @@ def finish(engine, message_id, question, sources, raw, failure, info, actor):
     with Session(engine, info={"actor": actor}) as db, db.begin():
         message = db.get(Message, message_id, with_for_update=True)
         if message.status == "interrupted":
+            message.source_ids = sorted({hit.document_id for hit in sources.values()})
             if info is not None:
                 message.retrieval = info.model_dump()
             try:
@@ -78,6 +80,13 @@ def finish(engine, message_id, question, sources, raw, failure, info, actor):
             except (HTTPException, ValueError) as exc:
                 message.status = error_status(exc)
         return Entry.model_validate(message, from_attributes=True)
+
+
+def check_delivery(state, actor, question, entry, sources=None):
+    with Session(state.engine, info={"actor": actor}) as db:
+        require_thread(db, question.collection_id, entry.conversation_id)
+        if sources:
+            verify_active(db, question, sources.values(), lock=False)
 
 
 async def events(request, entry, created, question):
@@ -105,6 +114,9 @@ async def events(request, entry, created, question):
                 if await request.is_disconnected():
                     return
                 yield event("generation")
+                await run_sync(
+                    check_delivery, request.app.state, request.state.actor, question, entry, sources
+                )
                 raw = await run_sync(generate, question, models, sources, abandon_on_cancel=True)
         except (HTTPException, ValueError) as exc:
             failure = error_status(exc)
@@ -113,6 +125,12 @@ async def events(request, entry, created, question):
         entry = await run_sync(
             finish, engine, entry.id, question, sources, raw, failure, info, request.state.actor
         )
+    # A grant or session can disappear even after a validated answer was saved.
+    try:
+        await run_sync(check_delivery, request.app.state, request.state.actor, question, entry)
+    except HTTPException:
+        yield event("revoked")
+        return
     kind = "complete" if entry.status in SUCCESS else "error"
     yield event("cancelled" if entry.status == "cancelled" else kind, entry)
 
@@ -137,4 +155,5 @@ def cancel(collection_id: int, conversation_id: int, request_id: UUID, db: DB):
     if message.status == "interrupted":
         message.status = "cancelled"
     db.commit()
+    require_thread(db, collection_id, conversation_id)
     return message

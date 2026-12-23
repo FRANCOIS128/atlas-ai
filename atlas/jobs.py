@@ -1,5 +1,8 @@
 """Recoverable, version-scoped imports with ID-only broker messages."""
 
+from dataclasses import dataclass
+from operator import attrgetter
+
 from fastapi import APIRouter, HTTPException, Request, UploadFile
 from kombu.exceptions import OperationalError
 from pydantic import BaseModel
@@ -9,8 +12,15 @@ from sqlalchemy.orm import Session
 
 from atlas.access import visible
 from atlas.collections import require_collection
-from atlas.database import Chunk, Document, DocumentVersion, ImportJob, engine_for
-from atlas.documents import CollectionFilter, add_chunks, get_document, parse_file, prepare_upload
+from atlas.database import Chunk, Document, DocumentVersion, ImportJob, Workspace, engine_for
+from atlas.documents import (
+    CollectionFilter,
+    add_chunks,
+    current_documents,
+    get_document,
+    parse_file,
+    prepare_upload,
+)
 from atlas.models import Ollama
 from atlas.retrieval import DB, index_document
 from atlas.storage import ObjectStore, StorageError
@@ -18,6 +28,14 @@ from atlas.worker import application
 
 router = APIRouter(prefix="/imports")
 LOCK_NAMESPACE = 18642
+
+
+@dataclass(frozen=True)
+class JobActor:
+    """An import runs under the submitter's live grants, independently of login lifetime."""
+
+    user_id: int
+    workspace_id: int
 
 
 class Progress(BaseModel):
@@ -38,11 +56,20 @@ class ListedImport(Progress):
     number: int
 
 
+def lock_writable_document(db, doc_id):
+    db.get(Workspace, db.info["actor"].workspace_id, with_for_update={"read": True})
+    return get_document(db, doc_id, lock=True, write=True)
+
+
 def get_job(db, job_id, *, write=False):
     job = db.get(ImportJob, job_id)
     if job is None or job.workspace_id != db.info["actor"].workspace_id:
         raise HTTPException(404, "Unknown import.")
-    get_document(db, db.get(DocumentVersion, job.version_id).document_id, lock=write, write=write)
+    doc_id = db.get(DocumentVersion, job.version_id).document_id
+    if write:
+        lock_writable_document(db, doc_id)
+    else:
+        get_document(db, doc_id)
     return job
 
 
@@ -52,7 +79,9 @@ def count_chunks(db, version_id):
 
 def progress(db, job):
     version = db.get(DocumentVersion, job.version_id)
-    return summarize(job, version, count_chunks(db, version.id))
+    result = summarize(job, version, count_chunks(db, version.id))
+    get_document(db, version.document_id)
+    return result
 
 
 def summarize(job, version, chunk_count):
@@ -144,7 +173,7 @@ def list_imports(db: DB, collection_id: CollectionFilter = 1):
         .where(visible(db), Document.collection_id == collection_id, Document.deleted.is_(False))
         .order_by(Document.id)
     )
-    return [
+    results = [
         ListedImport(
             **summarize(job, version, count).model_dump(),
             filename=version.filename,
@@ -152,6 +181,7 @@ def list_imports(db: DB, collection_id: CollectionFilter = 1):
         )
         for job, version, count in rows
     ]
+    return current_documents(db, results, key=attrgetter("document_id"))
 
 
 @router.get("/{job_id}", response_model=Progress)
@@ -198,6 +228,7 @@ def run_job(settings, job_id, models=None):
             job = db.get(ImportJob, job_id)
             if job is None or job.status not in {"queued", "processing"}:
                 return
+            db.info["actor"] = JobActor(job.actor_id, job.workspace_id)
             version = db.get(DocumentVersion, job.version_id)
             doc_id = version.document_id
             if db.get(Document, doc_id, with_for_update=True).deleted:
@@ -208,23 +239,35 @@ def run_job(settings, job_id, models=None):
             try:
                 if version.status != "indexed":
                     if not count_chunks(db, version.id):
+                        get_document(db, doc_id, write=True)
                         raw = ObjectStore(settings).get(version)
-                        get_document(db, doc_id, lock=True)
+                        get_document(db, doc_id, write=True)
                         checkpoint(db, job, "extracting")
                         parts = list(parse_file(version, raw))
-                        get_document(db, doc_id, lock=True)
+                        with db.no_autoflush:
+                            lock_writable_document(db, doc_id)
                         add_chunks(db, version, parts)
-                    get_document(db, doc_id, lock=True)
+                    else:
+                        lock_writable_document(db, doc_id)
                     checkpoint(db, job, "embedding")
-                    index_document(db, job.version_id, models or Ollama(settings))
-                doc = get_document(db, doc_id, lock=True)
+                    # Publish and mark the job ready in a single transaction.
+                    index_document(db, job.version_id, models or Ollama(settings), commit=False)
+                    db.flush()
+                doc = lock_writable_document(db, doc_id)
                 job.status, job.retryable = "ready", False
                 checkpoint(
                     db, job, "complete" if doc.active_version_id == version.id else "superseded"
                 )
             except (HTTPException, StorageError) as error:
                 db.rollback()
-                if not db.get(Document, doc_id, with_for_update=True).deleted:
+                # Access loss supersedes transient errors. Never schedule a new
+                # attempt for a revoked submitter or overwrite a deletion tombstone.
+                try:
+                    lock_writable_document(db, doc_id)
+                except HTTPException as denied:
+                    if not db.get(Document, doc_id).deleted:
+                        failure(db, settings, job, denied)
+                else:
                     failure(db, settings, job, error)
     finally:
         engine.dispose()
@@ -233,8 +276,11 @@ def run_job(settings, job_id, models=None):
 def failure(db, settings, job, error):
     transient = isinstance(error, StorageError) or error.status_code in {502, 503, 504}
     job.failures += 1
-    job.retryable = transient or error.status_code == 409
-    if transient:
+    revoked = isinstance(error, HTTPException) and error.status_code in {403, 404}
+    job.retryable = transient or revoked or error.status_code == 409
+    if revoked:
+        job.error = "Write access lost. Retry with a permitted editor or owner."
+    elif transient:
         job.error = "Check the local model and object services, then retry."
     elif isinstance(error.detail, dict):
         job.error = "No extractable text. Upload a text PDF."
@@ -246,5 +292,7 @@ def failure(db, settings, job, error):
         dispatch(db, settings, job.id, 2**job.failures)
     else:
         job.status = "failed"
-        db.get(DocumentVersion, job.version_id).status = "failed"
+        version = db.get(DocumentVersion, job.version_id)
+        if version.status != "indexed":
+            version.status = "failed"
         db.commit()

@@ -10,11 +10,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas import rerank
-from atlas.access import role, visible
-from atlas.auth import session_query
+from atlas.access import authorize, role, visible
+from atlas.auth import Actor, session_query
 from atlas.collections import require_collection
 from atlas.config import Strategy
-from atlas.database import DIMENSIONS, Chunk, Document, session_for
+from atlas.database import DIMENSIONS, Chunk, Document, Workspace, session_for
 from atlas.database import DocumentVersion as Version
 from atlas.lexical import lexical_score
 from atlas.models import Ollama
@@ -124,6 +124,17 @@ def active_models():
     )
 
 
+def check_index_access(db, doc, *, publishing=False):
+    actor = db.info["actor"]
+    if isinstance(actor, Actor):
+        query = session_query(actor)
+        if not db.scalar(query.with_for_update(read=True) if publishing else query):
+            raise HTTPException(401, "Session ended.")
+    authorize(db, doc, write=True)
+    if doc.deleted:
+        raise HTTPException(410, "Document deleted.")
+
+
 def lock_source(db, document_id, version_id):
     doc = db.get(Document, document_id, with_for_update=True, populate_existing=True)
     if doc.deleted:
@@ -132,15 +143,15 @@ def lock_source(db, document_id, version_id):
     return doc, version
 
 
-def index_document(db: Session, version_id: int, models: Ollama):
+def index_document(db: Session, version_id: int, models: Ollama, *, commit=True):
     version = db.get(Version, version_id)
     if version is None:
         raise HTTPException(404, "Unknown version.")
     doc_id = version.document_id
-    if db.get(Document, doc_id).deleted:
-        raise HTTPException(410, "Document deleted.")
+    check_index_access(db, db.get(Document, doc_id))
     if version.status == "indexed":
         require_same(version.model, models.identity())
+        check_index_access(db, db.get(Document, doc_id, populate_existing=True))
         return version
     source = select(Chunk).where(Chunk.version_id == version_id).order_by(Chunk.position)
     inputs = [
@@ -154,9 +165,14 @@ def index_document(db: Session, version_id: int, models: Ollama):
         ident = models.identity()
         vectors = []
         for start in range(0, len(inputs), 16):
+            check_index_access(db, db.get(Document, doc_id, populate_existing=True))
+            db.commit()
             vectors.extend(encode(models, [text for _, text in inputs[start : start + 16]]))
         require_same(ident, models.identity())
+        # Serialize publication with role and grant changes in the same lock order.
+        db.get(Workspace, db.info["actor"].workspace_id, with_for_update={"read": True})
         doc, version = lock_source(db, doc_id, version_id)
+        check_index_access(db, doc, publishing=True)
         if version.status == "indexed":
             require_same(version.model, ident)
             return version
@@ -175,7 +191,8 @@ def index_document(db: Session, version_id: int, models: Ollama):
         latest = db.scalar(select(func.max(Version.number)).where(Version.document_id == doc_id))
         if latest == version.number:
             doc.active_version_id = version_id
-        db.commit()
+        if commit:
+            db.commit()
         return version
     except HTTPException:
         db.rollback()

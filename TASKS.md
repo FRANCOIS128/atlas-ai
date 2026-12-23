@@ -1,12 +1,12 @@
 # Phase 5 — Workspace isolation
 
-**Status:** 4 of 7 units complete.
+**Status:** 5 of 7 units complete.
 
 - [x] **1. Workspace ownership and migration** — Migration 0009 refused an unnamed takeover, preserved historical IDs and evidence for the designated local owner, and rejected cross-workspace keys. Blank upgrades grant nothing. Fixed Alembic connection cleanup on refusal. The default suite passed 165 tests with three live tests skipped. See docs/ACCESS.md.
 - [x] **2. Local authentication and revocable sessions** — Local operator provisioning uses Argon2id. Verified server expiry, replay after logout, failed-login limits and cross-origin rejection. A loopback production proxy restored the session and revoked it. The default suite passed 171 tests with three live checks skipped, plus 24 stream and three proxy tests. See docs/ACCESS.md.
 - [x] **3. Team management and document grants** — Verified two workspaces, private threads, same-name files, editor and viewer limits, owner-managed grants, removal and concurrent last-owner protection. A live HTTP client observed upload 200, read 200, denied deletion 403, hidden chunks 404 and removal 403. Default suite passed 177 tests with three live checks skipped.
 - [x] **4. Authorized candidate selection** — Applied workspace-grants-v1 inside both candidate SQL queries. Captured SQL rows, reranker passages and generation prompts across all four strategies. Twelve forbidden distractors never displaced the visible passage. Live four-route search and SSE returned only the allowed Finch source. All 48 live Dense rankings matched Phase 4. Default suite passed 180 tests with three live cases skipped.
-- [ ] **5. Revocation across delivery paths**
+- [x] **5. Revocation across delivery paths** — Real model and HTTP checks returned 200 then 404 on file, excerpt, context and history. Verified uncited dependencies, terminal SSE revocation, queued and in-flight imports and authorized retries. Default suite passed 199 tests with three live cases skipped before the final two metadata checks. All 21 targeted cases, the reader build and 28 protocol tests then passed.
 - [ ] **6. Team reader**
 - [ ] **7. Permission regression and handoff**
 

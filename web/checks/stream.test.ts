@@ -207,3 +207,8 @@ test("reject a second terminal event", async (t) => {
     /invalid_stream/,
   );
 });
+
+test("revocation discards the open stream without exposing an entry", async (t) => {
+  const reply = new Response(start + event("revoked", 2), { headers });
+  await assert.rejects(receive(t, reply), { code: 403, reason: "revoked" });
+});

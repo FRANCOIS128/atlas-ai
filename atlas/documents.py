@@ -1,5 +1,6 @@
 import re
 from hashlib import sha256
+from operator import attrgetter
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, UploadFile
@@ -9,6 +10,7 @@ from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 
 from atlas.access import authorize, role, visible
+from atlas.auth import Actor
 from atlas.collections import require_collection
 from atlas.database import Chunk, Document, ImportJob, PendingOriginal
 from atlas.database import DocumentVersion as Version
@@ -140,13 +142,19 @@ def info(version: Version):
     )
 
 
-def get_document(db, document_id, *, lock=False, write=False):
+def get_document(db, document_id, *, lock=False, write=False, include_deleted=False):
+    actor = db.info.get("actor")
+    if actor is None:
+        raise HTTPException(401, "Sign in required.")
     doc = db.get(Document, document_id, with_for_update=lock, populate_existing=True)
     if doc is None:
         raise HTTPException(404, "Unknown document.")
-    if "actor" in db.info:
-        authorize(db, doc, write=write)
-    if doc.deleted:
+    # Jobs use their persisted submitter. HTTP requests also need a live session.
+    if isinstance(actor, Actor):
+        role(db)
+    # Check visibility before write access so a hidden ID still yields a 404.
+    authorize(db, doc, write=write)
+    if doc.deleted and not include_deleted:
         raise HTTPException(410, "Document deleted. Its sources are unavailable.")
     return doc
 
@@ -243,6 +251,12 @@ def require_sync(db, version_id):
         raise HTTPException(409, f"Use /imports/{job.id} to check or retry this import.")
 
 
+def index_and_report(db, version_id, models):
+    result = info(index_document(db, version_id, models))
+    get_document(db, result.id, write=True)
+    return result
+
+
 def import_version(db, request, file, collection_id, document_id=None):
     uploads = request.app.state.uploads
     version, fresh, raw = prepare_upload(db, file, document_id, uploads, collection_id)
@@ -253,7 +267,7 @@ def import_version(db, request, file, collection_id, document_id=None):
     uploads.save(db, version, fresh, raw)
     vid = version.id
     db.commit()
-    return info(index_document(db, vid, request.app.state.models))
+    return index_and_report(db, vid, request.app.state.models)
 
 
 @router.post("", response_model=DocumentInfo)
@@ -282,7 +296,23 @@ def retry(document_id: int, request: Request, db: DB):
         .limit(1)
     )
     require_sync(db, latest)
-    return info(index_document(db, latest, request.app.state.models))
+    return index_and_report(db, latest, request.app.state.models)
+
+
+def current_documents(db, items, *, cleanup=False, key=attrgetter("id")):
+    """Recheck a whole response in one query after materializing source metadata."""
+    role(db)
+    if not items:
+        return []
+    query = select(Document.id).where(
+        visible(db, write=cleanup),
+        Document.id.in_([key(item) for item in items]),
+        Document.deleted.is_(cleanup),
+    )
+    if cleanup:
+        query = query.where(Document.cleanup_pending)
+    allowed = set(db.scalars(query))
+    return [item for item in items if key(item) in allowed]
 
 
 @router.get("", response_model=list[DocumentInfo])
@@ -303,13 +333,13 @@ def documents(db: DB, collection_id: CollectionFilter = 1):
         .where(visible(db), Document.collection_id == collection_id, Document.deleted.is_(False))
         .order_by(Document.id)
     )
-    return [info(v) for v in db.scalars(query)]
+    return current_documents(db, [info(v) for v in db.scalars(query)])
 
 
 @router.get("/cleanup-pending", response_model=list[PendingCleanup])
 def pending_cleanup(db: DB, collection_id: CollectionFilter = 1):
     require_collection(db, collection_id)
-    return db.execute(
+    rows = db.execute(
         select(Document.id, Document.filename)
         .where(
             visible(db, write=True),
@@ -319,6 +349,7 @@ def pending_cleanup(db: DB, collection_id: CollectionFilter = 1):
         )
         .order_by(Document.id)
     ).all()
+    return current_documents(db, rows, cleanup=True)
 
 
 @router.get("/{document_id}/versions", response_model=list[DocumentInfo])
@@ -327,7 +358,9 @@ def versions(document_id: int, db: DB):
     rows = db.scalars(
         select(Version).where(Version.document_id == document_id).order_by(Version.number)
     )
-    return [info(v) for v in rows]
+    result = [info(v) for v in rows]
+    get_document(db, document_id)
+    return result
 
 
 def source_query(document_id):
@@ -353,7 +386,9 @@ def source_query(document_id):
 def passages(document_id: int, db: DB):
     doc = get_document(db, document_id)
     stmt = source_query(document_id).where(Chunk.version_id == doc.active_version_id)
-    return db.execute(stmt.order_by(Chunk.position)).mappings().all()
+    rows = db.execute(stmt.order_by(Chunk.position)).mappings().all()
+    get_document(db, document_id)
+    return rows
 
 
 @router.get("/{document_id}/versions/{version_id}/chunks/{chunk_id}", response_model=Passage)
@@ -372,6 +407,7 @@ def original(document_id: int, version_id: int, chunk_id: int, db: DB):
         .mappings()
         .one_or_none()
     )
+    get_document(db, document_id)
     if row is None:
         raise HTTPException(404, "Unknown source.")
     return row
@@ -391,6 +427,7 @@ def context(document_id: int, version_id: int, chunk_id: int, db: DB):
     if focus["page"] is not None:
         stmt = stmt.where(Chunk.page == focus["page"])
     rows = db.execute(stmt.order_by(Chunk.position)).mappings().all()
+    get_document(db, document_id)
     # A concurrent deletion can remove the passages after the initial lookup.
     if not any(row["id"] == chunk_id for row in rows):
         raise HTTPException(410, "The cited passage is no longer available.")
@@ -403,8 +440,11 @@ def download(document_id: int, version_id: int, request: Request, db: DB):
     version = db.get(Version, version_id)
     if version is None or version.document_id != document_id:
         raise HTTPException(404, "Unknown version.")
+    # Buffer the bounded object here so revocation during the read can stop delivery.
+    raw = request.app.state.storage.get(version)
+    get_document(db, document_id)
     return Response(
-        content=request.app.state.storage.get(version),
+        content=raw,
         media_type="application/octet-stream",
         headers={"Content-Disposition": "attachment", "X-Content-Type-Options": "nosniff"},
     )
@@ -412,10 +452,7 @@ def download(document_id: int, version_id: int, request: Request, db: DB):
 
 @router.delete("/{document_id}")
 def remove_document(document_id: int, request: Request, db: DB):
-    doc = db.get(Document, document_id, with_for_update=True)
-    if doc is None:
-        raise HTTPException(404, "Unknown document.")
-    authorize(db, doc, write=True)
+    doc = get_document(db, document_id, lock=True, write=True, include_deleted=True)
     if not doc.deleted:
         doc.deleted, doc.cleanup_pending, doc.active_version_id = True, True, None
         versions = select(Version.id).where(Version.document_id == document_id)
@@ -440,4 +477,5 @@ def remove_document(document_id: int, request: Request, db: DB):
         db.execute(delete(PendingOriginal).where(PendingOriginal.document_id == document_id))
         doc.cleanup_pending = False
     db.commit()
+    doc = get_document(db, document_id, write=True, include_deleted=True)
     return {"status": "deleted", "cleanup_pending": doc.cleanup_pending}

@@ -105,6 +105,7 @@ class Message(Base):
     status: Mapped[str]
     answer: Mapped[str] = mapped_column(server_default="")
     retrieval: Mapped[dict | None] = mapped_column(JSONB)
+    source_ids: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
     citations: Mapped[list[dict]] = mapped_column(JSONB, server_default="[]")
 
 

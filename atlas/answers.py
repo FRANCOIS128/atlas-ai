@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from atlas.access import role
 from atlas.retrieval import (
     DB,
     Hit,
@@ -118,6 +119,7 @@ def generate(question, models, sources):
 
 
 def validate_answer(db, question, sources, raw):
+    role(db)
     chinese = bool(re.search(r"[\u3400-\u9fff]", question.query))
     if not sources:
         if db.scalar(active_models().where(scope(db, question)).limit(1)) is not None:
@@ -162,6 +164,9 @@ def ask(question: Question, request: Request, db: DB):
     try:
         hits, info = selected(db, request.app.state, question)
         sources = dict(enumerate(hits, 1))
+        db.commit()
+        request.state.source_ids = sorted({hit.document_id for hit in hits})
+        verify_active(db, question, hits, lock=False)
         db.commit()
         raw = generate(question, models, sources)
         result = validate_answer(db, question, sources, raw)

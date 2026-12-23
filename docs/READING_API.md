@@ -1,6 +1,6 @@
 # Local reading API
 
-A collection filters the local library for one trusted user. It provides no authentication or access control. Run `make migrate` before starting the API. Migration 0007 assigns existing documents to **Library** (ID 1) without changing their version or passage IDs.
+Sign in using [the local account flow](ACCESS.md#accounts-and-sessions) and select the workspace with `X-Atlas-Workspace`. Apply the [migration instructions](ACCESS.md#upgrade-from-a-personal-library) before starting the API. Collections group documents inside one workspace. Migration 0007 assigns existing documents to **Library** (ID 1) without changing their version or passage IDs.
 
 ## Collections
 
@@ -18,12 +18,12 @@ A collection filters the local library for one trusted user. It provides no auth
 | `document_ids` | Up to 256 positive IDs intersected with the collection. Omitted or null means all visible documents. An empty list means none. |
 | `top_k` | Integer between 1 and 10. Defaults to 5. |
 
-For example, after importing both example manuals into Library, try these requests. Replace the sample ID 7 with the intended local document ID.
+For example, after importing both example manuals into Library, use the signed-in `atlas_request` helper from the [README](../README.md#run-the-api) for these requests. Replace the sample ID 7 with the intended local document ID.
 
 ```sh
 api=http://127.0.0.1:8000
-curl -i "$api/search" -H 'Content-Type: application/json' -d '{"query":"Finch Replay","strategy":"keyword","document_ids":[7],"top_k":2}'
-curl -fsS "$api/ask" -H 'Content-Type: application/json' -d '{"question":"Compare the replay durations of Finch and Heron.","strategy":"rerank"}'
+atlas_request -i "$api/search" -H 'Content-Type: application/json' -d '{"query":"Finch Replay","strategy":"keyword","document_ids":[7],"top_k":2}'
+atlas_request "$api/ask" -H 'Content-Type: application/json' -d '{"question":"Compare the replay durations of Finch and Heron.","strategy":"rerank"}'
 ```
 
 Search returns the original hit array. Read `X-Atlas-Retrieval` for the actual path and `X-Atlas-Degraded` for any fallback. Answers and final stream messages expose this information in `retrieval.used` and `retrieval.degraded`, alongside the request in `retrieval.options`. For example, a request for reranking with unavailable weights returns the following metadata when the base retrieval succeeds.
@@ -55,7 +55,7 @@ Use the following routes under `/collections/{collection_id}/conversations`.
 | GET | `/{conversation_id}/messages` | Question and answer pairs in submission order |
 | POST | `/{conversation_id}/messages` | Send `{"question":"How long does Replay last?"}` for one synchronous answer |
 
-A message records one turn. Its record includes `id`, `conversation_id`, `request_id`, `question`, `status`, `answer` and the server-validated `citations` snapshot. The conversation selects the collection. Questions are independent retrieval requests. A thread from a different collection returns 404. The [document API](DOCUMENT_API.md) describes the immutable version and chunk links. History preserves quoted excerpts even when the underlying document is subsequently deleted.
+A message records one turn. Its record includes `id`, `conversation_id`, `request_id`, `question`, `status`, `answer` and the server-validated `citations` snapshot. The conversation selects the collection. Questions are independent retrieval requests. A thread from a different collection returns 404. The [document API](DOCUMENT_API.md) describes the immutable version and chunk links. Migration 0012 stores all documents supplied to the model as dependencies. Losing access to any one hides the entire thread, including its title, replay and cancel endpoints. A renewed grant can restore access. Earlier messages without complete provenance are limited to their author while that author remains an owner.
 
 ## Answer stream
 
@@ -79,7 +79,8 @@ data: {"type":"generation","message_id":53,"seq":2}
 ```
 
 - `retrieval` starts collection-scoped search. `generation` follows only when evidence is available. Neither event carries draft text.
-- The terminal event adds `data.message`, a complete history entry. `complete` covers `answered`, `empty_library` and `insufficient_evidence`. The model generates a whole draft. Its claims, excerpt locations and current source versions must pass the same checks as `POST /ask` before publication.
+- A terminal `revoked` event contains only `type`, `message_id` and `seq`. It ends delivery if the session, membership or access to a source has disappeared. Discard the transcript in the client and recheck the identity and workspace. No partial response is usable.
+- Every other terminal event adds `data.message`, a complete history entry. `complete` covers `answered`, `empty_library` and `insufficient_evidence`. The model generates a whole draft. Its claims, excerpt locations and current source versions must pass the same checks as `POST /ask` before publication.
 - `error` carries a failure such as `model_timeout`, `invalid_citation`, `source_changed` or `interrupted`. `cancelled` confirms a stopped turn. Failures have an empty answer and no citations. Invalid requests can return an ordinary HTTP error before streaming starts.
 - To stop, abort the fetch and POST to `/collections/{collection_id}/conversations/{conversation_id}/messages/{request_id}/cancel`. The first terminal write wins. The local inference call may finish after the client stops. A cancelled turn cannot publish its draft.
 - The API reserves a durable `interrupted` placeholder before streaming. Unfinished requests stay explicitly incomplete after a disconnect or server crash. On early EOF fetch history before retrying. A completed result might already have committed. Repeating the same request ID, question and retrieval options replays the current record in a single terminal event without rerunning the model. Changing the question, strategy, document ID list or limit on the same key returns 409. Legacy keys accept the original defaults only. To actually retry an interrupted or failed turn, submit the question with a new UUID.
