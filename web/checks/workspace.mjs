@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { readInput, signIn } from "./support.mjs";
 
 const browser = await chromium.launch({
   channel: process.env.ATLAS_BROWSER || "chrome",
@@ -11,20 +12,18 @@ try {
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(process.env.ATLAS_WEB_URL);
+  await signIn(page, readInput().credentials);
   const picker = page.getByLabel("资料集合", { exact: true });
   const button = (name) => page.getByRole("button", { name, exact: true });
   await picker.waitFor();
   await page.getByText("还没有文档", { exact: true }).waitFor();
   assert.equal(await picker.inputValue(), "1");
   await page.locator("#add-files").waitFor({ state: "attached" });
-  await page
-    .locator("#add-files")
-    .setInputFiles({
-      name: "bad.docx",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.from("broken"),
-    });
+  await page.locator("#add-files").setInputFiles({
+    name: "bad.docx",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("broken"),
+  });
   await page.getByText(/上传失败/).waitFor();
   await button("关闭提示").click();
   await button("新建集合").click();
@@ -33,7 +32,9 @@ try {
   await input.fill("录音设备");
   await input.press("Enter");
   await page.waitForFunction(
-    () => document.querySelector("select")?.value !== "1",
+    () =>
+      Number(document.querySelector('select[aria-label="资料集合"]')?.value) >
+      1,
   );
   const id = await picker.inputValue();
   assert(Number(id) > 1);

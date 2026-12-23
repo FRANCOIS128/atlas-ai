@@ -36,11 +36,13 @@ async function proxy(
   target.search = request.nextUrl.search;
   const headers = new Headers();
   if (csrf === "1") headers.set("x-atlas-csrf", csrf);
-  const workspace = request.headers.get("x-atlas-workspace");
-  if (workspace !== null) {
-    if (!/^[1-9][0-9]{0,9}$/.test(workspace) || Number(workspace) > 2147483647)
-      return new Response(null, { status: 422, headers: responseHeaders });
-    headers.set("x-atlas-workspace", workspace);
+  for (const name of ["x-atlas-workspace", "x-atlas-account"]) {
+    const id = request.headers.get(name);
+    if (id !== null) {
+      if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647)
+        return new Response(null, { status: 422, headers: responseHeaders });
+      headers.set(name, id);
+    }
   }
   const session = request.cookies.get("atlas_session")?.value;
   if (session && /^[A-Za-z0-9_-]{43}$/.test(session))

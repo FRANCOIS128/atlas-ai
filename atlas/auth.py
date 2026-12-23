@@ -97,6 +97,10 @@ def require_session(request: Request):
         if session is None or session.expires_at <= datetime.now(UTC):
             raise HTTPException(401, "Sign in required.")
         actor = Actor(session.user_id, session.digest)
+    # A second tab may have replaced the shared cookie since this view loaded.
+    expected = request.headers.get("x-atlas-account")
+    if expected is not None and expected != str(actor.user_id):
+        raise HTTPException(401, "Account changed.")
     if request.method not in {"GET", "HEAD"}:
         csrf(request)
     request.state.actor = actor
@@ -173,6 +177,18 @@ def login(body: Credentials, request: Request, response: Response):
 def me(request: Request, actor: Annotated[Actor, Depends(require_session)]):
     with Session(request.app.state.engine) as db:
         return identity(db.get(User, actor.user_id))
+
+
+@router.get("/status")
+def status(request: Request):
+    """Bootstrap a reader without treating an anonymous visit as a login error."""
+    try:
+        actor = require_session(request)
+    except HTTPException as error:
+        if error.status_code != 401:
+            raise
+        return {"user": None}
+    return {"user": me(request, actor)}
 
 
 @router.post("/logout", status_code=204)

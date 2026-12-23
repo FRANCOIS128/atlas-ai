@@ -7,7 +7,7 @@ import {
   FileText,
   Quote,
 } from "lucide-react";
-import { ApiError, json } from "../lib/api";
+import { ApiError, json, request } from "../lib/api";
 import type { Citation, Entry } from "../lib/stream";
 import "./reader.css";
 
@@ -129,7 +129,7 @@ function OriginalFile({ path, filename }: { path: string; filename: string }) {
     const c = new AbortController();
     task.current = c;
     try {
-      const res = await fetch("/api" + path, {
+      const res = await request(path, {
         signal: c.signal,
         cache: "no-store",
       });

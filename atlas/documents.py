@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from atlas.access import authorize, role, visible
 from atlas.auth import Actor
 from atlas.collections import require_collection
-from atlas.database import Chunk, Document, ImportJob, PendingOriginal
+from atlas.database import Chunk, Document, ImportJob, PendingOriginal, Workspace
 from atlas.database import DocumentVersion as Version
 from atlas.extraction import extract_binary
 from atlas.retrieval import DB, index_document
@@ -452,8 +452,11 @@ def download(document_id: int, version_id: int, request: Request, db: DB):
 
 @router.delete("/{document_id}")
 def remove_document(document_id: int, request: Request, db: DB):
+    workspace = db.get(Workspace, db.info["actor"].workspace_id, with_for_update=True)
     doc = get_document(db, document_id, lock=True, write=True, include_deleted=True)
     if not doc.deleted:
+        # A deleted source also invalidates any open conversation that used it.
+        workspace.revision += 1
         doc.deleted, doc.cleanup_pending, doc.active_version_id = True, True, None
         versions = select(Version.id).where(Version.document_id == document_id)
         db.execute(

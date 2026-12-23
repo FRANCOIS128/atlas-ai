@@ -1,0 +1,149 @@
+.sign-in {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 25%, #eeedff, var(--soft) 72%);
+}
+.sign-in section {
+  width: min(100%, 420px);
+  min-width: 0;
+  background: white;
+  padding: clamp(23px, 5vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 24px 60px #26225c10;
+}
+.product {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 21px system-ui;
+  letter-spacing: -0.03em;
+  margin-bottom: 28px;
+}
+.sign-in h1 {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+.sign-in p,
+.members p {
+  font-size: 14px;
+}
+.sign-in form {
+  display: grid;
+  gap: 18px;
+  margin-top: 25px;
+}
+.sign-in label {
+  font-weight: 550;
+  font-size: 14px;
+}
+.sign-in input {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 9px;
+  border: 1px solid #c7cede;
+  font-weight: 400;
+}
+.sign-in button {
+  margin-top: 5px;
+  padding: 12px;
+}
+.team-switch,
+.team-account,
+.members li,
+.dialog-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.team-switch {
+  padding: 0 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.team-switch select {
+  background: transparent;
+  border-color: transparent;
+}
+.team-switch select:hover {
+  background: white;
+}
+.team-account {
+  border-top: 1px solid var(--line);
+  padding: 11px 16px;
+  flex: none;
+}
+.team-account > div {
+  flex: 1;
+  min-width: 0;
+}
+.team-account strong,
+.team-account small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.team-account small,
+.members small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.empty .team-account {
+  margin-top: 18px;
+  gap: 20px;
+  max-width: 100%;
+}
+.dialog-title {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.members ul {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+  max-height: 28dvh;
+  overflow: auto;
+}
+.members li {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.members li button {
+  padding: 7px;
+}
+.members li button:first-child {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+  text-align: left;
+}
+.members li span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.members small {
+  flex: none;
+}
+.members .remove-member {
+  color: #a33139;
+}
+.members select {
+  appearance: auto;
+  padding-left: 12px;
+  margin-top: 8px;
+}
+.members form {
+  gap: 14px;
+}
+@media (max-height: 520px) {
+  .shelf {
+    overflow: auto;
+  }
+  .shelf .documents {
+    min-height: 170px;
+  }
+}

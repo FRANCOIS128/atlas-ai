@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { readInput, signIn } from "./support.mjs";
 
 // Synthetic, untrusted conversation history for reader rendering checks.
 const filename = "<b data-probe>Maple</b>.pdf";
@@ -77,7 +78,6 @@ try {
       return;
     errors.push(m.text());
   });
-  await page.addInitScript(() => localStorage.setItem("atlas.thread.1", "123"));
   await page.route("**/api/collections/1/conversations", (r) =>
     r.fulfill({ json: [thread] }),
   );
@@ -141,7 +141,9 @@ try {
       },
     });
   });
-  await page.goto(process.env.ATLAS_WEB_URL);
+  await signIn(page, readInput().credentials);
+  await page.getByRole("button", { name: "历史对话", exact: true }).click();
+  await page.getByRole("button", { name: thread.title, exact: true }).click();
   const panel = page.locator("aside.reader");
   const button = (name) => panel.getByRole("button", { name, exact: true });
   const link = (n) =>

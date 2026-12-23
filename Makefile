@@ -70,6 +70,10 @@ upload-check: web-build
 reader-check: db web-build
 	$(UV) run --locked python -m scripts.reader_check
 
+.PHONY: team-check
+team-check: db web-build
+	$(UV) run --locked python -m scripts.team_check
+
 .PHONY: reranker
 reranker:
 	$(UV) sync --locked --extra rerank

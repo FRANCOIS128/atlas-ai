@@ -1,12 +1,14 @@
 """Exercise browser uploads and worker recovery on one disposable library."""
 
+import json
 import os
 import socket
 import subprocess
+from base64 import b64encode
 
 from scripts.lifecycle import pdf_manual
 from scripts.local_models import local_models
-from scripts.sandbox import isolated_database
+from scripts.sandbox import credentials, isolated_database
 from scripts.test_worker import worker
 from scripts.web_check import workspace
 
@@ -23,7 +25,10 @@ def check_uploads():
         def check(stage, data=b""):
             subprocess.run(
                 ["node", "checks/uploads.mjs", stage],
-                input=data,
+                input=json.dumps(
+                    {"credentials": credentials(settings), "pdf": b64encode(data).decode()}
+                ),
+                text=True,
                 cwd="web",
                 env=env,
                 timeout=max(180, settings.model_timeout * 3),

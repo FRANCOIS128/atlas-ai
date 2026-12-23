@@ -1,4 +1,4 @@
-import { ApiError } from "./api";
+import { ApiError, request, checkAccess, scopedSignal } from "./api";
 
 export type Citation = {
   source_id: number;
@@ -150,8 +150,9 @@ export async function streamTurn(
   signal: AbortSignal,
   progress: (event: StreamEvent) => void,
 ): Promise<Entry> {
+  signal = scopedSignal(signal);
   signal.throwIfAborted();
-  const response = await fetch("/api" + path, {
+  const response = await request(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -225,6 +226,7 @@ export async function streamTurn(
         requireValid(event.message_id === messageId && event.seq === seq);
         if (event.type === "revoked") {
           requireValid(!event.message);
+          checkAccess(403);
           throw new ApiError(403, "revoked", null);
         }
         if (event.type !== "retrieval" && event.type !== "generation") {

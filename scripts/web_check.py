@@ -1,5 +1,6 @@
 """Run browser checks against a temporary API and a production Next.js build."""
 
+import json
 import os
 import socket
 import subprocess
@@ -9,7 +10,7 @@ from contextlib import contextmanager, nullcontext
 import httpx2 as http
 
 from scripts.demo import api
-from scripts.sandbox import isolated_database
+from scripts.sandbox import credentials, isolated_database
 
 
 @contextmanager
@@ -55,12 +56,14 @@ def workspace(settings=None):
 
 
 if __name__ == "__main__":
-    with workspace() as (web_url, api_url):
+    with isolated_database() as settings, workspace(settings) as (web_url, api_url):
         for check in ("workspace", "chat", "reader"):
             subprocess.run(
                 ["node", f"checks/{check}.mjs"],
                 cwd="web",
                 env=dict(os.environ, ATLAS_WEB_URL=web_url, ATLAS_API_URL=api_url),
+                input=json.dumps({"credentials": credentials(settings)}),
+                text=True,
                 check=True,
                 timeout=120,
             )

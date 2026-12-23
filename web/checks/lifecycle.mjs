@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { readInput, signIn } from "./support.mjs";
 
 const { ATLAS_WEB_URL: url, ATLAS_SHOTS: folder } = process.env;
 assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
-const { question, files, waitMs } = JSON.parse(readFileSync(0, "utf8"));
+const { credentials, question, files, waitMs } = readInput();
 const docs = Object.entries(files).map(([name, content]) => ({
   name,
   buffer: Buffer.from(content, "base64"),
@@ -46,6 +47,15 @@ async function exercise(mobile) {
     requests.delete(r);
     failed.push(r);
   });
+  async function drainRequests() {
+    // A membership refresh may start between the last user action and the check.
+    const deadline = Date.now() + 5000;
+    while (requests.size && Date.now() < deadline) await delay(20);
+    assert.deepEqual(
+      [...requests].map((r) => new URL(r.url()).pathname),
+      [],
+    );
+  }
   const button = (name) => p.getByRole("button", { name, exact: true });
   const library = async () => {
     if (mobile) await button("打开资料库").click();
@@ -83,15 +93,17 @@ async function exercise(mobile) {
     assert.equal(await answer.locator(".cite").count(), 2);
     return answer;
   };
-  await p.goto(url);
+  await signIn(p, credentials);
   await library();
+  await drainRequests();
   await button("新建集合").click();
   const name = mobile ? "移动录音手册" : "录音设备手册";
   await p.getByLabel("集合名称").fill(name);
   await button("创建集合").click();
   await p.waitForFunction(
     (n) =>
-      document.querySelector("select")?.selectedOptions[0]?.textContent === n,
+      document.querySelector('select[aria-label="资料集合"]')
+        ?.selectedOptions[0]?.textContent === n,
     name,
   );
   await p.getByText("还没有文档", { exact: true }).waitFor();
@@ -117,7 +129,7 @@ async function exercise(mobile) {
   await input.fill(question);
   await button("发送问题").click();
   const turn = await questionEntry();
-  console.log(size, await turn.innerText());
+  console.log(size, "both cited durations verified");
   await p.evaluate(() => document.fonts.ready);
   await screenshot("chat");
   for (const [name, number, where] of [
@@ -139,26 +151,24 @@ async function exercise(mobile) {
         "Heron Recorder / Local export",
       ]);
     }
-    console.log(
-      size,
-      name,
-      where,
-      await reader.locator("mark").allTextContents(),
-    );
+    console.log(size, name, where, "highlight verified");
     await screenshot(name.toLowerCase());
     await button("返回对话").click();
     await p.waitForFunction(() =>
       document.activeElement?.classList.contains("cite"),
     );
   }
+  await drainRequests();
   await p.reload();
   await questionEntry();
   await library();
+  await drainRequests();
   await picker.selectOption("1");
   await close();
   await p.locator(".intro").waitFor();
   assert.equal(await p.locator(".turn").count(), 0);
   await library();
+  await drainRequests();
   await picker.selectOption(selected);
   await close();
   await questionEntry();
@@ -196,12 +206,8 @@ async function exercise(mobile) {
   await questionEntry();
   assert.equal(await log.locator(".response").count(), 2);
   await assertWidth();
-  await p.waitForLoadState("networkidle");
+  await drainRequests();
   assert.deepEqual(errors, []);
-  assert.deepEqual(
-    [...requests].map((r) => r.url()),
-    [],
-  );
   assert.equal(streams.length, 3);
   const aborted = failed.map((r) => [
     new URL(r.url()).pathname,

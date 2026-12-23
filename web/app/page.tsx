@@ -12,6 +12,7 @@ import {
 import { ApiError, library, type Collection } from "../lib/api";
 import Documents from "./documents";
 import Chat from "./chat";
+import { Account, TeamBoundary, TeamPicker, type Active } from "./team";
 import { Logo } from "./art";
 
 function NewCollection({ created }: { created: (row: Collection) => void }) {
@@ -93,6 +94,25 @@ function NewCollection({ created }: { created: (row: Collection) => void }) {
 }
 
 export default function Page() {
+  return (
+    <TeamBoundary>
+      {(session) => (
+        <Library
+          key={[
+            session.user.id,
+            session.team.id,
+            session.team.revision,
+            session.team.role,
+          ].join(".")}
+          session={session}
+        />
+      )}
+    </TeamBoundary>
+  );
+}
+
+function Library({ session }: { session: Active }) {
+  const prefix = "atlas." + session.user.id + "." + session.team.id + ".";
   const [collections, setCollections] = useState<Collection[]>([]);
   const [selected, select] = useState(0);
   const [offline, setOffline] = useState(false);
@@ -102,7 +122,7 @@ export default function Page() {
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   function choose(id: number) {
-    localStorage.setItem("atlas.collection", String(id));
+    localStorage.setItem(prefix + "collection", String(id));
     select(id);
   }
   useEffect(() => {
@@ -110,7 +130,7 @@ export default function Page() {
     library
       .collections(controller.signal)
       .then((items) => {
-        const saved = Number(localStorage.getItem("atlas.collection"));
+        const saved = Number(localStorage.getItem(prefix + "collection"));
         setCollections(items);
         choose(items.find((item) => item.id === saved)?.id ?? items[0].id);
         setOffline(false);
@@ -177,6 +197,7 @@ export default function Page() {
             <X />
           </button>
         </header>
+        <TeamPicker session={session} />
         <div className="collection-line">
           <div className="select">
             <Folder />
@@ -193,20 +214,31 @@ export default function Page() {
             </select>
             <ChevronDown />
           </div>
-          <NewCollection
-            created={(item) => {
-              setCollections((items) => [...items, item]);
-              choose(item.id);
-            }}
-          />
+          {session.team.role !== "viewer" && (
+            <NewCollection
+              created={(item) => {
+                setCollections((items) => [...items, item]);
+                choose(item.id);
+              }}
+            />
+          )}
         </div>
-        <Documents key={selected} id={selected} removed={setRemoved} />
-        <footer className="local">
-          <span />
-          已连接本机资料库
-        </footer>
+        <Documents
+          key={selected}
+          role={session.team.role}
+          workspaceId={session.team.id}
+          id={selected}
+          removed={setRemoved}
+        />
+        <Account session={session} />
       </aside>
-      <Chat key={selected} id={selected} drawer={drawer} removed={removed}>
+      <Chat
+        prefix={prefix}
+        key={selected}
+        id={selected}
+        drawer={drawer}
+        removed={removed}
+      >
         <button
           ref={opener}
           className="mobile icon"

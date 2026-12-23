@@ -3,12 +3,20 @@ import {
   FileText,
   FileUp,
   CloudUpload,
+  ShieldCheck,
   Trash2,
   X,
   RefreshCw,
 } from "lucide-react";
-import { ApiError, json, library, type DocumentInfo } from "../lib/api";
+import {
+  ApiError,
+  json,
+  library,
+  scopedSignal,
+  type DocumentInfo,
+} from "../lib/api";
 import { stage, upload, type Job } from "../lib/imports";
+import Permissions from "./permissions";
 import "./documents.css";
 
 type Failure = { file: File; message: string; documentId?: number };
@@ -17,12 +25,20 @@ const formats = ".txt,.md,.pdf,.docx";
 
 export default function Documents({
   id,
+  role,
+  workspaceId,
   removed,
 }: {
   id: number;
+  role: "owner" | "editor" | "viewer";
+  workspaceId: number;
   removed: (id: number) => void;
 }) {
   const [rows, setRows] = useState<{ doc: DocumentInfo; job?: Job }[]>();
+  const [policyDoc, setPolicyDoc] = useState<DocumentInfo>();
+  const [writable, setWritable] = useState(new Set<number>());
+  const canEdit = (target: number) =>
+    role === "owner" || (role === "editor" && writable.has(target));
   const [revision, refresh] = useState(0);
   const [notice, setNotice] = useState("");
   const [failures, setFailures] = useState<Failure[]>([]);
@@ -42,21 +58,36 @@ export default function Documents({
     let timer: number;
     async function load() {
       try {
-        const [docs, jobs, pending] = await Promise.all([
+        const [docs, jobs, pending, editable] = await Promise.all([
           library.documents(id, c.signal),
           json<Job[]>("/imports?collection_id=" + id, { signal: c.signal }),
-          json<Removal[]>("/documents/cleanup-pending?collection_id=" + id, {
-            signal: c.signal,
-          }),
+          role === "viewer"
+            ? []
+            : json<Removal[]>(
+                "/documents/cleanup-pending?collection_id=" + id,
+                {
+                  signal: c.signal,
+                },
+              ),
+          role === "editor"
+            ? json<number[]>("/collections/" + id + "/writable-documents", {
+                signal: c.signal,
+              })
+            : [],
         ]);
         if (c.signal.aborted) return;
         setCleanup(pending);
+        setWritable(new Set(editable));
         const byDoc = new Map(jobs.map((j) => [j.document_id, j]));
         setRows(docs.map((doc) => ({ doc, job: byDoc.get(doc.id) })));
         if (jobs.some((j) => ["processing", "queued"].includes(j.status)))
           timer = window.setTimeout(load, 1000);
       } catch {
-        if (!c.signal.aborted) setNotice("读取文档失败，请检查本机服务。");
+        if (c.signal.aborted) return;
+        setRows(undefined);
+        setCleanup([]);
+        setWritable(new Set());
+        setNotice("读取文档失败，请检查本机服务。");
       }
     }
     load();
@@ -64,13 +95,16 @@ export default function Documents({
       c.abort();
       clearTimeout(timer);
     };
-  }, [id, revision]);
+  }, [id, role, revision]);
   async function send(files: File[], target?: number) {
-    if (!files.length || transfer.current) return;
+    if (!files.length || transfer.current || role === "viewer") return;
+    if (target && !canEdit(target)) return;
     const c = new AbortController();
+    const batch = scopedSignal(c.signal);
     transfer.current = c;
+    let changed = false;
     for (const file of files) {
-      if (c.signal.aborted) break;
+      if (batch.aborted) break;
       setActive(file.name + " · 正在上传");
       try {
         if (file.size > 1048576) throw new Error("请选用不超过 1 MiB 的文件。");
@@ -86,11 +120,11 @@ export default function Documents({
                 " · " +
                 (percent === null ? "正在校验" : "上传 " + percent + "%"),
             ),
-          c.signal,
+          batch,
         );
-        reload();
+        changed = true;
       } catch (e) {
-        if (c.signal.aborted) break;
+        if (batch.aborted) break;
         const message =
           e instanceof ApiError
             ? typeof e.detail === "string"
@@ -100,6 +134,7 @@ export default function Documents({
         setFailures((all) => [...all, { file, documentId: target, message }]);
       }
     }
+    if (changed && !batch.aborted) reload();
     transfer.current = null;
     setActive("");
   }
@@ -131,39 +166,43 @@ export default function Documents({
   }
   return (
     <section className="documents" aria-label="文档管理">
-      <input
-        type="file"
-        hidden
-        multiple
-        ref={picker}
-        id="add-files"
-        accept={formats}
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          send(files, version.current);
-          version.current = undefined;
-          e.target.value = "";
-        }}
-      />
-      <button
-        className={"drop" + (dragging ? " over" : "")}
-        disabled={!!active}
-        onClick={() => select()}
-        onDragOver={(e) => {
-          e.preventDefault();
-          drag(true);
-        }}
-        onDragLeave={() => drag(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          drag(false);
-          send(Array.from(e.dataTransfer.files));
-        }}
-      >
-        <CloudUpload />
-        <strong>上传文档</strong>
-        <small>或拖放 TXT、MD、PDF、DOCX</small>
-      </button>
+      {role !== "viewer" && (
+        <>
+          <input
+            type="file"
+            hidden
+            multiple
+            ref={picker}
+            id="add-files"
+            accept={formats}
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              send(files, version.current);
+              version.current = undefined;
+              e.target.value = "";
+            }}
+          />
+          <button
+            className={"drop" + (dragging ? " over" : "")}
+            disabled={!!active}
+            onClick={() => select()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              drag(true);
+            }}
+            onDragLeave={() => drag(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              drag(false);
+              send(Array.from(e.dataTransfer.files));
+            }}
+          >
+            <CloudUpload />
+            <strong>上传文档</strong>
+            <small>或拖放 TXT、MD、PDF、DOCX</small>
+          </button>
+        </>
+      )}
       <div aria-live="polite">
         {active && <p className="transfer">{active}</p>}
         {failures.map((f, i) => {
@@ -178,7 +217,10 @@ export default function Documents({
                 {f.file.name} 上传失败。{f.message}
               </p>
               <button
-                disabled={!!active}
+                disabled={
+                  !!active ||
+                  (f.documentId !== undefined && !canEdit(f.documentId))
+                }
                 onClick={() => {
                   dismiss();
                   send([f.file], f.documentId);
@@ -221,6 +263,7 @@ export default function Documents({
         <p>还没有文档</p>
       ) : (
         rows.map(({ doc, job }) => {
+          const editable = canEdit(doc.id);
           const pending = job && job.status !== "ready";
           const pages = job?.ocr_pages ?? doc.ocr_pages;
           return (
@@ -239,60 +282,84 @@ export default function Documents({
                           ? "处理失败"
                           : "等待索引"}
                   </span>
+                  {!editable && " · 只读"}
                 </div>
                 {pending &&
                   doc.version_id !== job.version_id &&
                   doc.status === "indexed" && <p>仍使用 v{doc.number}</p>}
                 {pages.length > 0 && <p>第 {pages.join("、")} 页未提取文字</p>}
                 {job?.error && <p role="alert">{job.error}</p>}
-                <div className="file-actions">
-                  {pending && job.retryable && (
-                    <button
-                      aria-label="重试处理"
-                      disabled={busy}
-                      onClick={() => act("/imports/" + job.id + "/retry")}
-                    >
-                      <RefreshCw />
-                      重试
+                {editable && (
+                  <div className="file-actions">
+                    {pending && job.retryable && (
+                      <button
+                        aria-label="重试处理"
+                        disabled={busy}
+                        onClick={() => act("/imports/" + job.id + "/retry")}
+                      >
+                        <RefreshCw />
+                        重试
+                      </button>
+                    )}
+                    <button disabled={!!active} onClick={() => select(doc.id)}>
+                      <FileUp />
+                      更新版本
                     </button>
-                  )}
-                  <button disabled={!!active} onClick={() => select(doc.id)}>
-                    <FileUp />
-                    更新版本
-                  </button>
-                  <button
-                    aria-label="删除文档"
-                    title="删除文档"
-                    disabled={busy || !!active}
-                    onClick={() => {
-                      setDeleting({ id: doc.id, filename: doc.filename });
-                      modal.current?.showModal();
-                    }}
-                  >
-                    <Trash2 />
-                  </button>
-                </div>
+                    {role === "owner" && (
+                      <button
+                        aria-label="文档权限"
+                        title="文档权限"
+                        onClick={() => setPolicyDoc(doc)}
+                      >
+                        <ShieldCheck />
+                        权限
+                      </button>
+                    )}
+                    <button
+                      aria-label="删除文档"
+                      title="删除文档"
+                      disabled={busy || !!active}
+                      onClick={() => {
+                        setDeleting({ id: doc.id, filename: doc.filename });
+                        modal.current?.showModal();
+                      }}
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                )}
               </div>
             </article>
           );
         })
       )}
-      <dialog ref={modal} aria-labelledby="remove-title">
-        <h2 id="remove-title">删除文档？</h2>
-        <p>将删除「{deleting?.filename}」的所有版本。过去的引用将无法打开。</p>
-        <div className="actions">
-          <button onClick={() => modal.current?.close()}>取消</button>
-          <button
-            className="danger"
-            onClick={() => {
-              modal.current?.close();
-              if (deleting) act("/documents/" + deleting.id, deleting);
-            }}
-          >
-            确认删除
-          </button>
-        </div>
-      </dialog>
+      {policyDoc && role === "owner" && (
+        <Permissions
+          doc={policyDoc}
+          workspaceId={workspaceId}
+          close={() => setPolicyDoc(undefined)}
+        />
+      )}
+      {role !== "viewer" && (
+        <dialog ref={modal} aria-labelledby="remove-title">
+          <h2 id="remove-title">删除文档？</h2>
+          <p>
+            将删除「{deleting?.filename}」的所有版本。过去的引用将无法打开。
+          </p>
+          <div className="actions">
+            <button onClick={() => modal.current?.close()}>取消</button>
+            <button
+              className="danger"
+              onClick={() => {
+                modal.current?.close();
+                if (deleting) act("/documents/" + deleting.id, deleting);
+              }}
+            >
+              确认删除
+            </button>
+          </div>
+        </dialog>
+      )}
     </section>
   );
 }

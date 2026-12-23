@@ -109,3 +109,17 @@ def test_invalid_login_is_redacted_and_throttled(browser, credentials, caplog):
     assert limited.status_code == 429
     assert int(limited.headers["retry-after"]) > 0
     assert COOKIE not in browser.cookies
+
+
+def test_reader_bootstrap_and_stale_tab_cannot_act_as_another_account(browser, credentials):
+    assert browser.get("/auth/status").json() == {"user": None}
+    user = login(browser, credentials).json()
+    assert browser.get("/auth/status").json() == {"user": user}
+    wrong = {**CSRF, "X-Atlas-Account": str(user["id"] + 1)}
+    assert browser.get("/workspaces", headers=wrong).status_code == 401
+    assert browser.post("/workspaces", headers=wrong, json={"name": "Stale"}).status_code == 401
+    assert browser.post("/auth/logout", headers=wrong).status_code == 401
+    assert browser.get("/workspaces").json() == []
+    current = {**CSRF, "X-Atlas-Account": str(user["id"])}
+    assert browser.post("/auth/logout", headers=current).status_code == 204
+    assert browser.get("/auth/status").json() == {"user": None}

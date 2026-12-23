@@ -64,3 +64,11 @@ The file route is an authenticated API proxy. It reads from private storage and 
 An import retains the submitter's identity after logout. The worker checks current write access before and after object reads, before embedding batches and at publication. Publication locks the workspace and document, and commits the active version and ready state together. A revoked submitter leaves a failed job without an automatic retry. An authorized editor or owner can retry the failed job under their own identity. Deleted documents stay deleted.
 
 Revocation protects future requests and suppresses pending delivery when a final check finds a change. A model invocation that already started may finish locally. The server cannot recall bytes already delivered to a browser, saved downloads, screenshots or content already sent to a local model. Stop the old unauthenticated server before using any real team library.
+
+## Reader sessions
+
+The browser starts with `GET /auth/status`. It receives a user ID and username or a null user. An anonymous visit never returns library content. Requests carry the selected workspace and an expected account ID in `X-Atlas-Account`. If a different login replaced the shared cookie in another tab, the server rejects the stale request with 401. These IDs give no authority on their own.
+
+The reader refreshes membership on focus and about every three seconds while active. A workspace revision change remounts the view and aborts old fetches, streams and uploads. Background tab throttling, network time and pending model calls can extend the time until the screen clears. The API checks access independently on each request. Tabs share sign-in and logout notifications. Workspace choice is per tab. Only numeric collection and conversation selections are remembered across reloads under account and workspace specific keys.
+
+`GET /collections/{collection_id}/writable-documents` returns document IDs the signed-in editor can modify, including pending imports. The UI hides unavailable actions. The API checks every write even if a client ignores that list.

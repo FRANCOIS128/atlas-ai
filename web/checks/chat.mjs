@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { readInput, signIn } from "./support.mjs";
 
 const { ATLAS_WEB_URL: web, ATLAS_API_URL: api } = process.env;
 assert.match(web, /^http:\/\/127\.0\.0\.1:\d+$/);
@@ -37,8 +38,8 @@ try {
   const stop = button("停止生成");
   const initial = "回放能保存几秒？";
   const interrupted = "断线后的问题";
+  await signIn(page, readInput().credentials);
   assert.deepEqual(await read(threads), []);
-  await page.goto(web);
   await send(initial);
   await empty.waitFor();
   const [thread] = await read(threads);
@@ -173,7 +174,9 @@ try {
   await name.press("Enter");
   const picker = page.getByLabel("资料集合", { exact: true });
   await page.waitForFunction(
-    () => Number(document.querySelector("select")?.value) > 1,
+    () =>
+      Number(document.querySelector('select[aria-label="资料集合"]')?.value) >
+      1,
   );
   await text(current).waitFor({ state: "hidden" });
   await empty.waitFor({ state: "hidden" });
@@ -184,7 +187,10 @@ try {
   for (let i = 0; i < 10; i++) {
     const response = await page.request.post(
       api + threads + "/" + newThread.id + "/messages",
-      { data: { question: "Earlier question " + i } },
+      {
+        headers: { "X-Atlas-CSRF": "1" },
+        data: { question: "Earlier question " + i },
+      },
     );
     assert.equal(response.status(), 200);
   }

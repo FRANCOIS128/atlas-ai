@@ -12,7 +12,7 @@ from docx import Document
 
 from scripts.demo import COMPARE, MANUALS
 from scripts.local_models import local_models
-from scripts.sandbox import isolated_database
+from scripts.sandbox import credentials, isolated_database
 from scripts.test_worker import worker
 from scripts.web_check import workspace
 
@@ -55,6 +55,7 @@ def demonstrate():
             env=dict(os.environ, ATLAS_WEB_URL=url, ATLAS_SHOTS=str(folder)),
             input=json.dumps(
                 {
+                    "credentials": credentials(settings),
                     "question": COMPARE,
                     "files": manuals(),
                     "waitMs": max(180, settings.model_timeout * 2) * 1000,

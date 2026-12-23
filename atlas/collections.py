@@ -8,8 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from atlas.access import role
-from atlas.database import Collection, session_for
+from atlas.access import role, visible
+from atlas.database import Collection, Document, session_for
 
 router = APIRouter(prefix="/collections")
 DB = Annotated[Session, Depends(session_for)]
@@ -54,3 +54,18 @@ def create(name: Name, db: DB):
         raise HTTPException(409, "This collection name is already in use.")
     db.commit()
     return collection
+
+
+@router.get("/{collection_id}/writable-documents", response_model=list[int])
+def writable_documents(collection_id: int, db: DB):
+    require_collection(db, collection_id)
+    # An initial import can need a retry before it has an active version.
+    return db.scalars(
+        select(Document.id)
+        .where(
+            Document.collection_id == collection_id,
+            Document.deleted.is_(False),
+            visible(db, write=True),
+        )
+        .order_by(Document.id)
+    ).all()

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { readInput, signIn } from "./support.mjs";
 
 const {
   ATLAS_WEB_URL: web,
@@ -12,7 +12,12 @@ assert.match(api, /^http:\/\/127\.0\.0\.1:\d+$/);
 assert.match(run, /^atlas_test_[0-9a-f]{32}$/);
 const stage = process.argv[2];
 const name = "skylark-" + run.slice(-12) + ".pdf";
-const pdf = { name, mimeType: "application/pdf", buffer: readFileSync(0) };
+const { credentials, pdf: data } = readInput();
+const pdf = {
+  name,
+  mimeType: "application/pdf",
+  buffer: Buffer.from(data, "base64"),
+};
 const browser = await chromium.launch({
   channel: process.env.ATLAS_BROWSER || "chrome",
 });
@@ -50,7 +55,7 @@ try {
   const add = page.locator("#add-files");
   const button = (label) =>
     card.getByRole("button", { name: label, exact: true });
-  await page.goto(web);
+  await signIn(page, credentials);
   await add.waitFor({ state: "attached" });
 
   if (stage === "queue") {

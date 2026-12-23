@@ -112,3 +112,45 @@ button.danger {
     min-height: 38px;
   }
 }
+.permission-dialog {
+  max-height: 90dvh;
+  overflow-wrap: anywhere;
+  padding: clamp(16px, 5vw, 26px);
+}
+.permission-dialog form {
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.documents .permission-dialog h2 {
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+.documents .permission-dialog p {
+  margin: 0;
+}
+.permission-dialog label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.restriction input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.grant-list {
+  display: grid;
+  gap: 10px;
+  overflow: auto;
+  max-height: 35dvh;
+  padding: 6px;
+}
+.grant-list select {
+  width: 108px;
+  padding: 4px 8px;
+  appearance: auto;
+  margin-left: auto;
+  font-size: 14px;
+  flex-shrink: 0;
+}

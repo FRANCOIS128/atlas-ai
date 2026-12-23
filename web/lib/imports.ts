@@ -1,4 +1,4 @@
-import { ApiError } from "./api";
+import { ApiError, checkAccess, scopedHeaders, scopedSignal } from "./api";
 export type Job = {
   id: number;
   document_id: number;
@@ -33,12 +33,16 @@ export function upload(
   onProgress: (percent: number | null) => void,
   signal: AbortSignal,
 ) {
+  signal = scopedSignal(signal);
+  signal.throwIfAborted();
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const query = new URLSearchParams({ collection_id: String(collection) });
     if (documentId) query.set("document_id", String(documentId));
     xhr.open("POST", "/api/imports?" + query);
-    xhr.setRequestHeader("X-Atlas-CSRF", "1");
+    scopedHeaders({ "X-Atlas-CSRF": "1" }).forEach((value, name) =>
+      xhr.setRequestHeader(name, value),
+    );
     xhr.responseType = "json";
     xhr.timeout = 60000;
     const abort = () => xhr.abort();
@@ -54,6 +58,7 @@ export function upload(
       xhr.onabort =
         () => reject(new Error("未收到服务器响应，请检查连接后重试。"));
     xhr.onload = () => {
+      checkAccess(xhr.status);
       if (xhr.status === 202 && xhr.response?.id) return resolve();
       reject(new ApiError(xhr.status, "upload_failed", xhr.response?.detail));
     };

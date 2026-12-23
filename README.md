@@ -10,7 +10,7 @@ Dense remains the default for the local reader. Keyword put all nine identifier 
 
 After [preparing the local models](#prepare-the-two-local-models) and running [the optional reranker setup](docs/RETRIEVAL.md#optional-local-reranking), run `make benchmark` for the full comparison. To recompute the table from the committed run without inference, use `uv run --locked python -m experiments.report experiments/results`. The generated files go in `.cache/atlas-dev/`.
 
-When upgrading from Phase 3, run `make migrate` against the intended library and restart the API. Rebuild the production reader before restarting it. Migration 0008 adds optional retrieval metadata to history. The [API examples](docs/READING_API.md#retrieval-options) show how to choose a strategy and inspect fallback.
+Before upgrading a Phase 3 or Phase 4 library, follow the [explicit owner migration](docs/ACCESS.md#upgrade-from-a-personal-library) and restart the API and worker. Rebuild the production reader before restarting it. Migration 0008 adds optional retrieval metadata to history. The [API examples](docs/READING_API.md#retrieval-options) show how to choose a strategy and inspect fallback.
 
 ## Local accounts
 
@@ -20,7 +20,11 @@ Follow [the ownership and account instructions](docs/ACCESS.md) before upgrading
 
 Install Node.js 20.9 or newer and npm. After the [API setup](#set-up-a-fresh-checkout) and migration, keep `make serve` running and run `make web-setup` once. Start `make web-dev` for development or run `make web-build` followed by `make web` for the production build. Open [the workspace](http://127.0.0.1:3000). Both commands bind to loopback. Export the same `ATLAS_PORT` in both terminals when overriding the API port. Set `PORT` in the web terminal to change the Next.js port.
 
-The [reading API](docs/READING_API.md) uses collections as local filters. Choose a collection or use **+** to create one. On small screens the library opens in a drawer. Run `make web-check` after starting the local database services to exercise Chrome through Playwright against a fresh isolated API. The check uses installed Google Chrome by default. To use bundled Chromium, run `cd web && npx playwright install chromium` and set `ATLAS_BROWSER=chromium` when running the check from the repository root.
+Sign in and choose **工作区** in the library panel. Use the plus beside it to create a workspace. An owner can open **成员管理** to assign an existing local username, change its role or remove it. Open **文档权限** on a file and check **限制访问** to specify who else can read or edit it. The owner's access is implicit. **只读成员** can ask questions and review sources but cannot edit the library. The personal setup uses this same login.
+
+Run `make team-check` with the local models ready for a disposable two-session walkthrough. It exercises real sign-in, two different Finch manuals, grants, role changes, live removal and logout. The check provisions its own temporary accounts and opens no public listener.
+
+The [reading API](docs/READING_API.md) uses collections as filters within the selected workspace. Choose a collection or use **+** to create one. On small screens the library opens in a drawer. Run `make web-check` after starting the local database services to exercise Chrome through Playwright against a fresh isolated API. The check uses installed Google Chrome by default. To use bundled Chromium, run `cd web && npx playwright install chromium` and set `ATLAS_BROWSER=chromium` when running the check from the repository root.
 
 ### Upload and update
 

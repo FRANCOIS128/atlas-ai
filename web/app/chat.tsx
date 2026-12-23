@@ -7,7 +7,7 @@ import {
   SquarePen,
   X,
 } from "lucide-react";
-import { json, post } from "../lib/api";
+import { json, post, scopedSignal } from "../lib/api";
 import { streamTurn, type Entry, type RetrievalOptions } from "../lib/stream";
 import { Book, Logo } from "./art";
 import "./chat.css";
@@ -27,11 +27,13 @@ const failures: Record<string, string> = {
 };
 
 export default function Chat({
+  prefix,
   id,
   drawer,
   removed,
   children,
 }: {
+  prefix: string;
   id: number;
   drawer: boolean;
   removed: number;
@@ -39,7 +41,7 @@ export default function Chat({
 }) {
   const [selection, show] = useState<Selection>();
   const root = "/collections/" + id + "/conversations";
-  const storageKey = "atlas.thread." + id;
+  const storageKey = prefix + "thread." + id;
   const [threads, setThreads] = useState<Thread[]>([]);
   const [thread, setThread] = useState(0);
   const [messages, setMessages] = useState<Entry[]>([]);
@@ -117,7 +119,8 @@ export default function Chat({
     const request_id = crypto.randomUUID();
     const controller = new AbortController();
     task.current = controller;
-    const current = () => task.current === controller;
+    const scope = scopedSignal();
+    const current = () => task.current === controller && !scope.aborted;
     const body = {
       question,
       request_id,

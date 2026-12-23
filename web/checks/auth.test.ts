@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { NextRequest } from "next/server";
 import { POST } from "../app/api/[...path]/route";
-import { json, post } from "../lib/api";
+import { json, post, selectScope } from "../lib/api";
 
 const host = "127.0.0.1:3000";
 const sameOrigin = { host, origin: "http://" + host, "X-Atlas-CSRF": "1" };
@@ -53,10 +53,12 @@ test("only forwards the session cookie and explicit CSRF header", async (t) => {
     cookie: "other=test; atlas_session=" + sample,
     authorization: "private",
     "X-Atlas-Workspace": "7",
+    "X-Atlas-Account": "8",
   });
   assert.equal(response.status, 204);
   const sent = new Headers(upstream.mock.calls[0].arguments[1]?.headers);
   assert.equal(sent.get("x-atlas-workspace"), "7");
+  assert.equal(sent.get("x-atlas-account"), "8");
   assert.equal(sent.get("cookie"), "atlas_session=" + sample);
   assert.equal(sent.get("x-atlas-csrf"), "1");
   assert.equal(sent.has("authorization"), false);
@@ -78,4 +80,26 @@ test("JSON writes send the guard and tolerate empty logout replies", async (t) =
   );
   await post("/auth/logout", {});
   await json("/documents/2", { method: "DELETE" });
+});
+
+test("a workspace switch cancels requests and replaces both scope headers", async (t) => {
+  const calls = t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: string, init: RequestInit) =>
+      new Response(null, { status: 204 }),
+  );
+  selectScope(3, 5);
+  await json("/documents");
+  const first = calls.mock.calls[0].arguments[1]!;
+  assert.equal(new Headers(first.headers).get("X-Atlas-Workspace"), "5");
+  assert.equal(new Headers(first.headers).get("X-Atlas-Account"), "3");
+  assert.equal(first.signal!.aborted, false);
+  selectScope(4, 7);
+  assert.equal(first.signal!.aborted, true);
+  await post("/collections", { name: "Atlas" });
+  const next = new Headers(calls.mock.calls[1].arguments[1]!.headers);
+  assert.equal(next.get("X-Atlas-Workspace"), "7");
+  assert.equal(next.get("X-Atlas-Account"), "4");
+  selectScope();
 });
