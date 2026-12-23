@@ -18,6 +18,12 @@ Use **更新版本** on the original document to move its history forward. The p
 
 Run `make upload-check` with the local services and model weights available to verify upload and recovery against real workers in an isolated library. No personal files are used.
 
+### Ask and resume
+
+Type a question in the center and press Enter to send. Shift+Enter inserts a line break. Each question retrieves from the selected collection independently. The workspace shows retrieval and generation progress, then displays the verified answer with its numbered sources. **停止生成** stops waiting and requests cancellation. A finished result wins if the server has already committed it. On interruption the reader checks history before offering **重试**.
+
+Use **新建对话** to start a separate conversation or **历史对话** to reopen one. Reloading remembers the selected collection and its last conversation on this browser. The API stores questions, answers and citation snapshots in local PostgreSQL. Deleting a document does not erase saved conversation excerpts.
+
 ## How it works
 
 ```mermaid

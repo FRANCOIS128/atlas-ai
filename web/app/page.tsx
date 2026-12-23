@@ -4,7 +4,6 @@ import {
   BookOpen,
   ChevronDown,
   Folder,
-  Library,
   PanelLeft,
   Plus,
   Quote,
@@ -13,7 +12,8 @@ import {
 } from "lucide-react";
 import { ApiError, library, type Collection } from "../lib/api";
 import Documents from "./documents";
-import { Book, Logo } from "./art";
+import Chat from "./chat";
+import { Logo } from "./art";
 
 function NewCollection({ created }: { created: (row: Collection) => void }) {
   const modal = useRef<HTMLDialogElement>(null);
@@ -207,7 +207,7 @@ export default function Page() {
         </footer>
       </aside>
       <main className="center" inert={drawer}>
-        <header>
+        <Chat key={selected} id={selected}>
           <button
             ref={opener}
             className="mobile icon"
@@ -218,16 +218,7 @@ export default function Page() {
           </button>
           <BookOpen className="wide" />
           阅读对话<span className="context">{collection.name}</span>
-        </header>
-        <div className="empty intro">
-          <Book />
-          <h1>从一份资料开始</h1>
-          <p>把文档上传到当前集合，核对同一主题的不同资料。</p>
-          <button className="primary mobile" onClick={() => setDrawer(true)}>
-            <Library />
-            查看资料库
-          </button>
-        </div>
+        </Chat>
       </main>
       <aside className="reader" aria-label="原文" inert={drawer}>
         <header>

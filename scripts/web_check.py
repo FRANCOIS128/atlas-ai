@@ -56,10 +56,11 @@ def workspace(settings=None):
 
 if __name__ == "__main__":
     with workspace() as (web_url, api_url):
-        subprocess.run(
-            ["node", "checks/workspace.mjs"],
-            cwd="web",
-            env=dict(os.environ, ATLAS_WEB_URL=web_url, ATLAS_API_URL=api_url),
-            check=True,
-            timeout=120,
-        )
+        for check in ("workspace", "chat"):
+            subprocess.run(
+                ["node", f"checks/{check}.mjs"],
+                cwd="web",
+                env=dict(os.environ, ATLAS_WEB_URL=web_url, ATLAS_API_URL=api_url),
+                check=True,
+                timeout=120,
+            )
