@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from atlas.database import Chunk, Document
+from atlas.database import Chunk, DocumentVersion
 from atlas.main import create_app
 
 
@@ -26,7 +26,7 @@ def test_empty_limits_and_model_mismatch(client, engine):
     assert doc["status"] == "indexed"
     assert len(search(client, 1).json()) == 1
     with engine.begin() as conn:
-        conn.execute(update(Document).values(model="other"))
+        conn.execute(update(DocumentVersion).values(model="other"))
     assert search(client).status_code == 409
     assert client.post(f"/documents/{doc['id']}/index").status_code == 409
 
@@ -89,7 +89,7 @@ def test_model_changes_mid_batch_are_not_published(client, engine, monkeypatch):
 def test_pending_documents_are_hidden_even_with_vectors(client, engine):
     add(client, "pending.txt", "Nothing published yet.")
     with engine.begin() as conn:
-        conn.execute(update(Document).values(status="pending", model=None))
+        conn.execute(update(DocumentVersion).values(status="pending", model=None))
     assert search(client).json() == []
     doc = client.get("/documents").json()[0]
     assert client.post(f"/documents/{doc['id']}/index").json()["status"] == "indexed"
@@ -118,3 +118,16 @@ def test_wrong_model_with_valid_dimension_is_rejected(test_settings, monkeypatch
     with pytest.raises(HTTPException) as error:
         model.embed(["text"])
     assert error.value.status_code == 409
+
+
+def test_failed_update_does_not_hide_the_indexed_manual(client, monkeypatch):
+    first = add(client, "manual.md", "Limit 14.").json()
+    route = f"/documents/{first['id']}/versions"
+    with monkeypatch.context() as m:
+        m.setattr(client.app.state.models, "embed", lambda texts: [[]])
+        failure = client.post(route, files={"file": ("manual.md", "Limit 24.")})
+        assert failure.status_code == 502
+    assert [hit["text"] for hit in search(client).json()] == ["Limit 14."]
+    assert [item["status"] for item in client.get(route).json()] == ["indexed", "failed"]
+    assert client.post(f"/documents/{first['id']}/index").json()["number"] == 2
+    assert [hit["text"] for hit in search(client).json()] == ["Limit 24."]

@@ -1,3 +1,15 @@
+# Phase 2 — Document processing
+
+**Status:** 1 of 7 units complete.
+
+- [x] **1. Versioned sources** — Preserve legacy IDs and make updates explicit. Empty and legacy databases upgraded without schema drift. Live Finch answers changed from 20 to 47 seconds while the first citation still returned 20.
+- [ ] **2. Private storage** — Store original bytes with per-version object keys.
+- [ ] **3. PDF** — Extract text and identify pages that need OCR.
+- [ ] **4. DOCX** — Preserve heading paths and body order.
+- [ ] **5. Background imports** — Track recoverable Redis and Celery jobs in PostgreSQL.
+- [ ] **6. Publication and deletion** — Prevent stale work from changing current results.
+- [ ] **7. Lifecycle** — Reproduce updates, failures, retries and historical lookups with real services.
+
 # Phase 1 — Minimal local RAG
 
 **Status:** 7 of 7 units complete.

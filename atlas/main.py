@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from atlas.answers import router as answers_router
 from atlas.config import Settings
-from atlas.database import Chunk, Document, engine_for
+from atlas.database import Chunk, Document, DocumentVersion, engine_for
 from atlas.documents import router as documents_router
 from atlas.models import Ollama
 from atlas.retrieval import router as retrieval_router
@@ -36,7 +36,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def ready():
         try:
             with app.state.engine.connect() as conn:
-                conn.execute(select(Document, Chunk).join(Chunk).limit(0))
+                conn.execute(
+                    select(Document, DocumentVersion, Chunk)
+                    .select_from(Chunk)
+                    .join(Document, Document.id == Chunk.document_id)
+                    .join(DocumentVersion, DocumentVersion.id == Chunk.version_id)
+                    .limit(0)
+                )
         except SQLAlchemyError:
             return JSONResponse({"status": "unavailable"}, status_code=503)
         return {"status": "ready"}

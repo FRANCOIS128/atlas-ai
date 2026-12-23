@@ -3,10 +3,11 @@ from hashlib import sha256
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from atlas.database import Chunk, Document
+from atlas.database import DocumentVersion as Version
 from atlas.retrieval import DB, index_document
 
 router = APIRouter(prefix="/documents")
@@ -18,6 +19,8 @@ HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+)$")
 
 class DocumentInfo(BaseModel):
     id: int
+    version_id: int
+    number: int
     filename: str
     status: str
     model: str | None
@@ -28,8 +31,11 @@ class Passage(BaseModel):
     id: int
     position: int
     section: str
-    line_start: int
-    line_end: int
+    version_id: int
+    line_start: int | None
+    line_end: int | None
+    page: int | None
+    block: int | None
     text: str
 
 
@@ -85,64 +91,173 @@ def read_file(file: UploadFile):
     return name, sha256(raw).hexdigest(), text
 
 
-@router.post("", response_model=DocumentInfo)
-def ingest(file: UploadFile, request: Request, db: DB):
-    name, fingerprint, text = read_file(file)
-    doc_id = db.scalar(
-        insert(Document)
-        .values(filename=name, fingerprint=fingerprint)
-        .on_conflict_do_nothing(index_elements=["filename", "fingerprint"])
-        .returning(Document.id)
+def info(version: Version):
+    return DocumentInfo(
+        id=version.document_id,
+        version_id=version.id,
+        number=version.number,
+        filename=version.filename,
+        status=version.status,
+        model=version.model,
     )
-    if doc_id is None:
-        existing_id = db.scalars(
-            select(Document.id).where(
-                Document.filename == name, Document.fingerprint == fingerprint
+
+
+def get_document(db, document_id, *, lock=False):
+    doc = db.get(Document, document_id, with_for_update=lock)
+    if doc is None:
+        raise HTTPException(404, "Unknown document.")
+    return doc
+
+
+def reserve(db, document_id, name, fingerprint, processor="v1"):
+    if document_id is None:
+        document_id = db.scalar(
+            insert(Document)
+            .values(filename=name, fingerprint=fingerprint)
+            .on_conflict_do_nothing(index_elements=["filename", "fingerprint"])
+            .returning(Document.id)
+        )
+        if document_id is None:
+            document_id = db.scalar(
+                select(Document.id).where(
+                    Document.filename == name, Document.fingerprint == fingerprint
+                )
             )
-        ).one()
-        return index_document(db, existing_id, request.app.state.models)
+    get_document(db, document_id, lock=True)
+    existing = db.scalar(
+        select(Version).where(
+            Version.document_id == document_id,
+            Version.fingerprint == fingerprint,
+            Version.processor == processor,
+        )
+    )
+    if existing:
+        return existing, False
+    latest = db.scalar(select(func.max(Version.number)).where(Version.document_id == document_id))
+    version = Version(
+        document_id=document_id,
+        filename=name,
+        fingerprint=fingerprint,
+        processor=processor,
+        number=(latest or 0) + 1,
+    )
+    db.add(version)
+    db.flush()
+    return version, True
+
+
+def add_chunks(db, version, parts):
     count = 0
-    for count, part in enumerate(split_text(text, name.lower().endswith(".md")), 1):
+    for count, part in enumerate(parts, 1):
         if count > 4096 or len(part.section) > 1024:
             raise HTTPException(422, "Too many passages or heading path too long.")
-        part.document_id = doc_id
+        part.document_id = version.document_id
+        part.version_id = version.id
         part.position = count
         db.add(part)
     if not count:
         raise HTTPException(422, "No non-empty passages.")
+
+
+def import_version(db, request, file, document_id=None):
+    name, fingerprint, text = read_file(file)
+    version, fresh = reserve(db, document_id, name, fingerprint)
+    if fresh:
+        add_chunks(db, version, split_text(text, name.lower().endswith(".md")))
+    vid = version.id
     db.commit()
-    return index_document(db, doc_id, request.app.state.models)
+    return info(index_document(db, vid, request.app.state.models))
+
+
+@router.post("", response_model=DocumentInfo)
+def ingest(file: UploadFile, request: Request, db: DB):
+    return import_version(db, request, file)
+
+
+@router.post("/{document_id}/versions", response_model=DocumentInfo)
+def update(document_id: int, file: UploadFile, request: Request, db: DB):
+    return import_version(db, request, file, document_id)
 
 
 @router.post("/{document_id}/index", response_model=DocumentInfo)
 def retry(document_id: int, request: Request, db: DB):
-    return index_document(db, document_id, request.app.state.models)
+    get_document(db, document_id)
+    latest = db.scalar(
+        select(Version.id)
+        .where(Version.document_id == document_id)
+        .order_by(Version.number.desc())
+        .limit(1)
+    )
+    return info(index_document(db, latest, request.app.state.models))
 
 
 @router.get("", response_model=list[DocumentInfo])
 def documents(db: DB):
-    return db.scalars(select(Document).order_by(Document.id)).all()
+    newest = (
+        select(Version.id)
+        .where(Version.document_id == Document.id)
+        .order_by(Version.number.desc())
+        .limit(1)
+        .correlate(Document)
+        .scalar_subquery()
+    )
+    query = (
+        select(Version)
+        .select_from(Document)
+        .join(Version, Version.id == func.coalesce(Document.active_version_id, newest))
+        .order_by(Document.id)
+    )
+    return [info(v) for v in db.scalars(query)]
+
+
+@router.get("/{document_id}/versions", response_model=list[DocumentInfo])
+def versions(document_id: int, db: DB):
+    get_document(db, document_id)
+    rows = db.scalars(
+        select(Version).where(Version.document_id == document_id).order_by(Version.number)
+    )
+    return [info(v) for v in rows]
+
+
+def source_query(document_id):
+    return (
+        select(
+            Chunk.id,
+            Chunk.version_id,
+            Chunk.position,
+            Chunk.section,
+            Chunk.line_start,
+            Chunk.line_end,
+            Chunk.page,
+            Chunk.block,
+            Chunk.text,
+            Version.filename,
+        )
+        .join(Version, Version.id == Chunk.version_id)
+        .where(Chunk.document_id == document_id)
+    )
 
 
 @router.get("/{document_id}/chunks", response_model=list[Passage])
 def passages(document_id: int, db: DB):
-    if db.get(Document, document_id) is None:
-        raise HTTPException(404, "Unknown document.")
-    return (
+    doc = get_document(db, document_id)
+    stmt = source_query(document_id).where(Chunk.version_id == doc.active_version_id)
+    return db.execute(stmt.order_by(Chunk.position)).mappings().all()
+
+
+@router.get("/{document_id}/versions/{version_id}/chunks/{chunk_id}", response_model=Passage)
+def original(document_id: int, version_id: int, chunk_id: int, db: DB):
+    row = (
         db.execute(
-            select(
-                Chunk.id,
-                Chunk.position,
-                Chunk.section,
-                Chunk.line_start,
-                Chunk.line_end,
-                Chunk.text,
-                Document.filename,
+            source_query(document_id).where(
+                Chunk.version_id == version_id,
+                Chunk.id == chunk_id,
+                Version.status == "indexed",
             )
-            .join(Document)
-            .where(Chunk.document_id == document_id)
-            .order_by(Chunk.position)
         )
         .mappings()
-        .all()
+        .one_or_none()
     )
+    if row is None:
+        raise HTTPException(404, "Unknown source.")
+    return row

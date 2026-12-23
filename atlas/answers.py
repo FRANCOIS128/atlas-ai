@@ -32,8 +32,11 @@ class Citation(BaseModel):
     chunk_id: int
     filename: str
     section: str
-    line_start: int
-    line_end: int
+    version_id: int
+    line_start: int | None
+    line_end: int | None
+    page: int | None
+    block: int | None
     excerpt: str
 
 

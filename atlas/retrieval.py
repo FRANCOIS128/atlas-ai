@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas.database import DIMENSIONS, Chunk, Document, session_for
+from atlas.database import DocumentVersion as Version
 from atlas.models import Ollama
 
 router = APIRouter()
@@ -24,8 +25,11 @@ class Hit(BaseModel):
     document_id: int
     filename: str
     section: str
-    line_start: int
-    line_end: int
+    version_id: int
+    line_start: int | None
+    line_end: int | None
+    page: int | None
+    block: int | None
     text: str
     score: float
 
@@ -54,45 +58,56 @@ def require_same(model, current):
         )
 
 
-def index_document(db: Session, document_id: int, models: Ollama):
-    doc = db.scalar(select(Document).where(Document.id == document_id).with_for_update())
-    if doc is None:
-        raise HTTPException(404, "Unknown document.")
-    if doc.status == "indexed":
-        require_same(doc.model, models.identity())
-        return doc
+def active_models():
+    return (
+        select(Version.model)
+        .join(Document, Document.active_version_id == Version.id)
+        .where(Version.status == "indexed")
+        .distinct()
+    )
+
+
+def index_document(db: Session, version_id: int, models: Ollama):
+    version = db.get(Version, version_id, with_for_update=True)
+    if version is None:
+        raise HTTPException(404, "Unknown version.")
+    if version.status == "indexed":
+        require_same(version.model, models.identity())
+        return version
+    doc = db.get(Document, version.document_id, with_for_update=True)
     try:
         ident = models.identity()
         # Serialize model selection across concurrent imports, including the first two.
         db.execute(select(func.pg_advisory_xact_lock(1745971)))
-        existing = db.scalars(select(Document.model).where(Document.status == "indexed").distinct())
+        existing = db.scalars(active_models())
         for old in existing:
             require_same(old, ident)
         parts = db.scalars(
-            select(Chunk).where(Chunk.document_id == document_id).order_by(Chunk.position)
+            select(Chunk).where(Chunk.version_id == version_id).order_by(Chunk.position)
         ).all()
         for start in range(0, len(parts), 16):
             batch = parts[start : start + 16]
-            vectors = encode(models, [f"{doc.filename}\n{c.section}\n{c.text}" for c in batch])
+            vectors = encode(models, [f"{version.filename}\n{c.section}\n{c.text}" for c in batch])
             for c, vector in zip(batch, vectors, strict=True):
                 c.embedding = vector
         require_same(ident, models.identity())
     except HTTPException:
         # Keep source passages for retry without exposing a partially indexed document.
-        for c in db.scalars(select(Chunk).where(Chunk.document_id == document_id)):
+        for c in db.scalars(select(Chunk).where(Chunk.version_id == version_id)):
             c.embedding = None
-        doc.status = "failed"
-        doc.model = None
+        version.status = "failed"
+        version.model = None
         db.commit()
         raise
-    doc.model = ident
-    doc.status = "indexed"
+    version.model = ident
+    version.status = "indexed"
+    doc.active_version_id = version_id
     db.commit()
-    return doc
+    return version
 
 
 def retrieve(db: Session, models: Ollama, query: Query) -> list[Hit]:
-    indexed = set(db.scalars(select(Document.model).where(Document.status == "indexed").distinct()))
+    indexed = set(db.scalars(active_models()))
     if not indexed:
         return []
     identity = models.identity()
@@ -107,17 +122,20 @@ def retrieve(db: Session, models: Ollama, query: Query) -> list[Hit]:
         select(
             Chunk.id.label("chunk_id"),
             Chunk.document_id,
-            Document.filename,
+            Version.filename,
+            Chunk.version_id,
+            Chunk.page,
+            Chunk.block,
             Chunk.section,
             Chunk.line_start,
             Chunk.line_end,
             Chunk.text,
             (1 - distance).label("score"),
         )
-        .join(Document)
-        .where(
-            Document.status == "indexed", Document.model == identity, Chunk.embedding.is_not(None)
-        )
+        .select_from(Chunk)
+        .join(Version, Version.id == Chunk.version_id)
+        .join(Document, Document.active_version_id == Version.id)
+        .where(Version.status == "indexed", Version.model == identity, Chunk.embedding.is_not(None))
         .order_by(distance, Chunk.id)
         .limit(query.top_k)
     ).mappings()

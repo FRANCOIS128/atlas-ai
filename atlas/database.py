@@ -2,7 +2,13 @@ from collections.abc import Iterator
 
 from fastapi import Request
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, ForeignKey, UniqueConstraint, create_engine
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    UniqueConstraint,
+    create_engine,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from atlas.config import Settings
@@ -18,13 +24,37 @@ class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
         UniqueConstraint("filename", "fingerprint"),
+        ForeignKeyConstraint(
+            ["id", "active_version_id"],
+            ["document_versions.document_id", "document_versions.id"],
+            name="fk_documents_active_version",
+            use_alter=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement="ignore_fk")
+    filename: Mapped[str]
+    fingerprint: Mapped[str]
+    active_version_id: Mapped[int | None]
+
+
+class DocumentVersion(Base):
+    __tablename__ = "document_versions"
+    __table_args__ = (
+        UniqueConstraint("document_id", "id"),
+        UniqueConstraint("document_id", "number"),
+        UniqueConstraint("document_id", "fingerprint", "processor"),
+        CheckConstraint("number >= 1"),
         CheckConstraint("status IN ('pending', 'indexed', 'failed')"),
         CheckConstraint("status != 'indexed' OR model IS NOT NULL"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"))
+    number: Mapped[int]
     filename: Mapped[str]
     fingerprint: Mapped[str]
+    processor: Mapped[str] = mapped_column(default="v1")
     status: Mapped[str] = mapped_column(default="pending")
     model: Mapped[str | None]
 
@@ -32,16 +62,30 @@ class Document(Base):
 class Chunk(Base):
     __tablename__ = "chunks"
     __table_args__ = (
-        UniqueConstraint("document_id", "position"),
-        CheckConstraint("position >= 1 AND line_start >= 1 AND line_end >= line_start"),
+        UniqueConstraint("version_id", "position"),
+        ForeignKeyConstraint(
+            ["document_id", "version_id"],
+            ["document_versions.document_id", "document_versions.id"],
+            name="fk_chunks_version",
+        ),
+        CheckConstraint(
+            "position >= 1 AND num_nonnulls(line_start, page, block) = 1 "
+            "AND (line_start IS NULL) = (line_end IS NULL) "
+            "AND (line_start IS NULL OR (line_start >= 1 AND line_end >= line_start)) "
+            "AND (page IS NULL OR page >= 1) AND (block IS NULL OR block >= 1)",
+            name="ck_chunks_locator",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"))
+    version_id: Mapped[int]
     position: Mapped[int]
     section: Mapped[str]
-    line_start: Mapped[int]
-    line_end: Mapped[int]
+    line_start: Mapped[int | None]
+    line_end: Mapped[int | None]
+    page: Mapped[int | None]
+    block: Mapped[int | None]
     text: Mapped[str]
     embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
 

@@ -195,3 +195,11 @@ In a live retrieval test, “离线时能保存多少条消息？” ranked the 
 | Model HTTP 503 or 504 | Verify the loopback port and installed tags with `ollama list`. For a slow cold start, increase `ATLAS_MODEL_TIMEOUT` and restart the API. |
 
 See the [roadmap](docs/ROADMAP.md), [Phase 1 checklist](TASKS.md) and [development rules](AGENTS.md).
+
+## Document versions
+
+An independent `POST /documents` keeps the original filename and byte fingerprint as its deduplication key. Two different files with the same name create independent documents. To update a specific document, send the multipart file to `POST /documents/{id}/versions`. The version identity combines the document ID, SHA-256 of the input bytes and processing revision. Replaying a successful request returns that version without reactivating a superseded one.
+
+`GET /documents/{id}/versions` lists versions in order. The existing chunks route, search and answers use the active version. To resolve a citation later, use `GET /documents/{document_id}/versions/{version_id}/chunks/{chunk_id}`. All three IDs must match. Source records carry a line range, a physical page or a block number. A missing locator field is null.
+
+Migration 0002 preserves existing document IDs, chunk IDs, text, line ranges and vectors as version 1. Indexed documents become active. Failed and pending records remain available for retry. Use `make migrate` before running the new API.
