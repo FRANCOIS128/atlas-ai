@@ -20,6 +20,13 @@ dependencies = [
     "uvicorn>=0.34,<1",
 ]
 
+[project.optional-dependencies]
+rerank = [
+    "numpy>=1.26,<3",
+    "onnxruntime>=1.20,<2",
+    "tokenizers>=0.21,<1",
+]
+
 [dependency-groups]
 dev = [
  "pytest>=8,<10",

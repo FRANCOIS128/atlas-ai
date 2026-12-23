@@ -69,3 +69,8 @@ upload-check: web-build
 .PHONY: reader-check
 reader-check: db web-build
 	$(UV) run --locked python -m scripts.reader_check
+
+.PHONY: reranker
+reranker:
+	$(UV) sync --locked --extra rerank
+	$(UV) run --locked --extra rerank python -m scripts.fetch_reranker

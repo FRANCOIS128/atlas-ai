@@ -1,12 +1,12 @@
 # Phase 4 — Retrieval experiments
 
-**Status:** 4 of 7 units complete.
+**Status:** 5 of 7 units complete.
 
 - [x] **1. Frozen development protocol** — Locked atlas-dev-v1 before ranking. Six original manuals contain 57 passages for 44 answerable and four unsupported requests. AI-authored labels use manifest digests and source lines. All four fixture and tamper checks passed. See experiments/dev/protocol.md.
 - [x] **2. Dense baseline and metrics** — The live Qwen3 embedding baseline mapped all 57 paragraphs and saved all 48 rankings to experiments/results/dense.json. Macro Recall@5 was 0.9886 and MRR@5 was 0.9508. Rebuild with uv run --locked python -m experiments.baseline after make db. The focused suite passed 46 tests with two live tests skipped.
 - [x] **3. Keyword retrieval** — PostgreSQL overlap put the expected evidence first on nine code, abbreviation and terminology probes including D01, D04, D27 and D34. Ran 15 focused tests with one live check skipped. Updated versions, deletion, empty filters, mixed case and near matches passed.
 - [x] **4. Reciprocal rank fusion** — Verified c=60 with one-based hand calculations, duplicates, ties, empty paths, model failure and concurrent replacement. The focused suite passed 37 tests with one live case skipped. Five real probes used a depth of 10 per list. D20 and D45 found both passages while D16 still missed one.
-- [ ] **5. Local reranking**
+- [x] **5. Local reranking** — Verified both artifact hashes and executed the real int8 model on six queries. D16 recovered both passages at ranks 1 and 2. All 16 targeted tests passed including missing files, invalid scores and provider failures. Model files stay outside Git.
 - [ ] **6. Comparative measurements**
 - [ ] **7. Runtime selection and handoff**
 

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from atlas import rerank
 from atlas.collections import require_collection
 from atlas.database import DIMENSIONS, Chunk, Document, session_for
 from atlas.database import DocumentVersion as Version
@@ -55,6 +56,7 @@ class Hit(BaseModel):
 
 @dataclass
 class Trace:
+    degraded: str | None = None
     ms: dict[str, float] = field(default_factory=dict)
     counts: dict[str, int] = field(default_factory=dict)
 
@@ -272,8 +274,6 @@ def hybrid(db, models, query, depth, trace):
     with trace.measure("fusion"):
         pool = fuse(semantic, lexical)
         trace.counts.update(dense=len(semantic), keyword=len(lexical), union=len(pool))
-        # PostgreSQL READ COMMITTED can see a publication between the two queries.
-        verify_active(db, query, pool)
         return pool
 
 
@@ -292,8 +292,16 @@ def retrieve(
         hits = dense(db, models, query, query.top_k, trace)
     elif strategy == "keyword":
         hits = keyword(db, query, query.top_k, trace)
-    elif strategy == "rrf":
-        hits = hybrid(db, models, query, depth, trace)[: query.top_k]
+    elif strategy in ("rrf", "rerank"):
+        pool = hybrid(db, models, query, depth, trace)
+        ranked = pool
+        if strategy == "rerank":
+            with trace.measure("rerank"):
+                ranked = rerank.reorder(query.query, pool[: rerank.POOL], trace)
+        # Catch publications between lists or during inference without holding a row lock.
+        with trace.measure("validate"):
+            verify_active(db, query, pool)
+        hits = ranked[: query.top_k]
     else:
         raise ValueError("Unknown retrieval strategy")
     trace.counts[strategy] = len(hits)

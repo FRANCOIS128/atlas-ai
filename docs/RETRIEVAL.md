@@ -17,3 +17,11 @@ Each run of Han characters contributes distinct overlapping two-character substr
 RRF takes 10 candidates from each path. Each distinct (version ID, chunk ID) receives `1 / (60 + rank)` once per list in which it occurs. Ranks start at one. Sort the sum descending with the same stable tiebreakers. Truncate after fusion to the requested K (default 5). Raw cosine and term overlap never mix.
 
 An empty list contributes nothing. Two empty lists return no results. A failed required path fails the request. A version replaced or deleted between the two reads causes HTTP 409. The answer validator checks every supplied source again after generation.
+
+## Optional local reranking
+
+Run `make reranker` with curl available to install the locked optional Python dependencies and download the pinned [multilingual cross-encoder](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/tree/1427fd652930e4ba29e8149678df786c240d8825). Where the Hub is unreachable, use `uv sync --locked --extra rerank` and `uv run --locked --extra rerank python -m scripts.fetch_reranker --host hf-mirror.com`. Both paths verify the same SHA-256 values in [the loader](../atlas/rerank.py) against the official [tokenizer](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/blob/main/tokenizer.json) and [ARM64 int8 weights](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/blob/main/onnx/model_qint8_arm64.onnx). Files stay in `.cache/rerank/`. The serving path never downloads models.
+
+The model scores up to 10 fused passages in one CPU batch with four intra-op threads. Each pair contains the query and a newline-separated filename, section and passage. Longest-first truncation limits the pair to 256 tokens including special tokens. The batch pads to its longest sequence. Sort raw logits descending. Scores have meaning only within the selected strategy. The process retains the loaded model and tokenizer. Restart it after replacing the artifacts.
+
+Missing files or dependencies, provider errors and invalid scores keep the fused order and report a degradation reason. An empty pool requires no inference. The final publication check runs after scoring.
