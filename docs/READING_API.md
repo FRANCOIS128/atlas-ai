@@ -37,7 +37,7 @@ Send a JSON POST to `/collections/{collection_id}/conversations/{conversation_id
 {"request_id":"783a7191-7d86-47fb-9a15-9bb504149473","question":"请比较两份手册的回放时长。"}
 ```
 
-Read the UTF-8 `text/event-stream` response with streaming fetch. Buffer incomplete characters, lines and events. A blank line terminates an event. The `id` joins the database message ID and the 1-based sequence for this response. The `event` and `data.type` match.
+Read the UTF-8 `text/event-stream` response with streaming fetch. Buffer incomplete characters, lines and events. A blank line terminates an event. The `id` joins the database message ID and the 1-based sequence for this response. The `event` and `data.type` match. The response ends after exactly one terminal event. Read to EOF and reject duplicate terminals, broken sequences or partial frames.
 
 ```text
 id: 53:1
@@ -60,4 +60,4 @@ data: {"type":"generation","message_id":53,"seq":2}
 
 For each citation, request `GET /documents/{document_id}/versions/{version_id}/chunks/{chunk_id}/context`. Keep the three IDs from the same message. The result has the historical version `number`, a `focus_id` equal to the requested chunk ID, and `passages` in reading order. It includes up to two adjacent chunks on either side, restricted to the cited physical page for PDF. Reject a mismatched version, locator or excerpt. HTTP 404 and 410 indicate an unavailable source. Never resolve it against the active version.
 
-The `quotes` array contains distinct verbatim quotes verified for this source, in claim order. Older records default to an empty list. The reader highlights the exact quote when available, otherwise the entire stored passage. PDF location is based on the text layer and physical page. DOCX block ordinals include headings and empty paragraphs. Markdown and TXT use inclusive line numbers. Document text is rendered as text, including strings that resemble markup.
+The `quotes` array contains distinct verbatim quotes verified for this source, in claim order. Older records default to an empty list. The reader highlights the exact quote when available, otherwise the entire stored passage. PDF location is based on the text layer and physical page. DOCX block ordinals include headings and empty paragraphs. Each neighboring passage carries its own section path. Show heading changes in reading order. Markdown and TXT use inclusive line numbers. Document text is rendered as text, including strings that resemble markup.

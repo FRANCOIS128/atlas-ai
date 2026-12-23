@@ -1,6 +1,6 @@
 # Phase 3 — Interactive reading
 
-**Status:** 6 of 7 units complete.
+**Status:** 7 of 7 units complete.
 
 - [x] **1. Collections and conversations** — Migration 0007 preserved existing versions in Library. Two collections with the same guide filename produced 26 and 49 seconds with live Ollama. An empty third collection returned no evidence. Search, history, immutable snapshots and duplicate uploads passed. The default suite passed 101 tests with three live tests skipped.
 - [x] **2. Reading workspace** — The Next.js production build and TypeScript checks passed. Playwright used the real collection API to create, switch and reopen collections. Checked keyboard focus, a 375 px drawer, a synthetic long filename and recovery from a simulated connection failure.
@@ -8,7 +8,7 @@
 - [x] **4. Verified answer stream** — The synchronous and streamed paths share citation and version checks. The default suite passed 111 tests with three live tests skipped. All 22 client stream tests passed. Closing the real proxy stream during generation left an interrupted record. A new question returned 20 seconds and one verified Finch citation with Ollama.
 - [x] **5. Conversation history and recovery** — Playwright verified history after reload, one request on rapid Enter, stop, thread switching and retry after simulated EOF. Live local models compared Finch at 20 seconds and Heron at 90 seconds. The unsupported refund question returned insufficient evidence. The production build and 22 stream tests passed.
 - [x] **6. Original passage navigation** — The default suite passed 114 tests with three live tests skipped. Live Finch and Heron citations both opened line 5 of their own version after a Chinese comparison. Browser fixtures covered all four locators, missing originals, deleted references, literal markup and mobile focus. The API tests checked page boundaries and prior versions.
-- [ ] **7. Browser acceptance**
+- [x] **7. Browser acceptance** — Playwright ran the production UI with real Ollama, PostgreSQL, MinIO, Redis and Celery on desktop and mobile Chrome viewports. Both restored the Chinese comparison after reload and a collection switch. Finch cited 20 seconds on PDF page 2. Heron cited 90 seconds at Replay buffer, DOCX block 3. Each recovered from one induced disconnect without pending API requests or console errors. Verified six local screenshots, 118 backend tests including the three live cases and 24 client stream tests. See the README for reproduction.
 
 **Stream completion fix.** The client waits for EOF after the final validated event and rejects a second terminal event. All 24 stream tests passed. Desktop and mobile Chrome each recorded one intentional disconnect and no aborted successful answers.
 

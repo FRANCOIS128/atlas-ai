@@ -2,7 +2,7 @@
 
 Ask a question in Chinese or English and check each cited passage against the original file. This single-user FastAPI service runs retrieval-augmented generation (RAG) on a local machine. It accepts DOCX, text PDFs, UTF-8 Markdown and plain text. The [Finch](examples/finch.md) and [Heron](examples/heron.md) manuals are original examples with different replay limits.
 
-For a full local run, prepare the models below and use `make lifecycle`. See the [document API reference](docs/DOCUMENT_API.md) for requests, job states, citations and recovery.
+After [preparing the local models](#prepare-the-two-local-models), use [the browser walkthrough](#verify-the-reader-in-chrome) to try the complete reader. Run `make lifecycle` for the document processing checks. See the [document API reference](docs/DOCUMENT_API.md) for requests, job states, citations and recovery.
 
 ## Local reading workspace
 
@@ -26,11 +26,33 @@ Use **新建对话** to start a separate conversation or **历史对话** to reo
 
 Select a numbered marker to open the original passage on the right or in a dedicated mobile view. Use the arrows to move between sources for that answer. **返回对话** restores focus to the original control. Downloading the original requests only that version. If it is gone, the reader reports this explicitly.
 
+### Verify the reader in Chrome
+
+Complete the [Python setup](#set-up-a-fresh-checkout) and install the two local Ollama models, Node.js and Chrome. Run these commands from the repository root.
+
+```sh
+make web-setup
+make reader-check
+```
+
+The check builds the production reader and starts Compose, a temporary migrated database, a dedicated Celery worker, a loopback API and Next.js. It starts Ollama if needed. No separate worker or interactive server is required. The check leaves Compose running. Use `make stop` when finished.
+
+Playwright opens desktop (1440 × 900) and touch-enabled mobile (390 × 844) Chrome viewports. Each starts with an empty collection and uploads two English manuals generated in memory from the original examples. It waits for indexing, asks “请分别说明 Finch Recorder 和 Heron Recorder 按 Replay 时各保存多少秒视频。” and follows both verified citations.
+
+| Manual | Expected answer | Location in version 1 |
+| --- | --- | --- |
+| Finch Recorder.pdf | 20 seconds | Physical page 2, highlighted text layer excerpt |
+| Heron Recorder.docx | 90 seconds | Heron Recorder / Replay buffer, paragraph block 3 |
+
+The check returns to the conversation, reloads, switches to an empty collection and back, then cuts one real response after the first retrieval event. It clicks **重试** and requires a second verified comparison. Only this deliberate disconnect may fail. Both views must finish with no pending API requests, uncaught exceptions or console errors. The mobile run emulates a viewport in Chrome.
+
+The six local screenshots in `output/playwright/` use the prefixes `desktop-` and `mobile-` with `chat.png`, `finch.png` and `heron.png`. Each rerun replaces these images. They stay outside Git. For a manual check, start the [workspace](#local-reading-workspace) and worker, create a collection and upload [Finch](examples/finch.md) and [Heron](examples/heron.md). Ask the same question. Both Markdown citations should open line 5 of their respective files.
+
 ## How it works
 
 ```mermaid
 flowchart LR
-    U[Local client] -->|Upload DOCX, PDF, TXT or Markdown| I[FastAPI importer]
+    U[Local Next.js reader or API client] -->|Upload DOCX, PDF, TXT or Markdown| I[FastAPI importer]
     I -->|Paragraphs and source locations| D[(PostgreSQL 16 + pgvector)]
     I -->|Original bytes| M[(MinIO)]
     I -->|Background job ID| Q[(Redis)]
@@ -219,7 +241,7 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | `ATLAS_EMBEDDING_MODEL` | qwen3-embedding:0.6b | Tagged embedding model with 1,024 dimensions |
 | `ATLAS_CHAT_MODEL` | qwen3:4b-instruct | Supported generation tag |
 
-- **Import.** Send a multipart `file` up to 1 MiB with a plain `.docx`, `.pdf`, `.md` or `.txt` filename. The same filename and SHA-256 of the original bytes reuse IDs. A different name or changed bytes create another searchable document once indexed. A replacement must target an existing document explicitly.
+- **Import.** Send a multipart `file` up to 1 MiB with a plain `.docx`, `.pdf`, `.md` or `.txt` filename. Within one collection the same filename and SHA-256 of the original bytes reuse IDs. A different name or changed bytes create another searchable document once indexed. A replacement must target an existing document explicitly.
 - **Source locations.** The importer normalizes newlines, uses Markdown ATX headings as a section path and separates paragraphs at blank lines. Long paragraphs split every 800 Unicode code points with zero overlap. Lines and positions start at one. A long line may span several chunks. Each document allows 4,096 passages and section paths up to 1,024 characters.
 - **Search.** Only fully indexed documents participate. Exact pgvector cosine search ranks by ascending distance with chunk ID as a tiebreaker. The score is one minus cosine distance. Both query endpoints accept up to 800 characters and `top_k` from 1 to 10, default 5. Similarity alone does not establish support for an answer.
 - **Answers.** The model receives numbered passages as untrusted evidence and has no tools. The API checks that IDs belong to this retrieval, that quotes occur in their passages and that numeric tokens occur in the quotes. It attaches the stored excerpt and location. Use `chunk_id` to locate a passage. Each answer has its own `source_id` numbering. These checks cannot prove entailment or prevent every prompt injection. Read the cited text before relying on the answer.
@@ -234,8 +256,12 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | `make test-real` | The same suite plus live bilingual ranking, grounded generation and the full document lifecycle with Ollama already running |
 | `make lifecycle` | Real-model PDF, DOCX and Markdown imports, failed update, retry, version switch, deletion and history checks |
 | `make demo` | Separate real-model HTTP scenario with an API restart and source checks |
+| `npm --prefix web run test:stream` | UTF-8 and SSE framing, validation, cancellation, timeout and disconnects |
+| `make web-check` | Production build, TypeScript, Playwright with a real local API and targeted fixtures for errors, races and source rendering |
+| `make upload-check` | Real browser uploads, worker outage, version retry and deletion in a temporary library |
+| `make reader-check` | Production UI on two Chrome viewports with real storage, queue, worker and models, plus one induced disconnect per viewport |
 
-[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests. Each runner installs the locked environment, checks style, starts temporary PostgreSQL, MinIO and Redis services, applies migrations, checks schema drift with `uv run --locked alembic check` and runs the default suite. Live model checks run locally. If using the project-local uv installation, prefix the Alembic command with `.cache/bin/`.
+[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests. Each runner installs the locked environment, checks style, starts temporary PostgreSQL, MinIO and Redis services, applies migrations, checks schema drift with `uv run --locked alembic check` and runs the default suite. Browser and live model checks run locally. If using the project-local uv installation, prefix the Alembic command with `.cache/bin/`.
 
 In a live retrieval test, “离线时能保存多少条消息？” ranked the English passages in `messages.md` (0.82753), `drafts.md` (0.59916) and `screen.md` (0.39817) in that order. These measurements describe this small fixture only.
 
@@ -251,11 +277,11 @@ In a live retrieval test, “离线时能保存多少条消息？” ranked the 
 | HTTP 502 | The model returned invalid vectors, malformed output or unverifiable references. Check the model tags and retry. The API withholds invalid answers. |
 | Model HTTP 503 or 504 | Verify the loopback port and installed tags with `ollama list`. For a slow cold start, increase `ATLAS_MODEL_TIMEOUT` and restart the API. |
 
-See the [roadmap](docs/ROADMAP.md), [Phase 1 and 2 checklists](TASKS.md) and [development rules](AGENTS.md).
+See the [roadmap](docs/ROADMAP.md), [Phase 1 to 3 checklists](TASKS.md) and [development rules](AGENTS.md).
 
 ## Document versions
 
-An independent `POST /documents` keeps the original filename and byte fingerprint as its deduplication key. Two different files with the same name create independent documents. To update a specific document, send the multipart file to `POST /documents/{id}/versions`. The version identity combines the document ID, SHA-256 of the input bytes, format and processing revision. TXT and Markdown use different readers. Legacy text versions retain their IDs and use the stored filename to identify the original format. Replaying a successful request returns that version without reactivating a superseded one.
+An independent `POST /documents` uses the collection, original filename and byte fingerprint as its deduplication key. Two different files with the same name create independent documents. To update a specific document, send the multipart file to `POST /documents/{id}/versions`. The version identity combines the document ID, SHA-256 of the input bytes, format and processing revision. TXT and Markdown use different readers. Legacy text versions retain their IDs and use the stored filename to identify the original format. Replaying a successful request returns that version without reactivating a superseded one.
 
 `GET /documents/{id}/versions` lists versions in order. The existing chunks route, search and answers use the active version. To resolve a citation later, use `GET /documents/{document_id}/versions/{version_id}/chunks/{chunk_id}`. All three IDs must match. Source records carry a line range, a physical page or a block number. A missing locator field is null.
 

@@ -65,3 +65,7 @@ web-check: web-build
 .PHONY: upload-check
 upload-check: web-build
 	$(UV) run --locked python -m scripts.upload_check
+
+.PHONY: reader-check
+reader-check: db web-build
+	$(UV) run --locked python -m scripts.reader_check
