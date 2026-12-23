@@ -1,0 +1,501 @@
+{
+  "config": {
+    "manifest": "25f1de0e5455d270a72e4e049f020bebe98a2fb66aa057fdd7d808269abd9cba",
+    "embedding": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "instruction": "Instruct: Retrieve passages that answer the question.\nQuery: ",
+    "metric": "exact cosine",
+    "k": 5
+  },
+  "rows": [
+    {
+      "id": "D01",
+      "ranked": [
+        "reed1:9",
+        "reed2:9",
+        "reed2:11",
+        "reed1:1",
+        "reed2:1"
+      ]
+    },
+    {
+      "id": "D02",
+      "ranked": [
+        "reed2:9",
+        "reed2:3",
+        "reed1:3",
+        "reed1:9",
+        "reed2:17"
+      ]
+    },
+    {
+      "id": "D03",
+      "ranked": [
+        "ridge:7",
+        "reed1:7",
+        "reed2:7",
+        "ridge:5",
+        "ridge:15"
+      ]
+    },
+    {
+      "id": "D04",
+      "ranked": [
+        "reed2:7",
+        "reed1:7",
+        "ridge:7",
+        "reed2:17",
+        "reed2:5"
+      ]
+    },
+    {
+      "id": "D05",
+      "ranked": [
+        "reed1:5",
+        "reed2:5",
+        "reed1:7",
+        "reed2:17",
+        "reed1:17"
+      ]
+    },
+    {
+      "id": "D06",
+      "ranked": [
+        "ridge:5",
+        "ridge:7",
+        "ridge:13",
+        "ridge:1",
+        "ridge:15"
+      ]
+    },
+    {
+      "id": "D07",
+      "ranked": [
+        "reed2:5",
+        "reed1:5",
+        "reed1:7",
+        "reed2:7",
+        "reed2:17"
+      ]
+    },
+    {
+      "id": "D08",
+      "ranked": [
+        "reed2:17",
+        "reed2:3",
+        "reed2:7",
+        "reed1:7",
+        "reed2:15"
+      ]
+    },
+    {
+      "id": "D09",
+      "ranked": [
+        "reed1:17",
+        "reed1:11",
+        "reed2:11",
+        "reed2:1",
+        "reed1:1"
+      ]
+    },
+    {
+      "id": "D10",
+      "ranked": [
+        "ridge:17",
+        "ridge:15",
+        "ridge:1",
+        "ridge:5",
+        "ridge:11"
+      ]
+    },
+    {
+      "id": "D11",
+      "ranked": [
+        "ridge:15",
+        "ridge:13",
+        "ridge:5",
+        "ridge:9",
+        "ridge:11"
+      ]
+    },
+    {
+      "id": "D12",
+      "ranked": [
+        "reed1:13",
+        "reed2:13",
+        "reed2:3",
+        "reed2:11",
+        "reed2:9"
+      ]
+    },
+    {
+      "id": "D13",
+      "ranked": [
+        "reed2:13",
+        "reed2:3",
+        "reed1:13",
+        "reed2:11",
+        "reed2:9"
+      ]
+    },
+    {
+      "id": "D14",
+      "ranked": [
+        "ridge:13",
+        "ridge:5",
+        "ridge:1",
+        "ridge:15",
+        "ridge:7"
+      ]
+    },
+    {
+      "id": "D15",
+      "ranked": [
+        "reed1:11",
+        "reed2:1",
+        "reed1:1",
+        "ridge:1",
+        "reed1:15"
+      ]
+    },
+    {
+      "id": "D16",
+      "ranked": [
+        "reed1:11",
+        "reed1:1",
+        "reed2:1",
+        "ridge:1",
+        "reed2:11"
+      ]
+    },
+    {
+      "id": "D17",
+      "ranked": [
+        "ridge:3",
+        "reed2:3",
+        "ridge:9",
+        "reed1:3",
+        "ridge:1"
+      ]
+    },
+    {
+      "id": "D18",
+      "ranked": [
+        "reed1:9",
+        "ridge:9",
+        "reed2:9",
+        "ridge:15",
+        "reed1:7"
+      ]
+    },
+    {
+      "id": "D19",
+      "ranked": [
+        "reed2:15",
+        "reed1:15",
+        "reed2:3",
+        "reed2:9",
+        "reed1:3"
+      ]
+    },
+    {
+      "id": "D20",
+      "ranked": [
+        "reed2:1",
+        "reed1:1",
+        "reed2:15",
+        "reed1:15",
+        "reed2:17"
+      ]
+    },
+    {
+      "id": "D21",
+      "ranked": [
+        "reed1:7",
+        "reed2:7",
+        "reed1:5",
+        "reed2:5",
+        "reed2:17"
+      ]
+    },
+    {
+      "id": "D22",
+      "ranked": [
+        "reed1:11",
+        "reed2:11",
+        "reed2:1",
+        "reed1:1",
+        "reed2:17"
+      ]
+    },
+    {
+      "id": "D23",
+      "ranked": [
+        "ridge:1",
+        "ridge:3",
+        "ridge:13",
+        "ridge:15",
+        "ridge:7"
+      ]
+    },
+    {
+      "id": "D24",
+      "ranked": [
+        "reed2:3",
+        "reed2:13",
+        "reed2:7",
+        "reed1:7",
+        "reed2:17"
+      ]
+    },
+    {
+      "id": "D25",
+      "ranked": [
+        "cedar2:7",
+        "cedar1:7",
+        "cedar1:9",
+        "cedar2:9",
+        "cedar1:1"
+      ]
+    },
+    {
+      "id": "D26",
+      "ranked": [
+        "cedar2:9",
+        "cedar1:9",
+        "cedar2:7",
+        "cedar1:7",
+        "cedar2:1"
+      ]
+    },
+    {
+      "id": "D27",
+      "ranked": [
+        "cedar1:1",
+        "cedar2:1",
+        "cedar2:7",
+        "summit:1",
+        "cedar1:7"
+      ]
+    },
+    {
+      "id": "D28",
+      "ranked": [
+        "cedar2:13",
+        "cedar1:13",
+        "cedar2:5",
+        "cedar2:3",
+        "cedar2:9"
+      ]
+    },
+    {
+      "id": "D29",
+      "ranked": [
+        "summit:13",
+        "cedar2:13",
+        "cedar1:13",
+        "summit:15",
+        "summit:11"
+      ]
+    },
+    {
+      "id": "D30",
+      "ranked": [
+        "cedar1:11",
+        "cedar2:11",
+        "cedar1:3",
+        "cedar1:9",
+        "cedar2:3"
+      ]
+    },
+    {
+      "id": "D31",
+      "ranked": [
+        "cedar2:11",
+        "cedar1:11",
+        "cedar2:5",
+        "cedar2:3",
+        "cedar2:1"
+      ]
+    },
+    {
+      "id": "D32",
+      "ranked": [
+        "summit:9",
+        "summit:5",
+        "summit:15",
+        "summit:17",
+        "summit:1"
+      ]
+    },
+    {
+      "id": "D33",
+      "ranked": [
+        "summit:11",
+        "summit:5",
+        "summit:15",
+        "summit:1",
+        "summit:9"
+      ]
+    },
+    {
+      "id": "D34",
+      "ranked": [
+        "cedar2:19",
+        "cedar2:3",
+        "cedar1:7",
+        "cedar2:9",
+        "cedar2:15"
+      ]
+    },
+    {
+      "id": "D35",
+      "ranked": [
+        "cedar1:19",
+        "cedar1:7",
+        "cedar2:19",
+        "cedar2:7",
+        "cedar2:11"
+      ]
+    },
+    {
+      "id": "D36",
+      "ranked": [
+        "summit:19",
+        "summit:15",
+        "summit:3",
+        "summit:17",
+        "summit:7"
+      ]
+    },
+    {
+      "id": "D37",
+      "ranked": [
+        "summit:17",
+        "summit:15",
+        "summit:9",
+        "summit:19",
+        "summit:5"
+      ]
+    },
+    {
+      "id": "D38",
+      "ranked": [
+        "summit:7",
+        "summit:5",
+        "summit:15",
+        "summit:1",
+        "summit:9"
+      ]
+    },
+    {
+      "id": "D39",
+      "ranked": [
+        "cedar1:17",
+        "cedar2:17",
+        "cedar1:9",
+        "cedar1:15",
+        "cedar1:5"
+      ]
+    },
+    {
+      "id": "D40",
+      "ranked": [
+        "summit:15",
+        "summit:5",
+        "summit:1",
+        "summit:11",
+        "summit:9"
+      ]
+    },
+    {
+      "id": "D41",
+      "ranked": [
+        "cedar2:3",
+        "cedar1:3",
+        "summit:17",
+        "summit:3",
+        "summit:5"
+      ]
+    },
+    {
+      "id": "D42",
+      "ranked": [
+        "cedar1:5",
+        "summit:5",
+        "cedar2:5",
+        "summit:11",
+        "cedar1:11"
+      ]
+    },
+    {
+      "id": "D43",
+      "ranked": [
+        "summit:15",
+        "cedar1:15",
+        "summit:5",
+        "cedar2:15",
+        "cedar1:3"
+      ]
+    },
+    {
+      "id": "D44",
+      "ranked": [
+        "cedar2:3",
+        "cedar1:3",
+        "cedar2:15",
+        "cedar1:15",
+        "cedar2:19"
+      ]
+    },
+    {
+      "id": "D45",
+      "ranked": [
+        "cedar1:17",
+        "cedar2:17",
+        "cedar1:5",
+        "cedar2:5",
+        "cedar1:9"
+      ]
+    },
+    {
+      "id": "D46",
+      "ranked": [
+        "cedar2:5",
+        "cedar1:5",
+        "cedar2:15",
+        "cedar1:15",
+        "cedar2:1"
+      ]
+    },
+    {
+      "id": "D47",
+      "ranked": [
+        "cedar2:3",
+        "cedar1:3",
+        "cedar2:15",
+        "cedar2:17",
+        "cedar1:15"
+      ]
+    },
+    {
+      "id": "D48",
+      "ranked": [
+        "summit:1",
+        "summit:15",
+        "summit:5",
+        "summit:11",
+        "summit:3"
+      ]
+    }
+  ],
+  "summary": {
+    "recall@1": 0.7613636363636364,
+    "hit@1": 0.9090909090909091,
+    "recall@3": 0.9659090909090909,
+    "hit@3": 1.0,
+    "recall@5": 0.9886363636363636,
+    "hit@5": 1.0,
+    "mrr@5": 0.9507575757575758,
+    "all@5": 0.9285714285714286
+  }
+}

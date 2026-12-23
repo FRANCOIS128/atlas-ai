@@ -1,4 +1,7 @@
 import math
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from time import perf_counter
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -15,10 +18,15 @@ router = APIRouter()
 DB = Annotated[Session, Depends(session_for)]
 
 
+DocumentId = Annotated[int, Field(ge=1, le=2147483647, strict=True)]
+INSTRUCTION = "Instruct: Retrieve passages that answer the question.\nQuery: "
+
+
 class Query(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     collection_id: int = Field(default=1, ge=1, le=2147483647, strict=True)
     query: str = Field(min_length=1, max_length=800)
+    document_ids: list[DocumentId] | None = Field(default=None, max_length=256)
     top_k: int = Field(default=5, ge=1, le=10, strict=True)
 
 
@@ -34,6 +42,25 @@ class Hit(BaseModel):
     block: int | None
     text: str
     score: float
+    fingerprint: str = Field(default="", exclude=True)
+    position: int = Field(default=0, exclude=True)
+
+    def tie(self):
+        return self.filename, self.fingerprint, self.position, self.chunk_id
+
+
+@dataclass
+class Trace:
+    ms: dict[str, float] = field(default_factory=dict)
+    counts: dict[str, int] = field(default_factory=dict)
+
+    @contextmanager
+    def measure(self, stage):
+        start = perf_counter()
+        try:
+            yield
+        finally:
+            self.ms[stage] = (perf_counter() - start) * 1000
 
 
 def encode(models: Ollama, texts: list[str]):
@@ -132,21 +159,15 @@ def index_document(db: Session, version_id: int, models: Ollama):
         raise
 
 
-def retrieve(db: Session, models: Ollama, query: Query) -> list[Hit]:
-    require_collection(db, query.collection_id)
-    scope = Document.collection_id == query.collection_id
-    indexed = set(db.scalars(active_models().where(scope)))
-    if not indexed:
-        return []
-    identity = models.identity()
-    for previous in indexed:
-        require_same(previous, identity)
-    (vector,) = encode(
-        models, ["Instruct: Retrieve passages that answer the question.\nQuery: " + query.query]
-    )
-    require_same(identity, models.identity())
-    distance = Chunk.embedding.cosine_distance(vector)
-    rows = db.execute(
+def scope(query):
+    condition = Document.collection_id == query.collection_id
+    if query.document_ids is not None:
+        condition &= Document.id.in_(query.document_ids)
+    return condition
+
+
+def candidates(query, score):
+    return (
         select(
             Chunk.id.label("chunk_id"),
             Chunk.document_id,
@@ -158,22 +179,54 @@ def retrieve(db: Session, models: Ollama, query: Query) -> list[Hit]:
             Chunk.line_start,
             Chunk.line_end,
             Chunk.text,
-            (1 - distance).label("score"),
+            Version.fingerprint,
+            Chunk.position,
+            score.label("score"),
         )
         .select_from(Chunk)
         .join(Version, Version.id == Chunk.version_id)
         .join(Document, Document.active_version_id == Version.id)
         .where(
             Version.status == "indexed",
-            scope,
-            Version.model == identity,
+            scope(query),
             Document.deleted.is_(False),
             Chunk.embedding.is_not(None),
         )
-        .order_by(distance, Chunk.id)
-        .limit(query.top_k)
+    )
+
+
+def ordered(db, statement, order, limit):
+    rows = db.execute(
+        statement.order_by(
+            order, Version.filename.collate("C"), Version.fingerprint, Chunk.position, Chunk.id
+        ).limit(limit)
     ).mappings()
     return [Hit.model_validate(row) for row in rows]
+
+
+def dense(db, models, query, limit, trace):
+    with trace.measure("catalog"):
+        indexed = set(db.scalars(active_models().where(scope(query))))
+    if not indexed:
+        return []
+    with trace.measure("embed"):
+        identity = models.identity()
+        for previous in indexed:
+            require_same(previous, identity)
+        (vector,) = encode(models, [INSTRUCTION + query.query])
+        require_same(identity, models.identity())
+    with trace.measure("dense_sql"):
+        distance = Chunk.embedding.cosine_distance(vector)
+        statement = candidates(query, 1 - distance).where(Version.model == identity)
+        return ordered(db, statement, distance, limit)
+
+
+def retrieve(db: Session, models: Ollama, query: Query, *, trace: Trace | None = None) -> list[Hit]:
+    require_collection(db, query.collection_id)
+    trace = trace or Trace()
+    hits = dense(db, models, query, query.top_k, trace)
+    trace.counts["dense"] = len(hits)
+    return hits
 
 
 @router.post("/search")

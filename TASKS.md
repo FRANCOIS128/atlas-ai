@@ -1,9 +1,9 @@
 # Phase 4 — Retrieval experiments
 
-**Status:** 1 of 7 units complete.
+**Status:** 2 of 7 units complete.
 
 - [x] **1. Frozen development protocol** — Locked atlas-dev-v1 before ranking. Six original manuals contain 57 passages for 44 answerable and four unsupported requests. AI-authored labels use manifest digests and source lines. All four fixture and tamper checks passed. See experiments/dev/protocol.md.
-- [ ] **2. Dense baseline and metrics**
+- [x] **2. Dense baseline and metrics** — The live Qwen3 embedding baseline mapped all 57 paragraphs and saved all 48 rankings to experiments/results/dense.json. Macro Recall@5 was 0.9886 and MRR@5 was 0.9508. Rebuild with uv run --locked python -m experiments.baseline after make db. The focused suite passed 46 tests with two live tests skipped.
 - [ ] **3. Keyword retrieval**
 - [ ] **4. Reciprocal rank fusion**
 - [ ] **5. Local reranking**
