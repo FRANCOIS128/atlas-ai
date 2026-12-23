@@ -171,6 +171,8 @@ export async function streamTurn(
   let line = "",
     cr = false;
   const lines: string[] = [];
+  let result: Entry | undefined;
+  let finished = false;
   let messageId: number | undefined,
     seq = 0;
   try {
@@ -178,7 +180,12 @@ export async function streamTurn(
       signal.throwIfAborted();
       const { value, done } = await reader.read();
       signal.throwIfAborted();
-      if (done) throw new Error("stream_interrupted");
+      if (done) {
+        finished = true;
+        if (!result) throw new Error("stream_interrupted");
+        requireValid(!decoder.decode() && !line && !lines.length);
+        return result;
+      }
       for (const char of decoder.decode(value, { stream: true })) {
         // CR can be the final byte in a packet, followed by LF in the next.
         const skip = cr && char === "\n";
@@ -196,11 +203,16 @@ export async function streamTurn(
         const event = parseFrame(lines);
         lines.length = 0;
         if (!event) continue;
+        requireValid(!result);
         messageId ??= event.message_id;
         seq += 1;
         requireValid(event.message_id === messageId && event.seq === seq);
-        if (event.type !== "retrieval" && event.type !== "generation")
-          return terminal(event, body, path);
+        if (event.type !== "retrieval" && event.type !== "generation") {
+          // This endpoint closes after one terminal event. Drain through EOF so
+          // a successful browser request is never cancelled during teardown.
+          result = terminal(event, body, path);
+          continue;
+        }
         requireValid(
           !event.message && seq === (event.type === "retrieval" ? 1 : 2),
         );
@@ -210,7 +222,7 @@ export async function streamTurn(
     }
   } finally {
     signal.removeEventListener("abort", cancel);
-    cancel();
+    if (!finished) cancel();
     reader.releaseLock();
   }
 }

@@ -10,6 +10,8 @@
 - [x] **6. Original passage navigation** — The default suite passed 114 tests with three live tests skipped. Live Finch and Heron citations both opened line 5 of their own version after a Chinese comparison. Browser fixtures covered all four locators, missing originals, deleted references, literal markup and mobile focus. The API tests checked page boundaries and prior versions.
 - [ ] **7. Browser acceptance**
 
+**Stream completion fix.** The client waits for EOF after the final validated event and rejects a second terminal event. All 24 stream tests passed. Desktop and mobile Chrome each recorded one intentional disconnect and no aborted successful answers.
+
 # Phase 2 — Document processing
 
 **Status:** 7 of 7 units complete.

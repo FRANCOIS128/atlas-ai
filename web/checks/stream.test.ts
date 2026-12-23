@@ -176,3 +176,33 @@ for (const name of ["TimeoutError", "AbortError"]) {
     assert(closed);
   });
 }
+
+test("allow the transport to close after the terminal event", async (t) => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(
+        new TextEncoder().encode(event("complete", 1, message)),
+      );
+      setTimeout(() => {
+        if (!cancelled) controller.close();
+      }, 10);
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  assert.deepEqual(
+    await receive(t, new Response(stream, { headers })),
+    message,
+  );
+  assert.equal(cancelled, false);
+});
+
+test("reject a second terminal event", async (t) => {
+  const end = event("complete", 1, message);
+  await assert.rejects(
+    receive(t, new Response(end + end, { headers })),
+    /invalid_stream/,
+  );
+});
