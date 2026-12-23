@@ -42,7 +42,12 @@ async function proxy(
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
     });
-    for (const name of ["content-type", "content-disposition"]) {
+    for (const name of [
+      "content-type",
+      "content-disposition",
+      "x-atlas-retrieval",
+      "x-atlas-degraded",
+    ]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }

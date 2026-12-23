@@ -1,6 +1,6 @@
 # Phase 4 — Retrieval experiments
 
-**Status:** 6 of 7 units complete.
+**Status:** 7 of 7 units complete.
 
 - [x] **1. Frozen development protocol** — Locked atlas-dev-v1 before ranking. Six original manuals contain 57 passages for 44 answerable and four unsupported requests. AI-authored labels use manifest digests and source lines. All four fixture and tamper checks passed. See experiments/dev/protocol.md.
 - [x] **2. Dense baseline and metrics** — The live Qwen3 embedding baseline mapped all 57 paragraphs and saved all 48 rankings to experiments/results/dense.json. Macro Recall@5 was 0.9886 and MRR@5 was 0.9508. Rebuild with uv run --locked python -m experiments.baseline after make db. The focused suite passed 46 tests with two live tests skipped.
@@ -8,7 +8,7 @@
 - [x] **4. Reciprocal rank fusion** — Verified c=60 with one-based hand calculations, duplicates, ties, empty paths, model failure and concurrent replacement. The focused suite passed 37 tests with one live case skipped. Five real probes used a depth of 10 per list. D20 and D45 found both passages while D16 still missed one.
 - [x] **5. Local reranking** — Verified both artifact hashes and executed the real int8 model on six queries. D16 recovered both passages at ranks 1 and 2. All 16 targeted tests passed including missing files, invalid scores and provider failures. Model files stay outside Git.
 - [x] **6. Comparative measurements** — Measured 876 requests including warmups and depth diagnostics with no errors or fallbacks. Dense, Keyword, RRF and reranked RRF achieved Recall@5 of 0.9886, 0.6818, 0.8864 and 1.0000. The offline ranking table and summaries matched byte for byte. All 13 evaluation tests passed. See docs/RETRIEVAL_RESULTS.md.
-- [ ] **7. Runtime selection and handoff**
+- [x] **7. Runtime selection and handoff** — Kept Dense under the frozen rule. Search, questions and streams share filters, rollback and fallback reporting. Migration 0008 preserves earlier history and scoped retries. The default suite passed 162 tests and skipped three live cases. All 165 passed with real models enabled. Verified 24 stream tests, a live four-route API check and the desktop and mobile reader with real citations, disconnects and retries. See docs/RETRIEVAL_RESULTS.md for reproduction and limitations.
 
 # Phase 3 — Interactive reading
 

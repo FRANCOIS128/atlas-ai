@@ -4,13 +4,14 @@ from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas import rerank
 from atlas.collections import require_collection
+from atlas.config import Strategy
 from atlas.database import DIMENSIONS, Chunk, Document, session_for
 from atlas.database import DocumentVersion as Version
 from atlas.lexical import lexical_score
@@ -27,12 +28,31 @@ DocumentId = Annotated[int, Field(ge=1, le=2147483647, strict=True)]
 INSTRUCTION = "Instruct: Retrieve passages that answer the question.\nQuery: "
 
 
-class Query(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-    collection_id: int = Field(default=1, ge=1, le=2147483647, strict=True)
-    query: str = Field(min_length=1, max_length=800)
+class Options(BaseModel):
+    strategy: Strategy | None = None
     document_ids: list[DocumentId] | None = Field(default=None, max_length=256)
     top_k: int = Field(default=5, ge=1, le=10, strict=True)
+
+    def options(self):
+        return Options.model_validate(self.model_dump()).model_dump()
+
+
+class Query(Options):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    collection_id: int = Field(default=1, ge=1, le=2147483647, strict=True)
+    query: str = Field(min_length=1, max_length=800, pattern=r"^[^\x00]+$")
+
+
+class RetrievalInfo(BaseModel):
+    options: Options
+    used: Strategy | None = None
+    degraded: str | None = None
+
+    def headers(self):
+        headers = {"X-Atlas-Retrieval": self.used} if self.used else {}
+        if self.degraded:
+            headers["X-Atlas-Degraded"] = self.degraded
+        return headers
 
 
 class Hit(BaseModel):
@@ -308,6 +328,22 @@ def retrieve(
     return hits
 
 
+def selected(db, state, query):
+    settings = state.settings
+    requested = query.strategy or settings.retrieval_strategy
+    strategy = "dense" if settings.force_dense else requested
+    trace = Trace()
+    hits = retrieve(db, state.models, query, strategy=strategy, trace=trace)
+    info = RetrievalInfo(
+        options=query.options(),
+        used="rrf" if trace.degraded else strategy,
+        degraded="forced_dense" if requested != strategy else trace.degraded,
+    )
+    return hits, info
+
+
 @router.post("/search")
-def search(query: Query, request: Request, db: DB) -> list[Hit]:
-    return retrieve(db, request.app.state.models, query)
+def search(query: Query, request: Request, db: DB, response: Response) -> list[Hit]:
+    hits, info = selected(db, request.app.state, query)
+    response.headers.update(info.headers())
+    return hits

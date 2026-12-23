@@ -44,6 +44,7 @@ const entry = {
   request_id: "89c54025-2e07-4a61-80c7-7f1998b42ca9",
   question: "请核对五处原文。",
   status: "answered",
+  retrieval: { used: "rrf", degraded: "model_unavailable" },
   citations,
   answer: inline + " Maple [1]\nRobin [2]\nFinch [3]\nHeron [4]\nRetired [5]",
 };
@@ -156,6 +157,7 @@ try {
     assert(lookups.includes(path(c)));
     assert.equal(await page.locator("[data-probe]").count(), 0);
   };
+  await page.getByText("重排不可用，已使用 RRF 检索。").waitFor();
   await page.getByText(inline).first().waitFor();
   await link(1).click();
   await show(1, "物理页 2");
@@ -166,10 +168,10 @@ try {
   await panel.getByText("此版本未保留原文件。").waitFor();
   await button("下一条引用").click();
   await show(2, "段落块 3");
-  assert.deepEqual(
-    await panel.locator(".paper h3").allTextContents(),
-    [citations[1].section, "Robin / Local export"],
-  );
+  assert.deepEqual(await panel.locator(".paper h3").allTextContents(), [
+    citations[1].section,
+    "Robin / Local export",
+  ]);
   assert.equal(
     await panel.locator(".paper h3 + p").last().textContent(),
     "Export option 2",

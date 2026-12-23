@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from atlas.answers import Question, error_status, generate, validate_answer
 from atlas.conversations import Entry, Turn, require_thread
 from atlas.database import Message
-from atlas.retrieval import DB, retrieve
+from atlas.retrieval import DB, Options, selected
 
 router = APIRouter(prefix="/collections/{collection_id}/conversations/{conversation_id}")
 SUCCESS = {"answered", "empty_library", "insufficient_evidence"}
@@ -41,27 +41,32 @@ def reserve(db, collection_id, conversation_id, body):
             question=body.question,
             request_id=str(body.request_id),
             status="interrupted",
+            retrieval={"options": body.options()},
         )
         .on_conflict_do_nothing(index_elements=["conversation_id", "request_id"])
         .returning(Message.id)
     )
     message = lookup(db, conversation_id, body.request_id)
-    if message.question != body.question:
-        raise HTTPException(409, "Request ID already used for another question.")
+    stored = message.retrieval["options"] if message.retrieval else Options().model_dump()
+    if message.question != body.question or stored != body.options():
+        raise HTTPException(409, "Request ID already used for another question or scope.")
     result = Entry.model_validate(message, from_attributes=True)
     db.commit()
     return result, created is not None
 
 
-def search(engine, models, question):
-    with Session(engine) as db:
-        return dict(enumerate(retrieve(db, models, question), 1))
+def search(state, question):
+    with Session(state.engine) as db:
+        hits, info = selected(db, state, question)
+        return dict(enumerate(hits, 1)), info
 
 
-def finish(engine, message_id, question, sources, raw, failure):
+def finish(engine, message_id, question, sources, raw, failure, info):
     with Session(engine) as db, db.begin():
         message = db.get(Message, message_id, with_for_update=True)
         if message.status == "interrupted":
+            if info is not None:
+                message.retrieval = info.model_dump()
             try:
                 if failure:
                     message.status = failure
@@ -90,10 +95,12 @@ async def events(request, entry, created, question):
     if created:
         engine = request.app.state.engine
         models = request.app.state.models
-        sources, raw, failure = {}, None, None
+        sources, raw, failure, info = {}, None, None, None
         yield event("retrieval")
         try:
-            sources = await run_sync(search, engine, models, question, abandon_on_cancel=True)
+            sources, info = await run_sync(
+                search, request.app.state, question, abandon_on_cancel=True
+            )
             if sources:
                 if await request.is_disconnected():
                     return
@@ -103,7 +110,7 @@ async def events(request, entry, created, question):
             failure = error_status(exc)
         if await request.is_disconnected():
             return
-        entry = await run_sync(finish, engine, entry.id, question, sources, raw, failure)
+        entry = await run_sync(finish, engine, entry.id, question, sources, raw, failure, info)
     kind = "complete" if entry.status in SUCCESS else "error"
     yield event("cancelled" if entry.status == "cancelled" else kind, entry)
 
@@ -111,7 +118,7 @@ async def events(request, entry, created, question):
 @router.post("/stream", response_class=StreamingResponse)
 def stream(collection_id: int, conversation_id: int, body: Submission, request: Request, db: DB):
     entry, created = reserve(db, collection_id, conversation_id, body)
-    question = Question(question=body.question, collection_id=collection_id)
+    question = Question(question=body.question, collection_id=collection_id, **body.options())
     return StreamingResponse(
         events(request, entry, created, question),
         media_type="text/event-stream",

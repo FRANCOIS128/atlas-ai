@@ -1,5 +1,15 @@
 # Retrieval on Atlas development set v1
 
+## Decision
+
+Keep **Dense** as the default. The [frozen rule](../experiments/dev/protocol.md#default-decision) requires at least 2 percentage points of extra macro Recall@5. With Dense already at 98.86%, even perfect recall could add only 1.14 points. The [selector](../experiments/decision.py) applies the original cutoffs to unrounded scores and excludes the depth diagnostics. No threshold changed after seeing these results.
+
+- Use Keyword explicitly for exact codes when the query and text share a spelling. It saved 88.06 ms at p95 against Dense but lost 30.68 percentage points of Recall@5 across the full set.
+- RRF lost 10.23 points of Recall@5 and added 8.10 ms at p95. Its extra exact matches sometimes displaced the correct English text for a Chinese question.
+- Reranking found all passages for 14 of 14 multi-evidence questions, up from 13 of 14. Relative to Dense it added 1.14 points of Recall@5 and lost 0.01894 MRR@5. The added latency was 52.95 ms at p50 and 68.23 ms at p95. The route passed the MRR, All@5, error and latency gates. Its sole extra passage came from D16.
+
+All four strategies ran with their actual dependencies. The small sample and the ceiling on this metric limit the conclusion. The run cannot estimate quality on unseen documents, measure human agreement or select a production latency budget.
+
 ## Reproduce
 
 Use the [local prerequisites](../README.md#prepare-the-two-local-models) and the [optional reranker setup](RETRIEVAL.md#optional-local-reranking) once. The following command rebuilds the index and runs all routes, including two depth diagnostics.
@@ -15,6 +25,10 @@ uv run --locked python -m experiments.report experiments/results
 ```
 
 Compare [raw requests](../experiments/results/requests.jsonl), [rankings](../experiments/results/rankings.md), [summary](../experiments/results/summary.json) and [machine and configuration](../experiments/results/run.json). The offline report verifies the run digest, configuration fingerprint, matching [manifest](../experiments/dev/manifest.json) and complete set of query, route and pass keys. Latencies vary across live runs.
+
+### Configuration for an independent evaluation
+
+Use the [run configuration](../experiments/results/run.json) as a development reference. Its SHA-256 fingerprint is `00a7e58ed994ea0946e590f49c497f715cb6d1912be5a8589b0c0b476a304777`. The [development manifest](../experiments/dev/manifest.json) SHA-256 is `25f1de0e5455d270a72e4e049f020bebe98a2fb66aa057fdd7d808269abd9cba`. Keep the default at Dense, K at 5, the query instruction unchanged and exact cosine ranking enabled. The runtime [override and rollback switches](RETRIEVAL.md#runtime-selection) leave the saved experiment unchanged. Future independent evaluation must keep its questions and labels separate from this development run.
 
 ## Measurement
 
@@ -71,3 +85,15 @@ The first reranking stage took 951.80 ms including file verification, tokenizer 
 ### Depth diagnostic
 
 Raising each list limit from 10 to 20 increased average returned entries from 19.77 to 36.90 and distinct union size from 13.81 to 21.98. Exact scans still consider all eligible passages. Both rerankers scored 10 pairs per request. Deeper fusion changes which pairs survive. The depth-20 RRF route reached .9318 Recall@5, .8254 MRR@5 and 111.90 ms p95. Adding reranking at that depth reached .9886, .9356 and 162.35 ms. This single run does not establish a latency improvement. Neither diagnostic enters default selection.
+
+## Runtime verification
+
+With the optional model installed, Compose running (`make db`) and the default settings, run the following check on a fresh temporary library.
+
+```sh
+uv run --locked --extra rerank python -m experiments.verify_api
+```
+
+This separate smoke test sent the same Chinese comparison through the four live search paths, the default synchronous answer and a reranked SSE answer. It used the original Finch and Heron examples outside the development benchmark. Both answers cited the correct replay limits, Finch at 20 seconds and Heron at 90 seconds, each from line 5 of its own Markdown version. The streamed result matched saved history. The reader check (`make reader-check`) resolved the same facts to PDF page 2 and DOCX block 3 on desktop and mobile Chrome viewports. Both recovered from an intentionally interrupted stream.
+
+The API tests also exercised a real loopback timeout, an empty model directory, a forced Dense override, an invalid quote from a model double, empty document scopes, other collections and pre-migration messages. Playwright used synthetic history to check fallback notices, unavailable versions and scoped retries. Retrievers and the cross-encoder received no generated answers or relevance labels. The evaluator used the labels to score the rankings.

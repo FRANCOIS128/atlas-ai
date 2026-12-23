@@ -9,6 +9,7 @@ from sqlalchemy import select
 from atlas.answers import Answer, Question, ask
 from atlas.collections import DB, require_collection
 from atlas.database import Conversation, Message
+from atlas.retrieval import Options
 
 router = APIRouter(prefix="/collections/{collection_id}/conversations")
 
@@ -23,7 +24,7 @@ class Thread(Title):
     collection_id: int
 
 
-class Turn(BaseModel):
+class Turn(Options):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     question: str = Field(min_length=1, max_length=800, pattern=r"^[^\x00]+$")
 
@@ -72,7 +73,9 @@ def history(collection_id: int, conversation_id: int, db: DB):
 @router.post("/{conversation_id}/messages", response_model=Entry)
 def send(collection_id: int, conversation_id: int, body: Turn, request: Request, db: DB):
     require_thread(db, collection_id, conversation_id)
-    result = ask(Question(question=body.question, collection_id=collection_id), request, db)
+    result = ask(
+        Question(question=body.question, collection_id=collection_id, **body.options()), request, db
+    )
     if not isinstance(result, Answer):
         return result
     message = Message(

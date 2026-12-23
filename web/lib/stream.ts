@@ -14,13 +14,27 @@ export type Citation = {
   excerpt: string;
   quotes?: string[];
 };
-type Turn = { question: string; request_id: string };
+type Strategy = "dense" | "keyword" | "rrf" | "rerank";
+export type RetrievalOptions = {
+  strategy: Strategy | null;
+  document_ids: number[] | null;
+  top_k: number;
+};
+type Turn = {
+  question: string;
+  request_id: string;
+} & Partial<RetrievalOptions>;
 export type Entry = Turn & {
   id: number;
   conversation_id: number;
   status: string;
   answer: string;
   citations: Citation[];
+  retrieval?: {
+    options?: RetrievalOptions;
+    used?: Strategy | null;
+    degraded?: string | null;
+  } | null;
 };
 export type StreamEvent = {
   type: "retrieval" | "generation" | "complete" | "error" | "cancelled";

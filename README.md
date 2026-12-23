@@ -4,6 +4,14 @@ Ask a question in Chinese or English and check each cited passage against the or
 
 After [preparing the local models](#prepare-the-two-local-models), use [the browser walkthrough](#verify-the-reader-in-chrome) to try the complete reader. Run `make lifecycle` for the document processing checks. See the [document API reference](docs/DOCUMENT_API.md) for requests, job states, citations and recovery.
 
+## Retrieval experiments
+
+Dense remains the default for the local reader. Keyword put all nine identifier questions first, but found only one of seven cross-language passages in the first five. Reranking recovered the one missing comparison passage at an additional 68.23 ms p95. See the [development results and decision](docs/RETRIEVAL_RESULTS.md) for per-question rankings, limits and failure cases.
+
+After [preparing the local models](#prepare-the-two-local-models) and running [the optional reranker setup](docs/RETRIEVAL.md#optional-local-reranking), run `make benchmark` for the full comparison. To recompute the table from the committed run without inference, use `uv run --locked python -m experiments.report experiments/results`. The generated files go in `.cache/atlas-dev/`.
+
+When upgrading from Phase 3, run `make migrate` against the intended library and restart the API. Rebuild the production reader before restarting it. Migration 0008 adds optional retrieval metadata to history. The [API examples](docs/READING_API.md#retrieval-options) show how to choose a strategy and inspect fallback.
+
 ## Local reading workspace
 
 Install Node.js 20.9 or newer and npm. After the [API setup](#set-up-a-fresh-checkout) and migration, keep `make serve` running and run `make web-setup` once. Start `make web-dev` for development or run `make web-build` followed by `make web` for the production build. Open [the workspace](http://127.0.0.1:3000). Both commands bind to loopback. Export the same `ATLAS_PORT` in both terminals when overriding the API port. Set `PORT` in the web terminal to change the Next.js port.
@@ -231,6 +239,8 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `ATLAS_PORT` | 8000 | API loopback port |
+| `ATLAS_RETRIEVAL_STRATEGY` | dense | Default for search, questions and conversations. Choose dense, keyword, rrf or rerank. |
+| `ATLAS_FORCE_DENSE` | false | Override all new retrieval requests with Dense when true. |
 | `ATLAS_LOG_LEVEL` | INFO | INFO, WARNING or ERROR |
 | `ATLAS_REDIS_PORT` | 16379 | Redis loopback port |
 | `ATLAS_MINIO_PORT` | 19000 | MinIO loopback port |
@@ -243,7 +253,7 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 
 - **Import.** Send a multipart `file` up to 1 MiB with a plain `.docx`, `.pdf`, `.md` or `.txt` filename. Within one collection the same filename and SHA-256 of the original bytes reuse IDs. A different name or changed bytes create another searchable document once indexed. A replacement must target an existing document explicitly.
 - **Source locations.** The importer normalizes newlines, uses Markdown ATX headings as a section path and separates paragraphs at blank lines. Long paragraphs split every 800 Unicode code points with zero overlap. Lines and positions start at one. A long line may span several chunks. Each document allows 4,096 passages and section paths up to 1,024 characters.
-- **Search.** Only fully indexed documents participate. Exact pgvector cosine search ranks by ascending distance with chunk ID as a tiebreaker. The score is one minus cosine distance. Both query endpoints accept up to 800 characters and `top_k` from 1 to 10, default 5. Similarity alone does not establish support for an answer.
+- **Search.** Only fully indexed documents participate. Dense ranks by exact pgvector cosine distance and scores with one minus that distance. [Retrieval paths](docs/RETRIEVAL.md) share a stable ordering by filename, digest, position and chunk ID for ties. Compare scores only within a strategy. Both query endpoints accept up to 800 characters and `top_k` from 1 to 10, default 5. Similarity alone does not establish support for an answer.
 - **Answers.** The model receives numbered passages as untrusted evidence and has no tools. The API checks that IDs belong to this retrieval, that quotes occur in their passages and that numeric tokens occur in the quotes. It attaches the stored excerpt and location. Use `chunk_id` to locate a passage. Each answer has its own `source_id` numbering. These checks cannot prove entailment or prevent every prompt injection. Read the cited text before relying on the answer.
 - **Scope.** Use only on a trusted single-user machine. There is no authentication or workspace isolation. Choose synchronous uploads or background imports. The browser workspace runs on loopback.
 
@@ -271,7 +281,7 @@ In a live retrieval test, “离线时能保存多少条消息？” ranked the 
 | --- | --- |
 | Port in use or readiness returns 503 | Check `docker compose ps`, align the loopback ports and run `make db` followed by `make migrate`. Readiness does not test Ollama. |
 | Upload failed during indexing | Check the model service and `GET /documents`. Resend the same file or call `POST /documents/{id}/index`. Pending and failed documents stay out of search. |
-| `empty_library` or `insufficient_evidence` | The first indicates no searchable passages. The second indicates that the model found no support. Both return an empty citation list. |
+| `empty_library` or `insufficient_evidence` | The first indicates no searchable passages. The second indicates no matching passages or no supported claims. Both return an empty citation list. |
 | HTTP 409 with `source_changed` | A retrieved version was replaced or deleted during generation. Ask again to retrieve current sources. |
 | HTTP 409 with model mismatch | The embedding tag or digest differs from the indexed model. Restore the original weights or use an isolated empty database. A different vector dimension needs a schema change. |
 | HTTP 502 | The model returned invalid vectors, malformed output or unverifiable references. Check the model tags and retry. The API withholds invalid answers. |

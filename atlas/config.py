@@ -3,6 +3,8 @@ from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+Strategy = Literal["dense", "keyword", "rrf", "rerank"]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -11,6 +13,8 @@ class Settings(BaseSettings):
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["INFO", "WARNING", "ERROR"] = "INFO"
     compose_worker: bool = False
+    retrieval_strategy: Strategy = "dense"
+    force_dense: bool = False
     redis_port: int = Field(default=16379, ge=1, le=65535)
     minio_port: int = Field(default=19000, ge=1, le=65535)
     db_port: int = Field(default=55432, ge=1, le=65535)

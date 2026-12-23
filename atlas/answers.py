@@ -5,13 +5,22 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from atlas.retrieval import DB, Hit, Query, retrieve, verify_active
+from atlas.retrieval import (
+    DB,
+    Hit,
+    Query,
+    RetrievalInfo,
+    active_models,
+    scope,
+    selected,
+    verify_active,
+)
 
 router = APIRouter()
 
 
 class Question(Query):
-    query: str = Field(alias="question", min_length=1, max_length=800)
+    query: str = Field(alias="question", min_length=1, max_length=800, pattern=r"^[^\x00]+$")
 
 
 class Claim(BaseModel):
@@ -42,6 +51,7 @@ class Citation(BaseModel):
 
 
 class Answer(BaseModel):
+    retrieval: RetrievalInfo | None = None
     status: str
     answer: str
     citations: list[Citation]
@@ -110,6 +120,12 @@ def generate(question, models, sources):
 def validate_answer(db, question, sources, raw):
     chinese = bool(re.search(r"[\u3400-\u9fff]", question.query))
     if not sources:
+        if db.scalar(active_models().where(scope(question)).limit(1)) is not None:
+            return Answer(
+                status="insufficient_evidence",
+                answer="没有匹配的证据。" if chinese else "No matching evidence.",
+                citations=[],
+            )
         return Answer(
             status="empty_library",
             answer="暂无已索引的资料。" if chinese else "No indexed documents.",
@@ -142,15 +158,20 @@ def error_status(exc):
 @router.post("/ask", response_model=Answer)
 def ask(question: Question, request: Request, db: DB):
     models = request.app.state.models
+    info = None
     try:
-        sources = dict(enumerate(retrieve(db, models, question), 1))
+        hits, info = selected(db, request.app.state, question)
+        sources = dict(enumerate(hits, 1))
         db.commit()
         raw = generate(question, models, sources)
-        return validate_answer(db, question, sources, raw)
+        result = validate_answer(db, question, sources, raw)
+        result.retrieval = info
+        return result
     except (HTTPException, ValueError) as exc:
         if isinstance(exc, HTTPException) and exc.status_code == 404:
             raise
         return JSONResponse(
             {"status": error_status(exc), "answer": "", "citations": []},
+            headers=info.headers() if info else None,
             status_code=exc.status_code if isinstance(exc, HTTPException) else 502,
         )

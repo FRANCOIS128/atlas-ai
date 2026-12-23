@@ -215,6 +215,38 @@ try {
   await frame();
   assert(await log.evaluate((el) => el.scrollTop > el.clientHeight));
   console.log("Delayed answers preserved reading position and focus.");
+  const scope = { document_ids: [], top_k: 2, strategy: "keyword" };
+  const selected = threads + "/" + newThread.id;
+  const previous = {
+    ...first,
+    conversation_id: newThread.id,
+    status: "interrupted",
+    answer: "",
+    retrieval: { options: scope },
+  };
+  await page.route(
+    "**/api" + selected + "/messages",
+    (route) => route.fulfill({ json: [previous] }),
+    { times: 1 },
+  );
+  await page.reload();
+  const resumed = page.waitForResponse(stream);
+  await button("重试回答").click();
+  const replay = await resumed;
+  assert.equal(replay.status(), 200);
+  const {
+    request_id,
+    question: retried,
+    ...sent
+  } = replay.request().postDataJSON();
+  assert.notEqual(request_id, previous.request_id);
+  assert.equal(retried, previous.question);
+  assert.deepEqual(sent, scope);
+  await empty.waitFor();
+  const final = (await read(selected + "/messages")).at(-1);
+  assert.deepEqual(final.retrieval.options, scope);
+  assert.equal(final.retrieval.used, "keyword");
+  console.log("A retry preserved the document filter, strategy and limit.");
   assert.deepEqual(errors, []);
   console.log("Collection switching restored only its own conversation.");
 } finally {

@@ -8,7 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { json, post } from "../lib/api";
-import { streamTurn, type Entry } from "../lib/stream";
+import { streamTurn, type Entry, type RetrievalOptions } from "../lib/stream";
 import { Book, Logo } from "./art";
 import "./chat.css";
 import { CitedAnswer, Reader, type Selection } from "./reader";
@@ -110,7 +110,7 @@ export default function Chat({
     requestAnimationFrame(() => input.current?.focus());
   }
 
-  async function send(value: string) {
+  async function send(value: string, options?: RetrievalOptions) {
     const question = value.trim();
     if (!question || task.current || list.current || busy || unavailable)
       return;
@@ -118,7 +118,13 @@ export default function Chat({
     const controller = new AbortController();
     task.current = controller;
     const current = () => task.current === controller;
-    const body = { question, request_id };
+    const body = {
+      question,
+      request_id,
+      strategy: options?.strategy,
+      document_ids: options?.document_ids,
+      top_k: options?.top_k,
+    };
     const progress = (stage: string) => {
       if (current()) setPending({ ...body, stage });
     };
@@ -179,6 +185,7 @@ export default function Chat({
       }
       const fallback: Entry = {
         ...body,
+        retrieval: { options },
         conversation_id: target,
         id: 0,
         status: stopped ? "cancelled" : "interrupted",
@@ -290,13 +297,22 @@ export default function Chat({
                   <Logo />
                   Atlas AI
                 </div>
+                {item.retrieval?.degraded && (
+                  <p role="status">
+                    {item.retrieval.degraded === "forced_dense"
+                      ? "已按配置使用 Dense 检索。"
+                      : "重排不可用，已使用 RRF 检索。"}
+                  </p>
+                )}
                 {failures[item.status] ? (
                   <div className="failure">
                     <p>{failures[item.status]}</p>
                     <button
                       aria-label="重试回答"
                       disabled={!!pending}
-                      onClick={() => send(item.question)}
+                      onClick={() =>
+                        send(item.question, item.retrieval?.options)
+                      }
                     >
                       <RefreshCw />
                       重试

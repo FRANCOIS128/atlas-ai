@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import fmean
 
 from experiments.compare import OUTPUT, ROUTES, fingerprint, plan
+from experiments.decision import choose
 from experiments.devset import ROOT, digest, read_set
 from experiments.metrics import summarize
 
@@ -93,6 +94,7 @@ def rebuild(source):
     print("Configuration", meta["fingerprint"])
     for label, item in summary.items():
         print(label, item["metrics"], item["p50"], item["p95"], item["errors"], item["degraded"])
+    print("Selected strategy", choose(summary))
     return summary
 
 

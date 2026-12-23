@@ -50,6 +50,7 @@ class Message(Base):
     question: Mapped[str]
     status: Mapped[str]
     answer: Mapped[str] = mapped_column(server_default="")
+    retrieval: Mapped[dict | None] = mapped_column(JSONB)
     citations: Mapped[list[dict]] = mapped_column(JSONB, server_default="[]")
 
 

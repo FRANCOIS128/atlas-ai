@@ -2,6 +2,12 @@
 
 The [development protocol](../experiments/dev/protocol.md) fixes the corpus, questions and decision rules. The [Dense snapshot](../experiments/results/dense.json) records a single pass with live embeddings and stable paragraph keys. Regenerate it in `.cache/dense.json` with `uv run --locked python -m experiments.baseline` after starting the local services. The benchmark creates its own temporary database.
 
+## Runtime selection
+
+All [reading API paths](READING_API.md#retrieval-options) use the same resolver. The request can override `ATLAS_RETRIEVAL_STRATEGY` (default `dense`). Set `ATLAS_FORCE_DENSE=true` and restart the API to force Dense on every new request. An overridden strategy reports `forced_dense`. Remove the switch and restart to restore normal selection. Existing conversation snapshots never change. These switches have no effect on the explicit routes in the comparison harness.
+
+If optional scoring fails, the reader identifies the RRF fallback. The API distinguishes `model_unavailable`, `reranker_error` and `invalid_scores`. Check the local installation with `make reranker`, then restart the API. A failure in a required path, a changed source or an invalid citation cannot be promoted into a verified answer by switching strategies.
+
 ## Candidate visibility
 
 All paths select only indexed, active, non-deleted versions with stored vectors inside one collection. The optional `document_ids` array further restricts this scope before ranking. Omitting it selects the whole collection. An empty list selects nothing. Ascending filename (C collation), content digest, position and chunk ID resolve ties. Dense returns one minus exact cosine distance and checks the embedding identity before and after encoding.
