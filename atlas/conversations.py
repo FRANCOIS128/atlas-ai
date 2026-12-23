@@ -38,7 +38,13 @@ class Entry(Answer):
 
 def require_thread(db, collection_id, conversation_id):
     thread = db.get(Conversation, conversation_id)
-    if thread is None or thread.collection_id != collection_id:
+    actor = db.info["actor"]
+    if (
+        thread is None
+        or thread.collection_id != collection_id
+        or thread.owner_id != actor.user_id
+        or thread.workspace_id != actor.workspace_id
+    ):
         raise HTTPException(404, "Unknown conversation in this collection.")
     return thread
 
@@ -48,7 +54,10 @@ def conversations(collection_id: int, db: DB):
     require_collection(db, collection_id)
     return db.scalars(
         select(Conversation)
-        .where(Conversation.collection_id == collection_id)
+        .where(
+            Conversation.collection_id == collection_id,
+            Conversation.owner_id == db.info["actor"].user_id,
+        )
         .order_by(Conversation.id.desc())
     ).all()
 
@@ -56,7 +65,12 @@ def conversations(collection_id: int, db: DB):
 @router.post("", response_model=Thread, status_code=201)
 def create(collection_id: int, body: Title, db: DB):
     require_collection(db, collection_id)
-    thread = Conversation(collection_id=collection_id, title=body.title)
+    thread = Conversation(
+        collection_id=collection_id,
+        title=body.title,
+        owner_id=db.info["actor"].user_id,
+        workspace_id=db.info["actor"].workspace_id,
+    )
     db.add(thread)
     db.commit()
     return thread

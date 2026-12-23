@@ -52,9 +52,11 @@ test("only forwards the session cookie and explicit CSRF header", async (t) => {
     ...sameOrigin,
     cookie: "other=test; atlas_session=" + sample,
     authorization: "private",
+    "X-Atlas-Workspace": "7",
   });
   assert.equal(response.status, 204);
   const sent = new Headers(upstream.mock.calls[0].arguments[1]?.headers);
+  assert.equal(sent.get("x-atlas-workspace"), "7");
   assert.equal(sent.get("cookie"), "atlas_session=" + sample);
   assert.equal(sent.get("x-atlas-csrf"), "1");
   assert.equal(sent.has("authorization"), false);

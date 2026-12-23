@@ -7,6 +7,7 @@ from redis.exceptions import RedisError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from atlas.access import visible
 from atlas.collections import require_collection
 from atlas.database import Chunk, Document, DocumentVersion, ImportJob, engine_for
 from atlas.documents import CollectionFilter, add_chunks, get_document, parse_file, prepare_upload
@@ -37,11 +38,11 @@ class ListedImport(Progress):
     number: int
 
 
-def get_job(db, job_id):
+def get_job(db, job_id, *, write=False):
     job = db.get(ImportJob, job_id)
-    if job is None:
+    if job is None or job.workspace_id != db.info["actor"].workspace_id:
         raise HTTPException(404, "Unknown import.")
-    get_document(db, db.get(DocumentVersion, job.version_id).document_id)
+    get_document(db, db.get(DocumentVersion, job.version_id).document_id, lock=write, write=write)
     return job
 
 
@@ -109,7 +110,9 @@ def submit(
     if job is not None:
         return progress(db, job)
     uploads.save(db, version, fresh, raw)
-    job = ImportJob(version_id=version.id)
+    job = ImportJob(
+        version_id=version.id, workspace_id=version.workspace_id, actor_id=db.info["actor"].user_id
+    )
     db.add(job)
     if not fresh and version.status == "indexed":
         job.status, job.step, job.retryable = "ready", "complete", False
@@ -138,7 +141,7 @@ def list_imports(db: DB, collection_id: CollectionFilter = 1):
         .select_from(Document)
         .join(DocumentVersion, DocumentVersion.id == latest)
         .join(ImportJob, ImportJob.version_id == DocumentVersion.id)
-        .where(Document.collection_id == collection_id, Document.deleted.is_(False))
+        .where(visible(db), Document.collection_id == collection_id, Document.deleted.is_(False))
         .order_by(Document.id)
     )
     return [
@@ -162,14 +165,15 @@ def claim(conn, job_id):
 
 @router.post("/{job_id}/retry", response_model=Progress)
 def retry(job_id: int, request: Request, db: DB):
+    job = get_job(db, job_id, write=True)
     acquired = claim(db, job_id)
-    job = get_job(db, job_id)
-    get_document(db, db.get(DocumentVersion, job.version_id).document_id, lock=True)
     db.refresh(job)
     if not acquired or job.status == "ready":
         return progress(db, job)
     if not job.retryable:
         raise HTTPException(409, "Correct the document and upload a new version.")
+    if job.status == "failed":
+        job.actor_id = db.info["actor"].user_id
     job.failures = 0
     job.status, job.step, job.error = "queued", "waiting", None
     dispatch(db, request.app.state.settings, job_id)

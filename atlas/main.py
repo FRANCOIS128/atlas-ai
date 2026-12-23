@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from atlas import auth
+from atlas import access, auth, teams
 from atlas.answers import router as answers_router
 from atlas.collections import router as collections_router
 from atlas.config import Settings
@@ -92,7 +92,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse({"detail": "Invalid request."}, 422)
 
     app.include_router(auth.router)
+    app.include_router(teams.router, dependencies=[Depends(auth.require_session)])
     for router in (
+        access.router,
         collections_router,
         conversations_router,
         stream_router,

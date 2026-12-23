@@ -1,10 +1,10 @@
 # Phase 5 — Workspace isolation
 
-**Status:** 2 of 7 units complete.
+**Status:** 3 of 7 units complete.
 
 - [x] **1. Workspace ownership and migration** — Migration 0009 refused an unnamed takeover, preserved historical IDs and evidence for the designated local owner, and rejected cross-workspace keys. Blank upgrades grant nothing. Fixed Alembic connection cleanup on refusal. The default suite passed 165 tests with three live tests skipped. See docs/ACCESS.md.
 - [x] **2. Local authentication and revocable sessions** — Local operator provisioning uses Argon2id. Verified server expiry, replay after logout, failed-login limits and cross-origin rejection. A loopback production proxy restored the session and revoked it. The default suite passed 171 tests with three live checks skipped, plus 24 stream and three proxy tests. See docs/ACCESS.md.
-- [ ] **3. Team management and document grants**
+- [x] **3. Team management and document grants** — Verified two workspaces, private threads, same-name files, editor and viewer limits, owner-managed grants, removal and concurrent last-owner protection. A live HTTP client observed upload 200, read 200, denied deletion 403, hidden chunks 404 and removal 403. Default suite passed 177 tests with three live checks skipped.
 - [ ] **4. Authorized candidate selection**
 - [ ] **5. Revocation across delivery paths**
 - [ ] **6. Team reader**

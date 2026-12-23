@@ -2,7 +2,7 @@
 
 import re
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from hashlib import sha256
@@ -28,6 +28,7 @@ hasher = PasswordHasher()
 class Actor:
     user_id: int
     digest: str = field(repr=False)
+    workspace_id: int = 1
 
 
 class Credentials(BaseModel):
@@ -80,7 +81,7 @@ def current_session(db, actor):
         select(LoginSession).where(
             LoginSession.digest == actor.digest,
             LoginSession.user_id == actor.user_id,
-            LoginSession.expires_at > func.now(),
+            LoginSession.expires_at > func.clock_timestamp(),
         )
     )
 
@@ -101,10 +102,21 @@ def require_session(request: Request):
 
 
 def library_access(request: Request, actor: Annotated[Actor, Depends(require_session)]):
+    value = request.headers.get("x-atlas-workspace", "1")
+    if not re.fullmatch("[1-9][0-9]{0,9}", value) or int(value) > 2147483647:
+        raise HTTPException(422, "Invalid workspace.")
+    request.state.actor = replace(actor, workspace_id=int(value))
     with Session(request.app.state.engine) as db:
-        membership = db.get(Membership, (1, actor.user_id))
-        if not membership or not membership.active or membership.role != "owner":
+        membership = db.get(Membership, (int(value), actor.user_id))
+        if not membership or not membership.active:
             raise HTTPException(403, "Workspace access required.")
+        # Close model access for restricted roles until all candidate paths enforce grants.
+        if (
+            membership.role != "owner"
+            and request.method == "POST"
+            and request.url.path.endswith(("/search", "/ask", "/stream", "/messages"))
+        ):
+            raise HTTPException(403, "Retrieval unavailable for this role.")
 
 
 def identity(user):

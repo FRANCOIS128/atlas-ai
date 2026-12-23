@@ -50,6 +50,7 @@ class LoginFailure(Base):
 
 class Workspace(Base):
     __tablename__ = "workspaces"
+    revision: Mapped[int] = mapped_column(server_default="1")
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]
 
@@ -109,6 +110,7 @@ class Message(Base):
 
 class Document(Base):
     __tablename__ = "documents"
+    restricted: Mapped[bool] = mapped_column(server_default="false")
     workspace_id: Mapped[int] = mapped_column(server_default="1")
     __table_args__ = (
         ForeignKeyConstraint(
@@ -138,6 +140,23 @@ class Document(Base):
     active_version_id: Mapped[int | None]
     deleted: Mapped[bool] = mapped_column(server_default="false")
     cleanup_pending: Mapped[bool] = mapped_column(server_default="false")
+
+
+class DocumentGrant(Base):
+    __tablename__ = "document_grants"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "document_id"], ["documents.workspace_id", "documents.id"]
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "user_id"], ["memberships.workspace_id", "memberships.user_id"]
+        ),
+        CheckConstraint("access IN ('read','write')"),
+    )
+    workspace_id: Mapped[int]
+    document_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(primary_key=True)
+    access: Mapped[str]
 
 
 class DocumentVersion(Base):

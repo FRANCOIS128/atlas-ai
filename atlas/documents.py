@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 
+from atlas.access import authorize, role, visible
 from atlas.collections import require_collection
 from atlas.database import Chunk, Document, ImportJob, PendingOriginal
 from atlas.database import DocumentVersion as Version
@@ -139,10 +140,12 @@ def info(version: Version):
     )
 
 
-def get_document(db, document_id, *, lock=False):
+def get_document(db, document_id, *, lock=False, write=False):
     doc = db.get(Document, document_id, with_for_update=lock, populate_existing=True)
     if doc is None:
         raise HTTPException(404, "Unknown document.")
+    if "actor" in db.info:
+        authorize(db, doc, write=write)
     if doc.deleted:
         raise HTTPException(410, "Document deleted. Its sources are unavailable.")
     return doc
@@ -153,10 +156,15 @@ def reserve(db, document_id, name, fingerprint, collection_id):
     processor = f"{suffix}-v1"
     if document_id is None:
         collection_id = collection_id if collection_id is not None else 1
-        require_collection(db, collection_id)
+        collection = require_collection(db, collection_id)
         document_id = db.scalar(
             insert(Document)
-            .values(collection_id=collection_id, filename=name, fingerprint=fingerprint)
+            .values(
+                workspace_id=collection.workspace_id,
+                collection_id=collection_id,
+                filename=name,
+                fingerprint=fingerprint,
+            )
             .on_conflict_do_nothing(
                 index_elements=["collection_id", "filename", "fingerprint"],
                 index_where=Document.deleted.is_(False),
@@ -166,13 +174,16 @@ def reserve(db, document_id, name, fingerprint, collection_id):
         if document_id is None:
             document_id = db.scalar(
                 select(Document.id).where(
+                    visible(db),
                     Document.collection_id == collection_id,
                     Document.filename == name,
                     Document.fingerprint == fingerprint,
                     Document.deleted.is_(False),
                 )
             )
-    doc = get_document(db, document_id, lock=True)
+    if document_id is None:
+        raise HTTPException(404, "Unknown document.")
+    doc = get_document(db, document_id, lock=True, write=True)
     if collection_id is not None and doc.collection_id != collection_id:
         raise HTTPException(404, "Unknown document in this collection.")
     same_parser = Version.processor == processor
@@ -192,6 +203,7 @@ def reserve(db, document_id, name, fingerprint, collection_id):
         return existing, False
     latest = db.scalar(select(func.max(Version.number)).where(Version.document_id == document_id))
     version = Version(
+        workspace_id=doc.workspace_id,
         document_id=document_id,
         filename=name,
         fingerprint=fingerprint,
@@ -217,6 +229,7 @@ def add_chunks(db, version, parts):
 
 
 def prepare_upload(db, file, document_id, uploads, collection_id):
+    role(db, write=True)
     name, raw = read_file(file)
     uploads.recover()
     fingerprint = sha256(raw).hexdigest()
@@ -261,7 +274,7 @@ def update(
 
 @router.post("/{document_id}/index", response_model=DocumentInfo)
 def retry(document_id: int, request: Request, db: DB):
-    get_document(db, document_id)
+    get_document(db, document_id, write=True)
     latest = db.scalar(
         select(Version.id)
         .where(Version.document_id == document_id)
@@ -287,7 +300,7 @@ def documents(db: DB, collection_id: CollectionFilter = 1):
         select(Version)
         .select_from(Document)
         .join(Version, Version.id == func.coalesce(Document.active_version_id, newest))
-        .where(Document.collection_id == collection_id, Document.deleted.is_(False))
+        .where(visible(db), Document.collection_id == collection_id, Document.deleted.is_(False))
         .order_by(Document.id)
     )
     return [info(v) for v in db.scalars(query)]
@@ -299,6 +312,7 @@ def pending_cleanup(db: DB, collection_id: CollectionFilter = 1):
     return db.execute(
         select(Document.id, Document.filename)
         .where(
+            visible(db, write=True),
             Document.collection_id == collection_id,
             Document.deleted.is_(True),
             Document.cleanup_pending.is_(True),
@@ -401,6 +415,7 @@ def remove_document(document_id: int, request: Request, db: DB):
     doc = db.get(Document, document_id, with_for_update=True)
     if doc is None:
         raise HTTPException(404, "Unknown document.")
+    authorize(db, doc, write=True)
     if not doc.deleted:
         doc.deleted, doc.cleanup_pending, doc.active_version_id = True, True, None
         versions = select(Version.id).where(Version.document_id == document_id)

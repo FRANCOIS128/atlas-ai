@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from atlas.access import role
 from atlas.database import Collection, session_for
 
 router = APIRouter(prefix="/collections")
@@ -25,20 +26,29 @@ class CollectionInfo(Name):
 
 def require_collection(db, collection_id):
     collection = db.get(Collection, collection_id)
-    if collection is None:
+    actor = db.info.get("actor")
+    if collection is None or (actor and collection.workspace_id != actor.workspace_id):
         raise HTTPException(404, "Unknown collection.")
     return collection
 
 
 @router.get("", response_model=list[CollectionInfo])
 def collections(db: DB):
-    return db.scalars(select(Collection).order_by(Collection.id)).all()
+    return db.scalars(
+        select(Collection)
+        .where(Collection.workspace_id == db.info["actor"].workspace_id)
+        .order_by(Collection.id)
+    ).all()
 
 
 @router.post("", response_model=CollectionInfo, status_code=201)
 def create(name: Name, db: DB):
+    role(db, write=True)
     collection = db.scalar(
-        insert(Collection).values(name=name.name).on_conflict_do_nothing().returning(Collection)
+        insert(Collection)
+        .values(name=name.name, workspace_id=db.info["actor"].workspace_id)
+        .on_conflict_do_nothing()
+        .returning(Collection)
     )
     if collection is None:
         raise HTTPException(409, "This collection name is already in use.")
