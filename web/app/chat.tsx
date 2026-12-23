@@ -50,6 +50,7 @@ export default function Chat({
   const history = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
   const task = useRef<AbortController | null>(null);
   const list = useRef<AbortController | null>(null);
 
@@ -65,6 +66,7 @@ export default function Chat({
   }
   async function open(target: number, initial = false) {
     detach();
+    followLatest.current = true;
     history.current?.close();
     show(undefined);
     setMessages([]);
@@ -101,7 +103,8 @@ export default function Chat({
     return detach;
   }, [id]);
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (followLatest.current && log.current)
+      log.current.scrollTop = log.current.scrollHeight;
   }, [messages, pending]);
   function focus() {
     requestAnimationFrame(() => input.current?.focus());
@@ -119,6 +122,8 @@ export default function Chat({
     const progress = (stage: string) => {
       if (current()) setPending({ ...body, stage });
     };
+    followLatest.current = true;
+    input.current?.focus();
     progress("正在准备对话");
     setDraft("");
     let target = thread;
@@ -186,7 +191,6 @@ export default function Chat({
       if (current()) {
         task.current = null;
         setPending(undefined);
-        focus();
       }
     }
   }
@@ -274,6 +278,10 @@ export default function Chat({
             aria-label="对话记录"
             tabIndex={0}
             ref={log}
+            onScroll={({ currentTarget: el }) => {
+              followLatest.current =
+                el.scrollHeight - el.scrollTop - el.clientHeight <= 48;
+            }}
           >
             {messages.map((item) => (
               <article className="turn" key={item.request_id}>
@@ -358,7 +366,10 @@ export default function Chat({
                 className="primary icon"
                 aria-label="停止生成"
                 title="停止生成"
-                onClick={() => task.current?.abort()}
+                onClick={() => {
+                  task.current?.abort();
+                  input.current?.focus();
+                }}
               >
                 <Square fill="currentColor" />
               </button>

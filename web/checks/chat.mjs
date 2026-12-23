@@ -180,6 +180,41 @@ try {
   await picker.selectOption("1");
   await text(current).waitFor();
   await empty.waitFor();
+  const log = page.getByRole("log");
+  for (let i = 0; i < 10; i++) {
+    const response = await page.request.post(
+      api + threads + "/" + newThread.id + "/messages",
+      { data: { question: "Earlier question " + i } },
+    );
+    assert.equal(response.status(), 200);
+  }
+  await page.reload();
+  await text("Earlier question 9").waitFor();
+  const frame = () =>
+    page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  await delay("在翻阅上文时收到回答", async () => {
+    await frame();
+    assert(await log.evaluate((el) => el.scrollTop > el.clientHeight));
+    await log.focus();
+    await log.evaluate((el) => (el.scrollTop = 0));
+    await frame();
+  });
+  await frame();
+  assert.deepEqual(
+    await log.evaluate((el) => [el.scrollTop, document.activeElement === el]),
+    [0, true],
+  );
+  await send("Continue at the bottom");
+  await text("Continue at the bottom").waitFor();
+  await stop.waitFor({ state: "hidden" });
+  await frame();
+  assert(await log.evaluate((el) => el.scrollTop > el.clientHeight));
+  console.log("Delayed answers preserved reading position and focus.");
   assert.deepEqual(errors, []);
   console.log("Collection switching restored only its own conversation.");
 } finally {

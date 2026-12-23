@@ -14,6 +14,8 @@
 
 **Cleanup recovery fix.** The API restores all pending file cleanups in the selected collection after restart. A simulated object storage failure and a browser fixture verified retrying only one of two deletions. The default suite passed 115 tests with three live checks skipped. The production browser checks passed.
 
+**Reading position and focus fix.** Production Playwright checks confirmed that a delayed response preserves the reader’s scroll position and keyboard focus. A new question follows the latest turn and Escape restores the mobile library button.
+
 # Phase 2 — Document processing
 
 **Status:** 7 of 7 units complete.

@@ -122,7 +122,7 @@ export default function Page() {
   }, [attempt]);
   function close() {
     setDrawer(false);
-    opener.current?.focus();
+    requestAnimationFrame(() => opener.current?.focus());
   }
   useEffect(() => {
     if (!drawer) return;

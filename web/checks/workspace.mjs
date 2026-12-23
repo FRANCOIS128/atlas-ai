@@ -101,6 +101,9 @@ try {
   await picker.selectOption(id);
   await page.keyboard.press("Escape");
   await button("打开资料库").waitFor();
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "打开资料库",
+  );
   assert(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
