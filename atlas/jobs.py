@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas.database import Chunk, Document, DocumentVersion, ImportJob, engine_for
-from atlas.documents import add_chunks, get_document, parse_file, prepare_upload
+from atlas.documents import CollectionFilter, add_chunks, get_document, parse_file, prepare_upload
 from atlas.models import Ollama
 from atlas.retrieval import DB, index_document
 from atlas.storage import ObjectStore, StorageError
@@ -86,9 +86,15 @@ def dispatch(db, settings, job_id, delay=0):
 
 
 @router.post("", response_model=Progress, status_code=202)
-def submit(file: UploadFile, request: Request, db: DB, document_id: int | None = None):
+def submit(
+    file: UploadFile,
+    request: Request,
+    db: DB,
+    document_id: int | None = None,
+    collection_id: CollectionFilter = None,
+):
     uploads = request.app.state.uploads
-    version, fresh, raw = prepare_upload(db, file, document_id, uploads)
+    version, fresh, raw = prepare_upload(db, file, document_id, uploads, collection_id)
     job = db.scalar(select(ImportJob).where(ImportJob.version_id == version.id))
     if job is not None:
         return progress(db, job)

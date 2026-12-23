@@ -1,12 +1,14 @@
 import re
 from hashlib import sha256
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 
+from atlas.collections import require_collection
 from atlas.database import Chunk, Document, ImportJob, PendingOriginal
 from atlas.database import DocumentVersion as Version
 from atlas.extraction import extract_binary
@@ -15,6 +17,8 @@ from atlas.storage import MAX_BYTES, StorageError
 from atlas.validation import validate_payload
 
 router = APIRouter(prefix="/documents")
+
+CollectionFilter = Annotated[int | None, Query(ge=1, le=2147483647)]
 
 CHUNK_CHARS = 800
 HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+)$")
@@ -133,27 +137,33 @@ def get_document(db, document_id, *, lock=False):
     return doc
 
 
-def reserve(db, document_id, name, fingerprint):
+def reserve(db, document_id, name, fingerprint, collection_id):
     suffix = name.lower().rsplit(".", 1)[-1]
     processor = f"{suffix}-v1"
     if document_id is None:
+        collection_id = collection_id if collection_id is not None else 1
+        require_collection(db, collection_id)
         document_id = db.scalar(
             insert(Document)
-            .values(filename=name, fingerprint=fingerprint)
+            .values(collection_id=collection_id, filename=name, fingerprint=fingerprint)
             .on_conflict_do_nothing(
-                index_elements=["filename", "fingerprint"], index_where=Document.deleted.is_(False)
+                index_elements=["collection_id", "filename", "fingerprint"],
+                index_where=Document.deleted.is_(False),
             )
             .returning(Document.id)
         )
         if document_id is None:
             document_id = db.scalar(
                 select(Document.id).where(
+                    Document.collection_id == collection_id,
                     Document.filename == name,
                     Document.fingerprint == fingerprint,
                     Document.deleted.is_(False),
                 )
             )
-    get_document(db, document_id, lock=True)
+    doc = get_document(db, document_id, lock=True)
+    if collection_id is not None and doc.collection_id != collection_id:
+        raise HTTPException(404, "Unknown document in this collection.")
     same_parser = Version.processor == processor
     if processor in {"md-v1", "txt-v1"}:
         # Legacy text versions share a tag. Their immutable filename records the reader.
@@ -195,11 +205,11 @@ def add_chunks(db, version, parts):
         raise HTTPException(422, "No non-empty passages.")
 
 
-def prepare_upload(db, file, document_id, uploads):
+def prepare_upload(db, file, document_id, uploads, collection_id):
     name, raw = read_file(file)
     uploads.recover()
     fingerprint = sha256(raw).hexdigest()
-    version, fresh = reserve(db, document_id, name, fingerprint)
+    version, fresh = reserve(db, document_id, name, fingerprint, collection_id)
     return version, fresh, raw
 
 
@@ -209,9 +219,9 @@ def require_sync(db, version_id):
         raise HTTPException(409, f"Use /imports/{job.id} to check or retry this import.")
 
 
-def import_version(db, request, file, document_id=None):
+def import_version(db, request, file, collection_id, document_id=None):
     uploads = request.app.state.uploads
-    version, fresh, raw = prepare_upload(db, file, document_id, uploads)
+    version, fresh, raw = prepare_upload(db, file, document_id, uploads, collection_id)
     require_sync(db, version.id)
     if fresh:
         add_chunks(db, version, parse_file(version, raw))
@@ -223,13 +233,19 @@ def import_version(db, request, file, document_id=None):
 
 
 @router.post("", response_model=DocumentInfo)
-def ingest(file: UploadFile, request: Request, db: DB):
-    return import_version(db, request, file)
+def ingest(file: UploadFile, request: Request, db: DB, collection_id: CollectionFilter = 1):
+    return import_version(db, request, file, collection_id)
 
 
 @router.post("/{document_id}/versions", response_model=DocumentInfo)
-def update(document_id: int, file: UploadFile, request: Request, db: DB):
-    return import_version(db, request, file, document_id)
+def update(
+    document_id: int,
+    file: UploadFile,
+    request: Request,
+    db: DB,
+    collection_id: CollectionFilter = None,
+):
+    return import_version(db, request, file, collection_id, document_id)
 
 
 @router.post("/{document_id}/index", response_model=DocumentInfo)
@@ -246,7 +262,8 @@ def retry(document_id: int, request: Request, db: DB):
 
 
 @router.get("", response_model=list[DocumentInfo])
-def documents(db: DB):
+def documents(db: DB, collection_id: CollectionFilter = 1):
+    require_collection(db, collection_id)
     newest = (
         select(Version.id)
         .where(Version.document_id == Document.id)
@@ -259,7 +276,7 @@ def documents(db: DB):
         select(Version)
         .select_from(Document)
         .join(Version, Version.id == func.coalesce(Document.active_version_id, newest))
-        .where(Document.deleted.is_(False))
+        .where(Document.collection_id == collection_id, Document.deleted.is_(False))
         .order_by(Document.id)
     )
     return [info(v) for v in db.scalars(query)]

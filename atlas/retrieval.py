@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from atlas.collections import require_collection
 from atlas.database import DIMENSIONS, Chunk, Document, session_for
 from atlas.database import DocumentVersion as Version
 from atlas.models import Ollama
@@ -16,6 +17,7 @@ DB = Annotated[Session, Depends(session_for)]
 
 class Query(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
+    collection_id: int = Field(default=1, ge=1, le=2147483647, strict=True)
     query: str = Field(min_length=1, max_length=800)
     top_k: int = Field(default=5, ge=1, le=10, strict=True)
 
@@ -104,7 +106,9 @@ def index_document(db: Session, version_id: int, models: Ollama):
             require_same(version.model, ident)
             return version
         db.execute(select(func.pg_advisory_xact_lock(1745971)))
-        for current in db.scalars(active_models()):
+        for current in db.scalars(
+            active_models().where(Document.collection_id == doc.collection_id)
+        ):
             require_same(current, ident)
         parts = db.scalars(source).all()
         if [c.id for c in parts] != [i for i, _ in inputs]:
@@ -129,7 +133,9 @@ def index_document(db: Session, version_id: int, models: Ollama):
 
 
 def retrieve(db: Session, models: Ollama, query: Query) -> list[Hit]:
-    indexed = set(db.scalars(active_models()))
+    require_collection(db, query.collection_id)
+    scope = Document.collection_id == query.collection_id
+    indexed = set(db.scalars(active_models().where(scope)))
     if not indexed:
         return []
     identity = models.identity()
@@ -159,6 +165,7 @@ def retrieve(db: Session, models: Ollama, query: Query) -> list[Hit]:
         .join(Document, Document.active_version_id == Version.id)
         .where(
             Version.status == "indexed",
+            scope,
             Version.model == identity,
             Document.deleted.is_(False),
             Chunk.embedding.is_not(None),

@@ -17,8 +17,10 @@ def engine(test_settings):
     db = engine_for(test_settings)
     with db.begin() as conn:
         conn.exec_driver_sql(
-            "TRUNCATE pending_originals, import_jobs, chunks, document_versions, documents"
+            "TRUNCATE pending_originals, import_jobs, chunks, document_versions, documents, "
+            "messages, conversations, collections"
         )
+        conn.exec_driver_sql("INSERT INTO collections (id, name) VALUES (1, 'Library')")
     try:
         yield db
     finally:

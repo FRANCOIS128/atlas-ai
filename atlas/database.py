@@ -13,6 +13,7 @@ from sqlalchemy import (
     create_engine,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from atlas.config import Settings
@@ -24,11 +25,40 @@ class Base(DeclarativeBase):
     pass
 
 
+class Collection(Base):
+    __tablename__ = "collections"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(unique=True)
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    collection_id: Mapped[int] = mapped_column(ForeignKey("collections.id"))
+    title: Mapped[str]
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    __table_args__ = (UniqueConstraint("conversation_id", "request_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"))
+    request_id: Mapped[str]
+    question: Mapped[str]
+    status: Mapped[str]
+    answer: Mapped[str] = mapped_column(server_default="")
+    citations: Mapped[list[dict]] = mapped_column(JSONB, server_default="[]")
+
+
 class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
         Index(
             "uq_live_upload",
+            "collection_id",
             "filename",
             "fingerprint",
             unique=True,
@@ -43,6 +73,7 @@ class Document(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement="ignore_fk")
+    collection_id: Mapped[int] = mapped_column(ForeignKey("collections.id"), server_default="1")
     filename: Mapped[str]
     fingerprint: Mapped[str]
     active_version_id: Mapped[int | None]

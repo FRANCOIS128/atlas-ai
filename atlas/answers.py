@@ -117,7 +117,11 @@ def ask(question: Question, request: Request, db: DB):
         expected = {h.document_id: h.version_id for h in sources.values()}
         current = db.execute(
             select(Document.id, Document.active_version_id)
-            .where(Document.id.in_(expected), Document.deleted.is_(False))
+            .where(
+                Document.collection_id == question.collection_id,
+                Document.id.in_(expected),
+                Document.deleted.is_(False),
+            )
             .order_by(Document.id)
             .with_for_update(read=True)
         ).all()
@@ -136,6 +140,8 @@ def ask(question: Question, request: Request, db: DB):
             )
         return verified(draft, sources)
     except HTTPException as exc:
+        if exc.status_code == 404:
+            raise
         status = {503: "model_unavailable", 504: "model_timeout", 409: "model_mismatch"}.get(
             exc.status_code, "model_error"
         )
