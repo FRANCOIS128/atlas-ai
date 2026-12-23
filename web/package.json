@@ -9,7 +9,8 @@
     "dev": "next dev -H 127.0.0.1",
     "build": "next build --webpack",
     "start": "next start -H 127.0.0.1",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:stream": "tsx --test checks/stream.test.ts"
   },
   "dependencies": {
     "lucide-react": "1.95.0",

@@ -26,3 +26,30 @@ Use the following routes under `/collections/{collection_id}/conversations`.
 | POST | `/{conversation_id}/messages` | Send `{"question":"How long does Replay last?"}` for one synchronous answer |
 
 A message records one turn. Its record includes `id`, `conversation_id`, `request_id`, `question`, `status`, `answer` and the server-validated `citations` snapshot. The conversation selects the collection. Questions are independent retrieval requests. A thread from a different collection returns 404. The [document API](DOCUMENT_API.md) describes the immutable version and chunk links. History preserves quoted excerpts even when the underlying document is subsequently deleted.
+
+## Answer stream
+
+Send a JSON POST to `/collections/{collection_id}/conversations/{conversation_id}/stream` using a fresh UUID for each new turn.
+
+```json
+{"request_id":"783a7191-7d86-47fb-9a15-9bb504149473","question":"请比较两份手册的回放时长。"}
+```
+
+Read the UTF-8 `text/event-stream` response with streaming fetch. Buffer incomplete characters, lines and events. A blank line terminates an event. The `id` joins the database message ID and the 1-based sequence for this response. The `event` and `data.type` match.
+
+```text
+id: 53:1
+event: retrieval
+data: {"type":"retrieval","message_id":53,"seq":1}
+
+id: 53:2
+event: generation
+data: {"type":"generation","message_id":53,"seq":2}
+
+```
+
+- `retrieval` starts collection-scoped search. `generation` follows only when evidence is available. Neither event carries draft text.
+- The terminal event adds `data.message`, a complete history entry. `complete` covers `answered`, `empty_library` and `insufficient_evidence`. The model generates a whole draft. Its claims, excerpt locations and current source versions must pass the same checks as `POST /ask` before publication.
+- `error` carries a failure such as `model_timeout`, `invalid_citation`, `source_changed` or `interrupted`. `cancelled` confirms a stopped turn. Failures have an empty answer and no citations. Invalid requests can return an ordinary HTTP error before streaming starts.
+- To stop, abort the fetch and POST to `/collections/{collection_id}/conversations/{conversation_id}/messages/{request_id}/cancel`. The first terminal write wins. The local inference call may finish after the client stops. A cancelled turn cannot publish its draft.
+- The API reserves a durable `interrupted` placeholder before streaming. Unfinished requests stay explicitly incomplete after a disconnect or server crash. On early EOF fetch history before retrying. A completed result might already have committed. Repeating the same request ID and question replays the current record in a single terminal event without rerunning the model. A changed question on the same key returns 409. To actually retry an interrupted or failed turn, submit the question with a new UUID.

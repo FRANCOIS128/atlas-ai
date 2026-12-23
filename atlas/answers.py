@@ -3,7 +3,7 @@ import re
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from atlas.database import Document
@@ -96,59 +96,71 @@ def verified(draft: Draft, sources: dict[int, Hit]) -> Answer:
     return Answer(status="answered", answer="\n".join(lines), citations=list(citations.values()))
 
 
+def generate(question, models, sources):
+    if not sources:
+        return None
+    schema = Draft.model_json_schema()
+    schema["$defs"]["Claim"]["properties"]["source_id"]["enum"] = list(sources)
+    chinese = bool(re.search(r"[\u3400-\u9fff]", question.query))
+    return models.generate(prompt(question.query, sources, chinese), schema)
+
+
+def validate_answer(db, question, sources, raw):
+    chinese = bool(re.search(r"[\u3400-\u9fff]", question.query))
+    if not sources:
+        return Answer(
+            status="empty_library",
+            answer="暂无已索引的资料。" if chinese else "No indexed documents.",
+            citations=[],
+        )
+    # Every passage can influence a claim, including passages the model did not cite.
+    expected = {h.document_id: h.version_id for h in sources.values()}
+    current = db.execute(
+        select(Document.id, Document.active_version_id)
+        .where(
+            Document.collection_id == question.collection_id,
+            Document.id.in_(expected),
+            Document.deleted.is_(False),
+        )
+        .order_by(Document.id)
+        .with_for_update(read=True)
+    ).all()
+    if dict(current) != expected:
+        raise HTTPException(409, "source_changed")
+    draft = Draft.model_validate_json(raw)
+    if not draft.claims:
+        return Answer(
+            status="insufficient_evidence",
+            answer="现有资料未说明这一点。"
+            if chinese
+            else "The sources do not cover this question.",
+            citations=[],
+        )
+    return verified(draft, sources)
+
+
+def error_status(exc):
+    if isinstance(exc, HTTPException):
+        if exc.detail == "source_changed":
+            return "source_changed"
+        return {503: "model_unavailable", 504: "model_timeout", 409: "model_mismatch"}.get(
+            exc.status_code, "model_error"
+        )
+    return "invalid_citation"
+
+
 @router.post("/ask", response_model=Answer)
 def ask(question: Question, request: Request, db: DB):
-    chinese = bool(re.search(r"[\u3400-\u9fff]", question.query))
     models = request.app.state.models
     try:
         sources = dict(enumerate(retrieve(db, models, question), 1))
-        if not sources:
-            return Answer(
-                status="empty_library",
-                answer="暂无已索引的资料。" if chinese else "No indexed documents.",
-                citations=[],
-            )
-        schema = Draft.model_json_schema()
-        schema["$defs"]["Claim"]["properties"]["source_id"]["enum"] = list(sources)
-        # Do not keep a transaction open across generation. Every passage provided
-        # to the model can influence a claim, including passages it did not cite.
         db.commit()
-        raw = models.generate(prompt(question.query, sources, chinese), schema)
-        expected = {h.document_id: h.version_id for h in sources.values()}
-        current = db.execute(
-            select(Document.id, Document.active_version_id)
-            .where(
-                Document.collection_id == question.collection_id,
-                Document.id.in_(expected),
-                Document.deleted.is_(False),
-            )
-            .order_by(Document.id)
-            .with_for_update(read=True)
-        ).all()
-        if dict(current) != expected:
-            return JSONResponse(
-                {"status": "source_changed", "answer": "", "citations": []}, status_code=409
-            )
-        draft = Draft.model_validate_json(raw)
-        if not draft.claims:
-            return Answer(
-                status="insufficient_evidence",
-                answer="现有资料未说明这一点。"
-                if chinese
-                else "The sources do not cover this question.",
-                citations=[],
-            )
-        return verified(draft, sources)
-    except HTTPException as exc:
-        if exc.status_code == 404:
+        raw = generate(question, models, sources)
+        return validate_answer(db, question, sources, raw)
+    except (HTTPException, ValueError) as exc:
+        if isinstance(exc, HTTPException) and exc.status_code == 404:
             raise
-        status = {503: "model_unavailable", 504: "model_timeout", 409: "model_mismatch"}.get(
-            exc.status_code, "model_error"
-        )
         return JSONResponse(
-            {"status": status, "answer": "", "citations": []}, status_code=exc.status_code
-        )
-    except (ValidationError, ValueError):
-        return JSONResponse(
-            {"status": "invalid_citation", "answer": "", "citations": []}, status_code=502
+            {"status": error_status(exc), "answer": "", "citations": []},
+            status_code=exc.status_code if isinstance(exc, HTTPException) else 502,
         )

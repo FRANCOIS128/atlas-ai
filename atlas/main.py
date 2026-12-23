@@ -28,6 +28,7 @@ from atlas.models import Ollama
 from atlas.originals import OriginalUploads
 from atlas.retrieval import router as retrieval_router
 from atlas.storage import MissingOriginal, ObjectStore, StorageError
+from atlas.stream import router as stream_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -61,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(collections_router)
     app.include_router(conversations_router)
+    app.include_router(stream_router)
     app.include_router(imports_router)
     app.include_router(documents_router)
     app.include_router(retrieval_router)
