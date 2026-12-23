@@ -14,7 +14,7 @@ Before upgrading a Phase 3 or Phase 4 library, follow the [explicit owner migrat
 
 ## Local accounts
 
-Follow [the ownership and account instructions](docs/ACCESS.md) before upgrading a library. Existing data needs an explicit owner at migration. A new empty installation needs a local operator to run `uv run --locked python -m scripts.account local-steward --personal-owner` after `make migrate`. Never provision the test accounts against a real library.
+Follow [the ownership and account instructions](docs/ACCESS.md) before upgrading a library. See the [permission regression report](docs/PERMISSION_CHECKS.md) for tested boundaries and limitations. Existing data needs an explicit owner at migration. A new empty installation needs a local operator to run `uv run --locked python -m scripts.account local-steward --personal-owner` after `make migrate`. Never provision the test accounts against a real library.
 
 ## Local reading workspace
 
@@ -276,6 +276,9 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | --- | --- |
 | `make lint` | Ruff lint and format checks |
 | `make test` | pytest with real MinIO, PostgreSQL and pgvector, model doubles and three live tests skipped |
+| `make permission-check` | Disposable workspace and account matrix, SQL candidates, model inputs, source access, history, workers and log markers |
+| `npm --prefix web run test:auth` | Account guard, CSRF, cookie forwarding and stale request cancellation |
+| `make team-check` | Two isolated Chrome sessions with local models, workspace switches, role changes, document grants, revocation and logout |
 | `make test-real` | The same suite plus live bilingual ranking, grounded generation and the full document lifecycle with Ollama already running |
 | `make lifecycle` | Real-model PDF, DOCX and Markdown imports, failed update, retry, version switch, deletion and history checks |
 | `make demo` | Separate real-model HTTP scenario with an API restart and source checks |
@@ -284,7 +287,7 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | `make upload-check` | Real browser uploads, worker outage, version retry and deletion in a temporary library |
 | `make reader-check` | Production UI on two Chrome viewports with real storage, queue, worker and models, plus one induced disconnect per viewport |
 
-[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests. Each runner installs the locked environment, checks style, starts temporary PostgreSQL, MinIO and Redis services, applies migrations, checks schema drift with `uv run --locked alembic check` and runs the default suite. Browser and live model checks run locally. If using the project-local uv installation, prefix the Alembic command with `.cache/bin/`.
+[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests. Each runner installs the locked environment, checks style, starts temporary PostgreSQL, MinIO and Redis services, applies migrations, checks schema drift with `uv run --locked alembic check` and runs the default suite including the permission matrix. Node runs the reader authentication and stream protocol tests. Chrome and live model checks run locally. If using the project-local uv installation, prefix the Alembic command with `.cache/bin/`.
 
 In a live retrieval test, “离线时能保存多少条消息？” ranked the English passages in `messages.md` (0.82753), `drafts.md` (0.59916) and `screen.md` (0.39817) in that order. These measurements describe this small fixture only.
 

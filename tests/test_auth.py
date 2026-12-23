@@ -1,5 +1,6 @@
 """Local session behavior through the same entry points as the reader."""
 
+import logging
 import secrets
 from hashlib import sha256
 
@@ -46,6 +47,7 @@ def test_anonymous_client_cannot_open_the_library(browser):
 
 
 def test_login_reload_logout_and_cookie_replay(browser, credentials, caplog):
+    caplog.set_level(logging.INFO)
     response = login(browser, credentials)
     flags = {part.strip().lower() for part in response.headers["set-cookie"].split(";")[1:]}
     assert {"httponly", "samesite=strict", "path=/"} <= flags
@@ -97,6 +99,7 @@ def test_unsafe_requests_require_same_origin_and_custom_header(browser, credenti
 
 
 def test_invalid_login_is_redacted_and_throttled(browser, credentials, caplog):
+    caplog.set_level(logging.INFO)
     invalid = browser.post("/auth/login", headers=CSRF, json={**credentials, "extra": "x"})
     assert invalid.status_code == 422
     assert_private(credentials["password"], invalid.text, caplog.text)

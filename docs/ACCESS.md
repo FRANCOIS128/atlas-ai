@@ -1,6 +1,6 @@
 # Local workspace policy
 
-This policy applies to one loopback installation. Keep the API, worker and reader offline during an upgrade. Team use requires the complete enforcement and regression checks in Phase 5.
+This policy applies to one loopback installation. Keep the API, worker and reader offline during an upgrade. Review the [permission regression report](PERMISSION_CHECKS.md) before sharing a library. This design assumes trusted local operators.
 
 ## Access matrix
 
@@ -29,7 +29,7 @@ uv run --locked alembic check
 
 Migration 0009 refuses to assign a populated library without an explicit name. An empty installation without a specified owner has zero accounts and zero memberships. The named account starts without a password and cannot authenticate until provisioned locally. No first-login claim exists.
 
-Workspace 1 contains the original collections. Existing document, version, chunk, message and job identifiers remain unchanged. Composite foreign keys bind each document to its collection, version to document, job to version and actor, and conversation to collection and author in the same workspace. Messages inherit their thread and chunks inherit their version. Pending original uploads are rollback markers and have no public route. A retained inactive membership preserves attribution. Restore from backup when rolling back populated team data.
+Workspace 1 contains the original collections. Existing files inherit workspace access. Restrict them before adding anyone, or keep Personal private and start a new workspace. Existing document, version, chunk, message and job identifiers remain unchanged. Composite foreign keys bind each document to its collection, version to document, job to version and actor, and conversation to collection and author in the same workspace. Messages inherit their thread and chunks inherit their version. Pending original uploads are rollback markers and have no public route. A retained inactive membership preserves attribution. Restore from backup when rolling back populated team data.
 
 ## Accounts and sessions
 

@@ -14,6 +14,16 @@ lint:
 test:
 	$(UV) run --locked pytest -q
 
+.PHONY: permission-check
+permission-check: db
+	$(UV) run --locked pytest -q \
+		tests/test_workspace_migration.py tests/test_job_scope.py \
+		tests/test_account.py tests/test_auth.py tests/test_teams.py \
+		tests/test_document_access.py tests/test_writable.py \
+		tests/test_candidate_access.py tests/test_history_access.py \
+		tests/test_source_revocation.py tests/test_job_revocation.py \
+		tests/test_permission_matrix.py
+
 .PHONY: db migrate stop
 db:
 	$(UV) run --locked python -m scripts.local_store init

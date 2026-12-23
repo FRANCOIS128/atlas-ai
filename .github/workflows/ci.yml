@@ -27,8 +27,16 @@ jobs:
           make db
           make migrate
           uv run --locked alembic check
-      - name: Run API, storage and Celery recovery tests with model doubles
+      - name: Run the permission matrix, API, storage and worker tests with model doubles
         run: make test
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Check reader account isolation, proxy guards and stream delivery
+        run: |
+          make web-setup
+          npm --prefix web run test:auth
+          npm --prefix web run test:stream
       - name: Stop the job services
         if: always()
         run: make stop
