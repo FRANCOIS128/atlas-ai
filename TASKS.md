@@ -16,6 +16,8 @@
 
 **Reading position and focus fix.** Production Playwright checks confirmed that a delayed response preserves the reader’s scroll position and keyboard focus. A new question follows the latest turn and Escape restores the mobile library button.
 
+**Source section fix.** The reader displays changes of section within the surrounding passages. A Playwright fixture reproduced a missing DOCX heading and verified its location before the adjacent text. The production build and browser suite passed.
+
 # Phase 2 — Document processing
 
 **Status:** 7 of 7 units complete.

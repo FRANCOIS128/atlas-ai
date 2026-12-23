@@ -125,6 +125,17 @@ try {
             version_id,
             text: excerpt,
           },
+          ...(c.source_id === 2
+            ? [2, 3].map((position) => ({
+                filename,
+                version_id,
+                id: 400 + position,
+                position,
+                block: position + 3,
+                section: "Robin / Local export",
+                text: "Export option " + position,
+              }))
+            : []),
         ],
       },
     });
@@ -155,7 +166,14 @@ try {
   await panel.getByText("此版本未保留原文件。").waitFor();
   await button("下一条引用").click();
   await show(2, "段落块 3");
-  assert((await panel.innerText()).includes(citations[1].section));
+  assert.deepEqual(
+    await panel.locator(".paper h3").allTextContents(),
+    [citations[1].section, "Robin / Local export"],
+  );
+  assert.equal(
+    await panel.locator(".paper h3 + p").last().textContent(),
+    "Export option 2",
+  );
   assert(!(await panel.innerText()).includes("物理页"));
   await button("上一条引用").click();
   await show(1, "物理页 2");

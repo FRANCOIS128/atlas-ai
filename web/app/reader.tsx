@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -13,7 +13,7 @@ import "./reader.css";
 
 type Passage = Omit<
   Citation,
-  "source_id" | "document_id" | "chunk_id" | "excerpt"
+  "source_id" | "document_id" | "chunk_id" | "excerpt" | "quotes"
 > & { id: number; position: number; text: string };
 type Context = { number: number; focus_id: number; passages: Passage[] };
 export type Selection = {
@@ -245,16 +245,20 @@ function Preview({ cite }: { cite: Citation }) {
         </div>
       </div>
       <div className="paper" tabIndex={0} aria-label="原文摘录">
-        {cite.section && <h3>{cite.section}</h3>}
-        {data.passages.map((p) =>
-          p.id === cite.chunk_id ? (
-            <p className="evidence" ref={anchor} key={p.id}>
-              <Excerpt text={p.text} quotes={cite.quotes} />
-            </p>
-          ) : (
-            <p key={p.id}>{p.text}</p>
-          ),
-        )}
+        {data.passages.map((p, i) => (
+          <Fragment key={p.id}>
+            {p.section && p.section !== data.passages[i - 1]?.section && (
+              <h3>{p.section}</h3>
+            )}
+            {p.id === cite.chunk_id ? (
+              <p className="evidence" ref={anchor}>
+                <Excerpt text={p.text} quotes={cite.quotes} />
+              </p>
+            ) : (
+              <p>{p.text}</p>
+            )}
+          </Fragment>
+        ))}
       </div>
       <OriginalFile path={base + "/file"} filename={cite.filename} />
     </>
