@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   BookOpen,
   ChevronDown,
-  FileText,
   Folder,
   Library,
   PanelLeft,
@@ -12,12 +11,8 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
-import {
-  ApiError,
-  library,
-  type Collection,
-  type DocumentInfo,
-} from "../lib/api";
+import { ApiError, library, type Collection } from "../lib/api";
+import Documents from "./documents";
 import { Book, Logo } from "./art";
 
 function NewCollection({ created }: { created: (row: Collection) => void }) {
@@ -227,7 +222,7 @@ export default function Page() {
         <div className="empty intro">
           <Book />
           <h1>从一份资料开始</h1>
-          <p>选择资料集合，集中阅读相关文档。</p>
+          <p>把文档上传到当前集合，核对同一主题的不同资料。</p>
           <button className="primary mobile" onClick={() => setDrawer(true)}>
             <Library />
             查看资料库
@@ -247,45 +242,6 @@ export default function Page() {
           <p>选择回答中的引用，查看对应版本的原文和位置。</p>
         </div>
       </aside>
-    </div>
-  );
-}
-function Documents({ id }: { id: number }) {
-  const [docs, setDocs] = useState<DocumentInfo[]>();
-  const [error, failed] = useState(false);
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    const c = new AbortController();
-    library
-      .documents(id, c.signal)
-      .then((data) => {
-        setDocs(data);
-        failed(false);
-      })
-      .catch(() => {
-        if (!c.signal.aborted) failed(true);
-      });
-    return () => c.abort();
-  }, [id, count]);
-  return (
-    <div className="documents">
-      <h2>文档 {docs && <span>{docs.length}</span>}</h2>
-      {error ? (
-        <button onClick={() => setCount((i) => i + 1)}>
-          文档加载失败，重试
-        </button>
-      ) : !docs ? (
-        <p>正在加载…</p>
-      ) : !docs.length ? (
-        <p className="muted">还没有文档</p>
-      ) : (
-        docs.map((doc) => (
-          <div className="doc" key={doc.id}>
-            <FileText />
-            <span>{doc.filename}</span>
-          </div>
-        ))
-      )}
     </div>
   );
 }

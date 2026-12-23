@@ -1,10 +1,10 @@
 # Phase 3 — Interactive reading
 
-**Status:** 2 of 7 units complete.
+**Status:** 3 of 7 units complete.
 
 - [x] **1. Collections and conversations** — Migration 0007 preserved existing versions in Library. Two collections with the same guide filename produced 26 and 49 seconds with live Ollama. An empty third collection returned no evidence. Search, history, immutable snapshots and duplicate uploads passed. The default suite passed 101 tests with three live tests skipped.
 - [x] **2. Reading workspace** — The Next.js production build and TypeScript checks passed. Playwright used the real collection API to create, switch and reopen collections. Checked keyboard focus, a 375 px drawer, a synthetic long filename and recovery from a simulated connection failure.
-- [ ] **3. Upload and processing progress**
+- [x] **3. Upload and processing progress** — Playwright restored a queued PDF after reload, rejected corrupt DOCX, dropped a TXT and verified two chunks on repeat. A real Celery worker with an offline model failed the update and retained v1. Retry with Ollama published v2 with two chunks. Deleting only the PDF preserved the TXT. Default tests passed 104 with three live checks skipped.
 - [ ] **4. Verified answer stream**
 - [ ] **5. Conversation history and recovery**
 - [ ] **6. Original passage navigation**

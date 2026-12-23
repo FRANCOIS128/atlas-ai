@@ -17,6 +17,16 @@ try {
   await picker.waitFor();
   await page.getByText("还没有文档", { exact: true }).waitFor();
   assert.equal(await picker.inputValue(), "1");
+  await page.locator("#add-files").waitFor({ state: "attached" });
+  await page
+    .locator("#add-files")
+    .setInputFiles({
+      name: "bad.docx",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("broken"),
+    });
+  await page.getByText(/上传失败/).waitFor();
+  await button("关闭提示").click();
   await button("新建集合").click();
   const input = page.getByLabel("集合名称");
   assert(await input.evaluate((el) => el === document.activeElement));
@@ -46,7 +56,40 @@ try {
       ],
     }),
   );
+  let failed = true;
+  const job = {
+    id: 99,
+    document_id: 5,
+    version_id: 2,
+    number: 2,
+    filename: longName,
+    retryable: true,
+    step: "dispatch",
+    attempts: 1,
+    ocr_pages: [],
+    chunk_count: 0,
+  };
+  await page.route("**/api/imports?collection_id=1", (route) =>
+    route.fulfill({
+      json: [
+        {
+          ...job,
+          status: failed ? "failed" : "ready",
+          error: failed ? "Broker unavailable." : null,
+        },
+      ],
+    }),
+  );
+  await page.route("**/api/imports/99/retry", (route) => {
+    failed = false;
+    return route.fulfill({ json: job });
+  });
   await picker.selectOption("1");
+  await button("重试处理").click();
+  await page.getByText("已就绪", { exact: true }).waitFor();
+  assert.equal(failed, false);
+  await button("删除文档").click();
+  await button("取消").click();
   await page.getByText(longName, { exact: true }).waitFor();
   assert(
     await page

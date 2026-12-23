@@ -1,0 +1,114 @@
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  border: 1.5px dashed #b2acec;
+  background: #f0efff;
+  color: var(--accent);
+  padding: 17px 4px;
+  margin-bottom: 24px;
+  border-radius: 13px;
+  font-size: 14px;
+}
+.drop svg {
+  width: 25px;
+  height: 25px;
+  margin-bottom: 4px;
+}
+.drop small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.drop.over,
+.drop:hover {
+  background: #e3e0ff;
+  border-color: var(--accent);
+}
+.documents .doc {
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+  gap: 10px;
+}
+.doc > .lucide {
+  color: var(--accent);
+  margin-top: 2px;
+}
+.file-info {
+  min-width: 0;
+  flex: 1;
+}
+.filename {
+  font-weight: 600;
+}
+.state {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.indexed {
+  color: #197050;
+}
+.failed {
+  color: #ac3831;
+}
+.file-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 5px -5px 0;
+  gap: 2px;
+}
+.file-actions button,
+.warning button {
+  padding: 5px;
+  font-size: 12px;
+  color: #5049a2;
+  border-radius: 5px;
+}
+.file-actions .lucide,
+.warning .lucide {
+  width: 14px;
+  height: 14px;
+}
+.file-actions button:last-child {
+  color: var(--muted);
+  margin-left: auto;
+  min-width: 32px;
+}
+.file-actions button:last-child:hover {
+  color: #a82636;
+  background: #ffe9ed;
+}
+.warning,
+.transfer {
+  border-radius: 10px;
+  padding: 10px;
+  color: #854223;
+  background: #fff0e7;
+  margin: 12px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.warning .icon {
+  float: right;
+  width: 26px;
+  height: 26px;
+}
+.documents .file-info p,
+.documents .warning p {
+  font-size: 12px;
+}
+.documents dialog p {
+  margin: 16px 0;
+}
+button.danger {
+  color: white;
+  background: #b0273d;
+}
+@media (max-width: 900px) {
+  .file-actions button {
+    min-height: 38px;
+  }
+}

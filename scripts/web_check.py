@@ -4,7 +4,7 @@ import os
 import socket
 import subprocess
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 
 import httpx2 as http
 
@@ -13,8 +13,9 @@ from scripts.sandbox import isolated_database
 
 
 @contextmanager
-def workspace():
-    with isolated_database() as settings, api(settings) as backend:
+def workspace(settings=None):
+    database = isolated_database() if settings is None else nullcontext(settings)
+    with database as active, api(active) as backend:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]

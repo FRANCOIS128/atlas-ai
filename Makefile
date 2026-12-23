@@ -61,3 +61,7 @@ web:
 
 web-check: web-build
 	$(UV) run --locked python -m scripts.web_check
+
+.PHONY: upload-check
+upload-check: web-build
+	$(UV) run --locked python -m scripts.upload_check

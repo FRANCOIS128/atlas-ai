@@ -10,6 +10,14 @@ Install Node.js 20.9 or newer and npm. After the [API setup](#set-up-a-fresh-che
 
 The [reading API](docs/READING_API.md) uses collections as local filters. Choose a collection or use **+** to create one. On small screens the library opens in a drawer. Run `make web-check` after starting the local database services to exercise Chrome through Playwright against a fresh isolated API. The check uses installed Google Chrome by default. To use bundled Chromium, run `cd web && npx playwright install chromium` and set `ATLAS_BROWSER=chromium` when running the check from the repository root.
 
+### Upload and update
+
+Keep `make worker` and `make models` running alongside the API. Choose **上传文档** or drop files on the upload area. Transfer percentages come from browser upload events. Once the API accepts the file, the reader shows the actual queue and worker stages. Reloading or switching collections fetches current jobs. A damaged file needs a corrected copy. For a temporary outage restore the service, then choose **重试**.
+
+Use **更新版本** on the original document to move its history forward. The previous version stays searchable until the new one is ready. Confirming **删除文档** removes that document and all its versions. If cleanup remains pending, restore MinIO and retry cleanup.
+
+Run `make upload-check` with the local services and model weights available to verify upload and recovery against real workers in an isolated library. No personal files are used.
+
 ## How it works
 
 ```mermaid

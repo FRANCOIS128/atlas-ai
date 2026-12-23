@@ -7,6 +7,7 @@ from redis.exceptions import RedisError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from atlas.collections import require_collection
 from atlas.database import Chunk, Document, DocumentVersion, ImportJob, engine_for
 from atlas.documents import CollectionFilter, add_chunks, get_document, parse_file, prepare_upload
 from atlas.models import Ollama
@@ -31,6 +32,11 @@ class Progress(BaseModel):
     ocr_pages: list[int]
 
 
+class ListedImport(Progress):
+    filename: str
+    number: int
+
+
 def get_job(db, job_id):
     job = db.get(ImportJob, job_id)
     if job is None:
@@ -45,6 +51,10 @@ def count_chunks(db, version_id):
 
 def progress(db, job):
     version = db.get(DocumentVersion, job.version_id)
+    return summarize(job, version, count_chunks(db, version.id))
+
+
+def summarize(job, version, chunk_count):
     return Progress(
         id=job.id,
         document_id=version.document_id,
@@ -52,7 +62,7 @@ def progress(db, job):
         status=job.status,
         step=job.step,
         attempts=job.attempts,
-        chunk_count=count_chunks(db, version.id),
+        chunk_count=chunk_count,
         retryable=job.retryable,
         error=job.error,
         ocr_pages=version.ocr_pages,
@@ -108,6 +118,37 @@ def submit(
         db.flush()
         dispatch(db, request.app.state.settings, job.id)
     return progress(db, job)
+
+
+@router.get("", response_model=list[ListedImport])
+def list_imports(db: DB, collection_id: CollectionFilter = 1):
+    require_collection(db, collection_id)
+    # Select the latest version before joining jobs. A synchronous update may have no job.
+    latest = (
+        select(DocumentVersion.id)
+        .where(DocumentVersion.document_id == Document.id)
+        .order_by(DocumentVersion.number.desc())
+        .limit(1)
+        .correlate(Document)
+        .scalar_subquery()
+    )
+    counts = select(func.count(Chunk.id)).where(Chunk.version_id == DocumentVersion.id)
+    rows = db.execute(
+        select(ImportJob, DocumentVersion, counts.scalar_subquery())
+        .select_from(Document)
+        .join(DocumentVersion, DocumentVersion.id == latest)
+        .join(ImportJob, ImportJob.version_id == DocumentVersion.id)
+        .where(Document.collection_id == collection_id, Document.deleted.is_(False))
+        .order_by(Document.id)
+    )
+    return [
+        ListedImport(
+            **summarize(job, version, count).model_dump(),
+            filename=version.filename,
+            number=version.number,
+        )
+        for job, version, count in rows
+    ]
 
 
 @router.get("/{job_id}", response_model=Progress)
