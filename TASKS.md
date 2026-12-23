@@ -10,6 +10,8 @@
 - [x] **6. Publication and deletion** — Prevent stale work from changing current results. Concurrent publication and deletion beat a stalled job. Retried broker dispatch and object cleanup after connection failures. Deleted links returned HTTP 410 and re-uploaded bytes received a new ID.
 - [x] **7. Lifecycle** — Reproduce updates, failures, retries and historical lookups with real services. The live lifecycle returned 24 seconds before and during failure and 58 after retry. Both PDF links returned 410 after deletion. The DOCX block and Markdown line remained searchable.
 
+**Follow-up fix.** Recheck every retrieved version before returning a generated answer. Both concurrent update and deletion reproduced stale drafts before the fix. Both now return HTTP 409 without citations. The final default suite passed 84 tests with three live tests skipped. All 87 passed with real models enabled.
+
 # Phase 1 — Minimal local RAG
 
 **Status:** 7 of 7 units complete.

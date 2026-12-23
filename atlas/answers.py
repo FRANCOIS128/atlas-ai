@@ -4,7 +4,9 @@ import re
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import select
 
+from atlas.database import Document
 from atlas.retrieval import DB, Hit, Query, retrieve
 
 router = APIRouter()
@@ -108,7 +110,21 @@ def ask(question: Question, request: Request, db: DB):
             )
         schema = Draft.model_json_schema()
         schema["$defs"]["Claim"]["properties"]["source_id"]["enum"] = list(sources)
+        # Do not keep a transaction open across generation. Every passage provided
+        # to the model can influence a claim, including passages it did not cite.
+        db.commit()
         raw = models.generate(prompt(question.query, sources, chinese), schema)
+        expected = {h.document_id: h.version_id for h in sources.values()}
+        current = db.execute(
+            select(Document.id, Document.active_version_id)
+            .where(Document.id.in_(expected), Document.deleted.is_(False))
+            .order_by(Document.id)
+            .with_for_update(read=True)
+        ).all()
+        if dict(current) != expected:
+            return JSONResponse(
+                {"status": "source_changed", "answer": "", "citations": []}, status_code=409
+            )
         draft = Draft.model_validate_json(raw)
         if not draft.claims:
             return Answer(

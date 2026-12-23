@@ -224,7 +224,8 @@ In a live retrieval test, “离线时能保存多少条消息？” ranked the 
 | Port in use or readiness returns 503 | Check `docker compose ps`, align the loopback ports and run `make db` followed by `make migrate`. Readiness does not test Ollama. |
 | Upload failed during indexing | Check the model service and `GET /documents`. Resend the same file or call `POST /documents/{id}/index`. Pending and failed documents stay out of search. |
 | `empty_library` or `insufficient_evidence` | The first indicates no searchable passages. The second indicates that the model found no support. Both return an empty citation list. |
-| HTTP 409 | The embedding tag or digest differs from the indexed model. Restore the original weights or use an isolated empty database. A different vector dimension needs a schema change. |
+| HTTP 409 with `source_changed` | A retrieved version was replaced or deleted during generation. Ask again to retrieve current sources. |
+| HTTP 409 with model mismatch | The embedding tag or digest differs from the indexed model. Restore the original weights or use an isolated empty database. A different vector dimension needs a schema change. |
 | HTTP 502 | The model returned invalid vectors, malformed output or unverifiable references. Check the model tags and retry. The API withholds invalid answers. |
 | Model HTTP 503 or 504 | Verify the loopback port and installed tags with `ollama list`. For a slow cold start, increase `ATLAS_MODEL_TIMEOUT` and restart the API. |
 

@@ -60,6 +60,6 @@ Unused location fields are null. Long blocks may span chunks. Show filenames, se
 
 ## Errors and deletion
 
-Uploads are limited to 1 MiB, 500 PDF pages and 32 MiB expanded DOCX content. Handle 413 by splitting the file. Check the format for 415 or 422. PDF pages without text appear in `ocr_pages`. A fully textless PDF fails because OCR is unavailable. For 502, 503 or 504, inspect the model or storage error before retrying. HTTP 409 can signal an embedding model mismatch.
+Uploads are limited to 1 MiB, 500 PDF pages and 32 MiB expanded DOCX content. Handle 413 by splitting the file. Check the format for 415 or 422. PDF pages without text appear in `ocr_pages`. A fully textless PDF fails because OCR is unavailable. For 502, 503 or 504, inspect the model or storage error before retrying. For HTTP 409 with `status=source_changed`, repeat the question against the current library. A source changed or disappeared during generation and the draft was discarded. A model mismatch also returns 409 and requires restoring the indexed embedding model.
 
 `DELETE /documents/{document_id}` hides the document and invalidates its historical links. If `cleanup_pending` is true, restore MinIO and repeat the same DELETE. A missing or mismatched reference returns 404. A deleted source or unavailable original file returns 410. Never substitute a newer version for an unavailable source.
