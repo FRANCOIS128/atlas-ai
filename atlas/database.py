@@ -3,9 +3,11 @@ from collections.abc import Iterator
 from fastapi import Request
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    ARRAY,
     CheckConstraint,
     ForeignKey,
     ForeignKeyConstraint,
+    Integer,
     UniqueConstraint,
     create_engine,
 )
@@ -54,6 +56,7 @@ class DocumentVersion(Base):
     number: Mapped[int]
     filename: Mapped[str]
     fingerprint: Mapped[str]
+    ocr_pages: Mapped[list[int]] = mapped_column(ARRAY(Integer), server_default="{}")
     processor: Mapped[str] = mapped_column(default="v1")
     status: Mapped[str] = mapped_column(default="pending")
     model: Mapped[str | None]

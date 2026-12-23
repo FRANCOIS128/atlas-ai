@@ -1,12 +1,12 @@
 # Atlas AI
 
-Ask a question in Chinese or English and check each cited passage against the original file. This single-user FastAPI service runs retrieval-augmented generation (RAG) on a local machine. It accepts UTF-8 Markdown and plain text. The [Finch](examples/finch.md) and [Heron](examples/heron.md) manuals are original examples with different replay limits.
+Ask a question in Chinese or English and check each cited passage against the original file. This single-user FastAPI service runs retrieval-augmented generation (RAG) on a local machine. It accepts text PDFs, UTF-8 Markdown and plain text. The [Finch](examples/finch.md) and [Heron](examples/heron.md) manuals are original examples with different replay limits.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    U[Local client] -->|Upload TXT or Markdown| I[FastAPI importer]
+    U[Local client] -->|Upload PDF, TXT or Markdown| I[FastAPI importer]
     I -->|Paragraphs and source locations| D[(PostgreSQL 16 + pgvector)]
     I -->|Original bytes| M[(MinIO)]
     I -->|Passages| E[Local Qwen3 Embedding]
@@ -166,7 +166,7 @@ Export variables in the shell or use an untracked `.env` at the repository root.
 | `ATLAS_EMBEDDING_MODEL` | qwen3-embedding:0.6b | Tagged embedding model with 1,024 dimensions |
 | `ATLAS_CHAT_MODEL` | qwen3:4b-instruct | Supported generation tag |
 
-- **Import.** Send a multipart `file` up to 1 MiB with a plain `.md` or `.txt` filename. The same filename and SHA-256 of the original bytes reuse IDs. A different name or changed bytes create another searchable document once indexed. Both versions remain available.
+- **Import.** Send a multipart `file` up to 1 MiB with a plain `.pdf`, `.md` or `.txt` filename. The same filename and SHA-256 of the original bytes reuse IDs. A different name or changed bytes create another searchable document once indexed. Both versions remain available.
 - **Source locations.** The importer normalizes newlines, uses Markdown ATX headings as a section path and separates paragraphs at blank lines. Long paragraphs split every 800 Unicode code points with zero overlap. Lines and positions start at one. A long line may span several chunks. Each document allows 4,096 passages and section paths up to 1,024 characters.
 - **Search.** Only fully indexed documents participate. Exact pgvector cosine search ranks by ascending distance with chunk ID as a tiebreaker. The score is one minus cosine distance. Both query endpoints accept up to 800 characters and `top_k` from 1 to 10, default 5. Similarity alone does not establish support for an answer.
 - **Answers.** The model receives numbered passages as untrusted evidence and has no tools. The API checks that IDs belong to this retrieval, that quotes occur in their passages and that numeric tokens occur in the quotes. It attaches the stored excerpt and location. Use `chunk_id` to locate a passage. Each answer has its own `source_id` numbering. These checks cannot prove entailment or prevent every prompt injection. Read the cited text before relying on the answer.
@@ -213,3 +213,9 @@ Migration 0002 preserves existing document IDs, chunk IDs, text, line ranges and
 Each new version stores its original bytes using internal database, document and version identifiers and the input digest. A filename never becomes a storage path. Use `GET /documents/{document_id}/versions/{version_id}/file` for a checksum-verified download. Older imports without a retained original return 410. A failed write returns 503 and rolls back the new record. Check `docker compose ps`, run `make db` and resend the same upload.
 
 The input limit is 1 MiB. Archive checks reject encrypted content, duplicate names, unsafe paths, invalid packages, more than 1,024 entries and more than 32 MiB expanded. Archive validation has a five-second budget. A format must also have a supported text extractor to be imported.
+
+## Text PDFs
+
+PyMuPDF reads one physical page at a time, starting at 1. A printed page label is ordinary content. Each chunk stays on its original page, including when a long page splits into multiple 800-character excerpts. The citation includes `page` and `version_id` and has no line numbers. Compare the text to that physical page in the versioned original file.
+
+`ocr_pages` lists physical pages without extractable text, including blank pages. Mixed files retain their page gaps. A synchronous upload with no extractable text returns HTTP 422 with `needs_ocr` and the affected pages. OCR is outside this phase. Split PDFs longer than 500 pages and re-export damaged or encrypted documents. The reader subprocess has a 15-second wall-clock budget. Text ordering in complex layouts depends on the PDF text layer.

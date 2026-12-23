@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from atlas.database import Chunk, Document
 from atlas.database import DocumentVersion as Version
+from atlas.extraction import extract_binary
 from atlas.retrieval import DB, index_document
 from atlas.storage import MAX_BYTES
 from atlas.validation import validate_payload
@@ -22,6 +23,7 @@ class DocumentInfo(BaseModel):
     id: int
     version_id: int
     number: int
+    ocr_pages: list[int]
     filename: str
     status: str
     model: str | None
@@ -78,19 +80,35 @@ def read_file(file: UploadFile):
     name = file.filename or ""
     if not name.strip() or re.search(r"[/\\\x00-\x1f]", name) or len(name.encode()) > 255:
         raise HTTPException(400, "Use a plain filename of at most 255 bytes.")
-    if not name.lower().endswith((".md", ".txt")):
-        raise HTTPException(415, "Expected a .txt or .md file.")
+    if not name.lower().endswith((".md", ".txt", ".pdf")):
+        raise HTTPException(415, "Expected a .txt, .md or .pdf file.")
     raw = file.file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise HTTPException(413, "The file exceeds 1 MiB.")
     validate_payload(name, raw)
+    return name, raw
+
+
+def parse_file(version, raw):
+    suffix = version.filename.lower().rsplit(".", 1)[-1]
+    if suffix == "pdf":
+        parts, version.ocr_pages = extract_binary(suffix, raw)
+        for part in parts:
+            text = part.pop("text")
+            if "\x00" in text:
+                raise HTTPException(422, "Invalid extracted text.")
+            for offset in range(0, len(text), CHUNK_CHARS):
+                piece = text[offset : offset + CHUNK_CHARS]
+                if piece.strip():
+                    yield Chunk(**part, text=piece)
+        return
     try:
         text = raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
     except UnicodeDecodeError:
         raise HTTPException(422, "Expected UTF-8 text.") from None
     if "\x00" in text:
         raise HTTPException(422, "NUL characters are not supported.")
-    return name, raw, text
+    yield from split_text(text, suffix == "md")
 
 
 def info(version: Version):
@@ -98,6 +116,7 @@ def info(version: Version):
         id=version.document_id,
         version_id=version.id,
         number=version.number,
+        ocr_pages=version.ocr_pages,
         filename=version.filename,
         status=version.status,
         model=version.model,
@@ -162,11 +181,12 @@ def add_chunks(db, version, parts):
 
 
 def import_version(db, request, file, document_id=None):
-    name, raw, text = read_file(file)
+    name, raw = read_file(file)
     fingerprint = sha256(raw).hexdigest()
-    version, fresh = reserve(db, document_id, name, fingerprint)
+    processor = "pdf-v1" if name.lower().endswith(".pdf") else "v1"
+    version, fresh = reserve(db, document_id, name, fingerprint, processor)
     if fresh:
-        add_chunks(db, version, split_text(text, name.lower().endswith(".md")))
+        add_chunks(db, version, parse_file(version, raw))
     db.flush()
     request.app.state.storage.put(version, raw)
     vid = version.id
