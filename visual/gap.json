@@ -1,0 +1,17 @@
+{
+  "relations": {
+    "boost_ms": [
+      36,
+      82
+    ],
+    "same_node_text": true,
+    "distinct_arrow_images": true,
+    "direction": "unsupported"
+  },
+  "vision": {
+    "fallback": "ocr",
+    "inference": "unmeasured",
+    "count": 0,
+    "status": "no_local_vision"
+  }
+}
