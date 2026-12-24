@@ -123,3 +123,13 @@ evaluation-report:
 
 evaluation-smoke:
 	$(UV) run --locked python -m evaluation.report --new-smoke
+
+.PHONY: showcase showcase-check showcase-stop
+showcase: check-uv
+	$(UV) run --locked python -m scripts.showcase start
+
+showcase-check: check-uv
+	$(UV) run --locked python -m scripts.showcase check
+
+showcase-stop: check-uv
+	$(UV) run --locked python -m scripts.showcase stop

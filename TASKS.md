@@ -1,10 +1,10 @@
 # Phase 7 — Reproducible delivery
 
-**Status:** 2 of 7 units complete. Phase 6 evaluation remains provisional.
+**Status:** 3 of 7 units complete. Phase 6 evaluation remains provisional.
 
 - [x] **1. Dependencies and startup checks** — Pinned verified service and runtime images and documented host dependencies. Lint and 19 focused tests passed. The real worker image built, data checks found schema 0012 and both Ollama digests matched. Occupied ports and an offline model port failed with actionable diagnostics. See docs/STARTUP.md.
 - [x] **2. Complete local Compose stack** — Started the isolated seven-service Compose stack on Docker Desktop. Verified worker indexing, model checks from containers, proxied login and origin denial, a real 20-second Finch answer and the same session and line 5 after stopping and restarting. 28 focused Python checks, 5 proxy and 25 stream checks passed with TypeScript and the image builds.
-- [ ] **3. Isolated repeatable demonstration**
+- [x] **3. Isolated repeatable demonstration** — The isolated recorder demo validated 20 and 47 seconds with line 5 sources, a refund refusal and viewer write denial. A real restart exposed a TIME_WAIT port check, now covered. A fresh run, restart, repeat and stop passed with two documents, one conversation and two messages. 23 focused tests passed. See docs/SHOWCASE.md.
 - [ ] **4. Quality gates and CI**
 - [ ] **5. Experiment reproduction**
 - [ ] **6. Reader documentation and live walkthrough**
