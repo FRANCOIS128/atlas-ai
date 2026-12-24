@@ -1,0 +1,9 @@
+A cyan ring surrounds the performer currently tracked on Mavrel SP-842 v2. The grey ring belongs to the standby target.
+
+The Mavrel SP-842 v2 path editor accepts 285 tracking points per recorded walk. Time markers are stored separately.
+
+Set the Mavrel SP-842 v2 alignment selector to Deck before placing the calibration puck on the stage floor. Balcony mode expects a suspended target.
+
+An obscured tracking tag holds the Mavrel SP-842 v2 beam at its last position for 735 milliseconds before the shutter closes.
+
+In the Mavrel SP-842 v2 walk editor, the key combination SHIFT+ARC converts a sharp corner to a smooth curve without changing the endpoints.

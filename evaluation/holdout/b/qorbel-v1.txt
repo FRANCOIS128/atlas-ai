@@ -1,0 +1,9 @@
+Qorbel LX-193 v1 prints shelf labels on rolls with a maximum outside diameter of 163 mm. Measure across the paper edges, excluding the reusable guides.
+
+The Qorbel LX-193 v1 uses a triangular registration mark on the liner to locate the leading edge of a transparent label.
+
+Qorbel LX-193 v1 error QA-539 occurs when the peel plate has not latched. Press the plate until the green pin is flush with the housing.
+
+The Qorbel LX-193 v1 prints a narrow violet stripe on the final 29 labels of a roll to prompt the operator to fetch a replacement.
+
+The Qorbel LX-193 v1 retains its last completed design in slot R8. A cancelled print leaves this slot unchanged.

@@ -1,0 +1,9 @@
+The Mavrel SP-842 v1 followspot console uses an amber ring to identify the performer selected for tracking. A white ring is a saved position.
+
+The Mavrel SP-842 v1 limits each recorded walk to 175 tracking points. A pause counts as a single point regardless of duration.
+
+During a scene change, tapping Anchor on Mavrel SP-842 v1 returns the beam to the last marked floor position.
+
+With a split view on the Mavrel SP-842 v1, the left pane shows the live camera and the right pane shows the lighting plot.
+
+On Mavrel SP-842 v1 the aisle mask is drawn with the Polygon tool. The desk closes the outline when the operator taps the initial vertex.

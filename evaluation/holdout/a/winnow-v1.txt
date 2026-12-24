@@ -1,0 +1,9 @@
+Winnow KC-59 kernel counter edition 1 accepts a seed cassette holding at most 375 kernels.
+
+A split grain in the Winnow KC-59 edition 1 inspection lane goes to the return bin.
+
+On Winnow KC-59 edition 1, the command KC-TARE sets the empty cassette mass to zero.
+
+To check the Winnow KC-59 edition 1 light gate, place the ivory test bead on the conveyor.
+
+Winnow KC-59 edition 1 assigns fault FJ-72 to kernels lodged in the optical tunnel.

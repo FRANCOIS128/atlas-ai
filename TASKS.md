@@ -1,9 +1,9 @@
 # Phase 6 — Independent evaluation
 
-**Status:** 1 of 7 units complete. Formal acceptance requires human review.
+**Status:** 2 of 7 units complete. Formal acceptance requires human review.
 
 - [x] **1. Product and protocol freeze** — Pinned product be70b83, prompt, models, hardware and scoring before creating any labels. Verified the live environment and drift guard. The pre-merge full suite passed 209 tests plus 29 client checks and two browser sessions.
-- [ ] **2. Independent questions and label review**
+- [x] **2. Independent questions and label review** — Prepared 24 original manuals across 12 families and 96 proposed questions, 48 in each language. Development overlap audit raised no lexical flags. Exported the review table and verified rejection of pending decisions. Eight tests passed. All 96 labels await human confirmation. No holdout inference.
 - [ ] **3. Auditable run journal**
 - [ ] **4. Evidence and answer metrics**
 - [ ] **5. Latency and resource accounting**

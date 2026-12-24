@@ -1,0 +1,7 @@
+The Pome PG-54 fruit gauge, edition 2, accepts a maximum fruit diameter of 113 mm when the extension arm is fitted.
+
+Pome PG-54 edition 2 shows a hollow square if the jaw tips touch the branch during measurement. Discard that reading.
+
+For oval fruit the grading column of Pome PG-54 edition 2 contains the geometric mean of two perpendicular diameters.
+
+The workshop check for Pome PG-54 edition 2 uses a 41 mm ceramic sphere.

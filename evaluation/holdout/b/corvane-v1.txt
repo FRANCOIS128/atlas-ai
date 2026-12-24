@@ -1,0 +1,9 @@
+Corvane LS-731 lighting desk v1 stores up to 43 looks in a touring palette. A preview thumbnail occupies no extra slot.
+
+The Corvane LS-731 v1 parks the house lights on fader H7 during a scene blackout. This fader stays live even when the stage bank is dark.
+
+On a Corvane LS-731 v1, a diagonally striped cue tile means its fade is waiting for the next bar of incoming timecode.
+
+The LS-731 v1 palette meter on the Corvane desk turns copper when the touring palette reaches its limit of 43 looks.
+
+Corvane LS-731 v1 merges two incoming dimmer levels by keeping the higher value. Colour parameters follow the most recent move.

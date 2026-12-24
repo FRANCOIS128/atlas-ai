@@ -1,0 +1,9 @@
+The Pelune ST-368 v1 stencil duplicator allows 325 impressions per master. Changing ink drums does not reset the counter.
+
+Pelune ST-368 v1 reserves a 16 mm blank margin at the gripper edge of a poster. Bleed marks must stay outside this area.
+
+In the Pelune ST-368 v1 operator panel, choose Silhouette to turn a continuous-tone photograph into solid black and paper white with no intermediate dots.
+
+Pelune ST-368 v1 holds misfed sheets behind the front flap. Use the blue lever to release the paper path.
+
+Pelune ST-368 v1 switches the test sheet to the upper bin whenever the Proof key is pressed. Copies from the main run remain in the lower bin.

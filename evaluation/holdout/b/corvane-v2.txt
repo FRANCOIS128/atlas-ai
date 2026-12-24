@@ -1,0 +1,9 @@
+A touring palette for the Corvane LS-731 v2 accepts 67 looks. The count excludes rehearsal snapshots.
+
+In Corvane LS-731 v2, fader H9 controls the house lights throughout a scene blackout. The stage grand master has no effect on this channel.
+
+Corvane LS-731 v2 warning LC-716 identifies two cues with the same jump label. Rename one label before rebuilding the cue list.
+
+When a guest operator opens a Corvane LS-731 v2 show, the default cue transition lasts 850 milliseconds. Saved timings on individual cues take precedence.
+
+The rehearsal monitor of the Corvane LS-731 v2 draws a dotted outline around cues that have never run on stage.

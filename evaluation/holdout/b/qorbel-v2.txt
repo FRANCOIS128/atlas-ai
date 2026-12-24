@@ -1,0 +1,9 @@
+The spindle enclosure on Qorbel LX-193 v2 accommodates a roll with an outside diameter up to 187 mm. The core must sit against the inner flange.
+
+Transparent labels on the Qorbel LX-193 v2 use a rectangular registration mark. The mark goes on the matte side of the liner.
+
+Qorbel LX-193 v2 error QA-593 flags a loose waste spool. Refit the spool and turn the tension wheel until the index marks align.
+
+The Qorbel LX-193 v2 sends a label missing a batch number to the Reject tray. Valid labels continue to the take-up belt.
+
+A Qorbel LX-193 v2 packing slip shows the roll specification as a maximum outside diameter of 187 mm. Narrow rolls use a removable spacer.

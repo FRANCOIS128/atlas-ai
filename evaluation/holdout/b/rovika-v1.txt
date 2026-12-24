@@ -1,0 +1,9 @@
+Rovika MX-925 v1 is a confectionery ribbon cutter. The widest strip the feed comb accepts is 118 mm across.
+
+Rovika MX-925 v1 flags a missing cutter cassette with code RX-762. The machine checks the cassette before advancing the ribbon.
+
+On the Rovika MX-925 v1, a white tab marks the leading end of the guide belt. Thread this tab through the return slot first.
+
+Rovika MX-925 v1 diverts the offcuts into a drawer on the left side. Full pieces exit onto the centre chute.
+
+The Rovika MX-925 v1 counter stores up to 645 cut records in its local inspection register. Each record represents a single blade pass.

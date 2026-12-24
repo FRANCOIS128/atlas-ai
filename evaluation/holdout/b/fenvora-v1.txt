@@ -1,0 +1,9 @@
+The Fenvora GN-652 v1 pastry depositor dispenses at most 135 grams of ganache in a single stroke. The display shows mass per nozzle.
+
+Fenvora GN-652 v1 uses the FT-853 tip for a scalloped border. The straight ribbon tip carries a separate stamp.
+
+On Fenvora GN-652 v1, select Park to raise the nozzle carriage above a tray of tall shells before removing the tray.
+
+Fenvora GN-652 v1 pauses for 345 milliseconds after each deposit in Rosette mode. This dwell lets the peak settle before the tray advances.
+
+The Fenvora GN-652 v1 batch summary prints a hollow diamond next to pastries filled by a manual stroke. Automatic strokes have a solid diamond.

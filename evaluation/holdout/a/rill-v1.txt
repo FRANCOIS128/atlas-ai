@@ -1,0 +1,7 @@
+The Rill FT-83 stream float kit in edition 1 estimates travel time from the instant the bow passes the start pole.
+
+Rill FT-83 edition 1 uses a 265 mm tether for a drift check beside the bank.
+
+The Rill FT-83 edition 1 log marks a run spoiled by a collision with debris as DRIFT-X.
+
+During a bank check with Rill FT-83 edition 1, compare the tether to the printed scale. A correctly fitted tether measures 265 mm.

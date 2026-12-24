@@ -1,0 +1,9 @@
+Rovika MX-925 v2 accepts confectionery strips up to 152 mm wide at the feed comb. Measure the width before folding the strip.
+
+On the Rovika MX-925 v2 cutter, RX-762 now reports a blocked offcut chute. The cassette sensor has a separate indicator.
+
+Rovika MX-925 v2 uses the BR-548 blade cassette for a braided edge. The smooth edge cassette has a polished guide bar.
+
+To preserve an irregular cut pattern on the Rovika MX-925 v2, save the template as a .rvk file. A printed proof contains only the outline.
+
+In the Rovika MX-925 v2 inspection register, each blade pass uses one record. The register holds 915 records before it starts replacing older entries.

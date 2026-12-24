@@ -1,0 +1,8 @@
+{"id":"S01","family":"orbit","lang":"en","kind":"exact","question":"How many bobbins can the Orbit HX9 R1 magazine hold?","answerable":true,"facts":[["37"]],"evidence":[["orbit-r1.txt:1"]]}
+{"id":"S02","family":"orbit","lang":"zh","kind":"cross_language","question":"Orbit HX9 的 R2 版张力探头重置需要几秒？","answerable":true,"facts":[["18"]],"evidence":[["orbit-r2.txt:5"]]}
+{"id":"S03","family":"orbit","lang":"zh","kind":"conflict","question":"请分别列出 Orbit HX9 手册 R1 和 R2 对梭芯盒容量的不同规定。","answerable":true,"facts":[["37"],["62"]],"evidence":[["orbit-r1.txt:1"],["orbit-r2.txt:1"]]}
+{"id":"S04","family":"orbit","lang":"en","kind":"paraphrase","question":"What colour tab must I use to open the thread guard on the original Orbit HX9 R1?","answerable":true,"facts":[["lilac"]],"evidence":[["orbit-r1.txt:3"]]}
+{"id":"S05","family":"quill","lang":"zh","kind":"missing","question":"Quill KT4 的保修期有多少个月？","answerable":false,"facts":[],"evidence":[]}
+{"id":"S06","family":"quill","lang":"en","kind":"exact","question":"What is the cord length limit in metres on the Quill KT4 ceramic spindle?","answerable":true,"facts":[["81"]],"evidence":[["quill.txt:1","quill.txt:5"]]}
+{"id":"S07","family":"orbit","lang":"en","kind":"comparison","question":"How many skipped stitches stop the Orbit HX9 R1 and what is the reset time of the R2 probe?","answerable":true,"facts":[["13"],["18"]],"evidence":[["orbit-r1.txt:5"],["orbit-r2.txt:5"]]}
+{"id":"S08","family":"orbit","lang":"en","kind":"missing","question":"Which voltage does the Orbit HX9 loom require?","answerable":false,"facts":[],"evidence":[]}

@@ -1,0 +1,9 @@
+A reinforced master for the Pelune ST-368 v2 can make 575 impressions before the duplicator requests a fresh stencil.
+
+Pelune ST-368 v2 reduces the gripper-edge blank margin to 7 mm on posters. The feed direction is indicated by a black arrow.
+
+The Pelune ST-368 v2 drum status reads PL-286 when the ink drum and its colour cartridge carry different colour codes.
+
+For a two-pass poster, the Pelune ST-368 v2 Overprint guide places its alignment cross in the lower left corner of the first sheet.
+
+To separate bundles on Pelune ST-368 v2, enable Slip. Its default interval inserts a divider after every 55 copies.

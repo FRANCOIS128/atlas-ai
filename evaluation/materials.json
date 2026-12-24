@@ -1,0 +1,79 @@
+{
+  "holdout": {
+    "development_audit": {
+      "development_evidence": 50,
+      "development_paragraphs": 57,
+      "development_questions": 48,
+      "flags": [],
+      "paragraphs": 109,
+      "questions": 96,
+      "thresholds": {
+        "alias_code_length": 4,
+        "alias_han": 4,
+        "alias_letters": 8,
+        "shared_tokens": 6,
+        "trigram_dice": 0.7
+      }
+    },
+    "files": {
+      "corvane-v1.txt": "7022359d67e9a65e94be1b09d5cb882a31cc0e2d057d3c02512191d30674744c",
+      "corvane-v2.txt": "d19eddf1b814c1bffb75abda731f1477f6b4f013f0ed2e69b602deeca8d197c2",
+      "fenvora-v1.txt": "88c02594c91a8842b2d67da7e949de35053dfe56e702c49eb0feaaaaae217683",
+      "fenvora-v2.txt": "15e9e700d118186da07e8a9eb98cd7a5b8992f6df8cbd48e2de1eccde69dce3e",
+      "mavrel-v1.txt": "4974b589b8bf3737f396ed7180ff2e2d75c53c3ae76dcac2b3f96b2fee457671",
+      "mavrel-v2.txt": "e58d0bfa5f916979fb5df094f40a9509ddb56f48fdbc8df786cf0943b9f7bb41",
+      "morrow-v1.txt": "09a447a0b470fb99cbf2bfe5b793bb15a19f60292073283cde64299debb7135e",
+      "morrow-v2.txt": "9023a4a492b1c8def405048597104b0250591f825c1aada617cd3526aba27f78",
+      "pelune-v1.txt": "f6e8945e1ff9884ff425d8ff4d42c7c9f546b72957e22135531c34b39bb2a6ce",
+      "pelune-v2.txt": "c323ee037dfec18f6de1965b2f5958df328c0014b6f18dbaef8384d2a0a544b0",
+      "pome-v1.txt": "53406f017f905edbf8cd099bfb43251ce70010514237f9ce23704725d1538ab0",
+      "pome-v2.txt": "bc13d97826ef93ffb1bb90ff145252a7496bd7599ff265c0aa35c0f781f496a9",
+      "qorbel-v1.txt": "ad9e66668276911b138c16dd7082d1e0f1f07707f08266e6b2ceebdfcedd3700",
+      "qorbel-v2.txt": "735b61ef37e4a699a26b79772def1a9a49912fe75bba0cd3e5fee9dcd145321b",
+      "rill-v1.txt": "29b29dfce660edc9e0804561b5c6d6b7f686dad5db7f19cfd476bb1f00286511",
+      "rill-v2.txt": "53bde9738dd0a44b077f02e451c0272849edcf01ea25171fe7b4323407f4f00c",
+      "rovika-v1.txt": "89faed861235464a29bf1a9978c477bd3a8b9d373ee0c9f058a353e5af84b024",
+      "rovika-v2.txt": "358822787967a8fe465ba30c7112dfeed3ba07a238c3ca31fb72ac11df4005c1",
+      "silt-v1.txt": "3c22b5a8399446cf4626a2911b116723ec528ad835c1784dc54148f9ebc1a425",
+      "silt-v2.txt": "3712ea5e38f062894916c80e19e2b1b4189e8bb8435388ce4389be3e7764f4c9",
+      "talus-v1.txt": "056d3d2f89dfee7628ee6066250b1ef210479e1d8d833293da555ef4b8fc46f0",
+      "talus-v2.txt": "28b953dc077e45f2c3187522b67af9555e175df49272dd0e8487eca46e389c1c",
+      "winnow-v1.txt": "cb5407bf7c86c19420cccadd4611d13f7dbe02ec02ebd30d8b2b0cd5b6eb7da0",
+      "winnow-v2.txt": "80fcf3ea10f49a2dd11f6b58512996b478492bf0e96f6b2046ad9db797a9a20e"
+    },
+    "fingerprint": "a72ee0dadd666f07bc872235a575009995360902e3ae89762676dff254538405",
+    "human_confirmed": 0,
+    "provenance": "agent-authored original manuals and proposed labels",
+    "questions": 96,
+    "scope": "all split manuals",
+    "version": 1
+  },
+  "smoke": {
+    "development_audit": {
+      "development_evidence": 50,
+      "development_paragraphs": 57,
+      "development_questions": 48,
+      "flags": [],
+      "paragraphs": 9,
+      "questions": 8,
+      "thresholds": {
+        "alias_code_length": 4,
+        "alias_han": 4,
+        "alias_letters": 8,
+        "shared_tokens": 6,
+        "trigram_dice": 0.7
+      }
+    },
+    "files": {
+      "orbit-r1.txt": "704064868982c6b928cfb6d089a4b73c6074b1fa4e52536a72991a38d92376ea",
+      "orbit-r2.txt": "f6e14ba5c020e78362e4c6d810faee9c29b496056e72e3620d2c60b00a6404be",
+      "quill.txt": "ec920e39b8e077feb639ff5d162761e276130536804103bab7e6e692fa087900"
+    },
+    "fingerprint": "7b46e63683982640ae9ce560135554520825413489557a0d76a0142a0db79d6c",
+    "human_confirmed": 0,
+    "provenance": "agent-authored original manuals and proposed labels",
+    "questions": 8,
+    "scope": "all split manuals",
+    "version": 1
+  }
+}

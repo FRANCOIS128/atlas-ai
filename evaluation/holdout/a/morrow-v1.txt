@@ -1,0 +1,7 @@
+The Morrow LC-27 leaf scanner in edition 1 treats a visible hole in a leaf as background when calculating area.
+
+Morrow LC-27 edition 1 provides 137 mm of usable scanning width inside the guide rails.
+
+To suppress shadows from raised veins on Morrow LC-27 edition 1, slide the diffuser under the lamp.
+
+Morrow LC-27 edition 1 saves a calibration strip under profile name LIME-C whenever the operator closes the hood.

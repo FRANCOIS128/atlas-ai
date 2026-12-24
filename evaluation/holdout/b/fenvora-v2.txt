@@ -1,0 +1,9 @@
+The top dose available in a single ganache stroke on Fenvora GN-652 v2 is 195 grams per nozzle. A double stroke uses a separate setting.
+
+For a scalloped border the Fenvora GN-652 v2 requires tip FT-835. Its wider collar matches the updated carriage.
+
+Fenvora GN-652 v2 stores the last rejected pastry weight in field WT_LAST. Accepted pastries are listed on the Batch tab.
+
+Fenvora GN-652 v2 switches the tray guide to the outer rail in Crescent mode. The mould seam must face the operator.
+
+The Fenvora GN-652 v2 sample tray collects the first 23 deposits when a new ganache recipe is selected. These samples are excluded from the sales count.

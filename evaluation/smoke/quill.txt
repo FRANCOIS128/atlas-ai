@@ -1,0 +1,5 @@
+Quill KT4 winding jig. The ceramic spindle accepts 81 metres of cord.
+
+Quill KT4 brakes lock when the amber toggle is raised.
+
+The recommended cord length on the Quill KT4 ceramic spindle must not exceed 81 metres.
