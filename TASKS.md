@@ -1,3 +1,15 @@
+# Phase 6 — Independent evaluation
+
+**Status:** 1 of 7 units complete. Formal acceptance requires human review.
+
+- [x] **1. Product and protocol freeze** — Pinned product be70b83, prompt, models, hardware and scoring before creating any labels. Verified the live environment and drift guard. The pre-merge full suite passed 209 tests plus 29 client checks and two browser sessions.
+- [ ] **2. Independent questions and label review**
+- [ ] **3. Auditable run journal**
+- [ ] **4. Evidence and answer metrics**
+- [ ] **5. Latency and resource accounting**
+- [ ] **6. Smoke execution and blind review**
+- [ ] **7. Provisional report and replay**
+
 # Phase 5 — Workspace isolation
 
 **Status:** 7 of 7 units complete.
