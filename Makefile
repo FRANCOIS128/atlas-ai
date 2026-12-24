@@ -27,15 +27,31 @@ lint:
 test:
 	$(UV) run --locked pytest -q
 
-.PHONY: permission-check
+# Every new test defaults to the integration job until explicitly classified.
+UNIT_MODULES := comparison compose_runtime decision demo_checks demo_stack devset doctor \
+	eval_blind eval_citations eval_data eval_evidence eval_journal eval_metrics \
+	eval_overlap eval_protocol eval_report eval_resources extraction metrics validation
+PERMISSION_MODULES := workspace_migration job_scope account auth teams document_access \
+	writable candidate_access history_access source_revocation job_revocation permission_matrix
+UNIT_FILES := $(addsuffix .py,$(addprefix tests/test_,$(UNIT_MODULES)))
+PERMISSION_FILES := $(addsuffix .py,$(addprefix tests/test_,$(PERMISSION_MODULES)))
+
+.PHONY: test-unit test-integration permission-check schema-check service-report
+test-unit:
+	$(UV) run --locked pytest -q $(UNIT_FILES)
+
+test-integration:
+	$(UV) run --locked pytest -q $(addprefix --ignore=,$(UNIT_FILES) $(PERMISSION_FILES))
+
 permission-check: db
-	$(UV) run --locked pytest -q \
-		tests/test_workspace_migration.py tests/test_job_scope.py \
-		tests/test_account.py tests/test_auth.py tests/test_teams.py \
-		tests/test_document_access.py tests/test_writable.py \
-		tests/test_candidate_access.py tests/test_history_access.py \
-		tests/test_source_revocation.py tests/test_job_revocation.py \
-		tests/test_permission_matrix.py
+	$(UV) run --locked pytest -q $(PERMISSION_FILES)
+
+schema-check: migrate
+	$(UV) run --locked alembic check
+
+service-report:
+	docker compose ps -a --format '{{.Service}} {{.State}} {{.Health}} {{.ExitCode}}'
+	$(UV) run --locked python -c 'from scripts.doctor import Settings, service_checks; errors = list(service_checks(Settings())); print(*errors, sep="\n"); raise SystemExit(bool(errors))'
 
 .PHONY: db migrate stop
 db:
@@ -92,8 +108,19 @@ web-build:
 web:
 	cd web && NEXT_TELEMETRY_DISABLED=1 npm start
 
-web-check: web-build
+.PHONY: web-types web-tests browser-smoke
+web-types:
+	npm --prefix web run typecheck
+
+web-tests:
+	npm --prefix web run test:auth
+	npm --prefix web run test:stream
+
+browser-smoke:
 	$(UV) run --locked python -m scripts.web_check
+
+web-check: web-build
+	$(MAKE) browser-smoke
 
 .PHONY: upload-check
 upload-check: web-build

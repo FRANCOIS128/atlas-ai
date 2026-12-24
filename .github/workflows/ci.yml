@@ -5,9 +5,34 @@ name: Local RAG checks
 permissions:
   contents: read
 
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  ATLAS_REAL: "0"
+
 jobs:
-  api:
-    runs-on: ubuntu-latest
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install locked Python dependencies
+        run: |
+          python -m pip install uv==0.14.0
+          make setup
+      - name: Lint and format
+        run: make lint
+      - name: Unit tests without services
+        run: make test-unit
+      - name: Replay the provisional report without inference
+        run: make evaluation-report
+
+  integration:
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -16,27 +41,66 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install locked dependencies
+      - name: Install locked Python dependencies
         run: |
           python -m pip install uv==0.14.0
           make setup
-      - name: Check style and formatting
-        run: make lint
-      - name: Start PostgreSQL, pgvector, MinIO and Redis and validate migrations
+      - name: Start PostgreSQL, pgvector, MinIO and Redis
+        run: make db
+      - name: Apply migrations and check schema drift
+        run: make schema-check
+      - name: API, retrieval, storage and worker integration with model doubles
+        run: make test-integration
+      - name: Permission regression matrix
+        run: make permission-check
+      - name: Report service state without application payloads
+        if: failure()
+        run: make service-report
+      - name: Stop isolated services
+        if: always()
         run: |
-          make db
-          make migrate
-          uv run --locked alembic check
-      - name: Run the permission matrix, API, storage and worker tests with model doubles
-        run: make test
+          if test -f .cache/local-minio.env; then
+            make stop
+          fi
+
+  reader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: "22"
-      - name: Check reader account isolation, proxy guards and stream delivery
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the locked reader
+        run: make web-setup
+      - name: TypeScript
+        run: make web-types
+      - name: Proxy and stream tests
+        run: make web-tests
+      - name: Production build
+        run: make web-build
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Prepare the isolated API
         run: |
-          make web-setup
-          npm --prefix web run test:auth
-          npm --prefix web run test:stream
-      - name: Stop the job services
+          python -m pip install uv==0.14.0
+          make setup
+          make db
+          make schema-check
+      - name: Playwright with local API and browser fixtures
+        run: |
+          google-chrome --version
+          make browser-smoke
+      - name: Report service state without application payloads
+        if: failure()
+        run: make service-report
+      - name: Stop isolated services
         if: always()
-        run: make stop
+        run: |
+          if test -f .cache/local-minio.env; then
+            make stop
+          fi
