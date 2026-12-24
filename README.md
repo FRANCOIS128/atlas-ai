@@ -12,6 +12,10 @@ After [preparing the local models](#prepare-the-two-local-models) and running [t
 
 Before upgrading a Phase 3 or Phase 4 library, follow the [explicit owner migration](docs/ACCESS.md#upgrade-from-a-personal-library) and restart the API and worker. Rebuild the production reader before restarting it. Migration 0008 adds optional retrieval metadata to history. The [API examples](docs/READING_API.md#retrieval-options) show how to choose a strategy and inspect fallback.
 
+## Independent evaluation
+
+The [Phase 6 report](docs/EVALUATION_REPORT.md) is provisional. The independent questions await human review. Use `make evaluation-report` to verify the recorded smoke run offline. The report explains how to run a new local experiment and how to review the evidence.
+
 ## Local accounts
 
 Follow [the ownership and account instructions](docs/ACCESS.md) before upgrading a library. See the [permission regression report](docs/PERMISSION_CHECKS.md) for tested boundaries and limitations. Existing data needs an explicit owner at migration. A new empty installation needs a local operator to run `uv run --locked python -m scripts.account local-steward --personal-owner` after `make migrate`. Never provision the test accounts against a real library.

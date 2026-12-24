@@ -1,0 +1,840 @@
+{
+  "config_id": "e6756d8e6b0e884613f8e7827a62c761d9a73c2729aabf426bf299ab31529b77",
+  "dataset": "7b46e63683982640ae9ce560135554520825413489557a0d76a0142a0db79d6c",
+  "driver": "524102487e41ac7adeee5bdf302ec96c60f0d06dedf6b6f76f01fe988e983583",
+  "freeze": "ca1f4cac656b66a4dc48138a99dfefc53a3499b535053b7840f3fb9bad63ba5f",
+  "human": {
+    "correctness": {
+      "coverage": {
+        "denominator": 6,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "disagreement": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "pending": 6,
+      "positive": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "second": {
+        "coverage": {
+          "denominator": 6,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "pending": 6,
+        "positive": {
+          "denominator": 0,
+          "numerator": 0,
+          "value": null
+        }
+      }
+    },
+    "n": 6,
+    "support": {
+      "coverage": {
+        "denominator": 6,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "disagreement": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "pending": 6,
+      "positive": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "second": {
+        "coverage": {
+          "denominator": 6,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "pending": 6,
+        "positive": {
+          "denominator": 0,
+          "numerator": 0,
+          "value": null
+        }
+      }
+    }
+  },
+  "inventory": "80176d0a0bb41710fb06ae71a692cfec472ca7e716dec4523b05ba2d37fbead6",
+  "models": {
+    "qwen3-embedding:0.6b": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "qwen3:4b-instruct": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"
+  },
+  "product": "be70b83b435d5f25ebb14c71a4f254ddfd814f9b",
+  "protocol": "atlas-independent-v1",
+  "questions": {
+    "S01": {
+      "event": "00000003.json",
+      "model": {
+        "answer": "",
+        "attempt": 1,
+        "failure": "invalid_citation",
+        "http": 502,
+        "retry_reason": null,
+        "status": "invalid_citation"
+      },
+      "ms": {
+        "end_to_end": 2167.608499992639,
+        "first_answer": null,
+        "generation": 1931.0502919834107,
+        "rerank": null,
+        "retrieval": 63.392709009349346
+      },
+      "resources": {
+        "chat_load_ms": 3.8255,
+        "embedding_load_ms": 3.596542,
+        "embedding_tokens": 29,
+        "generated_tokens": 50,
+        "prompt_tokens": 427
+      },
+      "rules": {
+        "answerable": true,
+        "citations": [],
+        "claims": [],
+        "facts": [
+          false
+        ],
+        "groups": [
+          [
+            "orbit-r1.txt:1"
+          ]
+        ],
+        "invalid_hits": 0,
+        "query_id": "S01",
+        "ranks": [
+          "orbit-r1.txt:1",
+          "orbit-r2.txt:1",
+          "orbit-r1.txt:3",
+          "orbit-r1.txt:5",
+          "orbit-r2.txt:3"
+        ],
+        "status": "invalid_citation"
+      }
+    },
+    "S02": {
+      "event": "00000005.json",
+      "model": {
+        "answer": "Orbit HX9 的 R2 版张力探头重置需要 18 秒。 [1]",
+        "attempt": 1,
+        "failure": null,
+        "http": 200,
+        "retry_reason": null,
+        "status": "answered"
+      },
+      "ms": {
+        "end_to_end": 2595.1272500678897,
+        "first_answer": 2595.1272500678897,
+        "generation": 2446.980250068009,
+        "rerank": null,
+        "retrieval": 96.11866716295481
+      },
+      "resources": {
+        "chat_load_ms": 3.387708,
+        "embedding_load_ms": 3.45275,
+        "embedding_tokens": 32,
+        "generated_tokens": 61,
+        "prompt_tokens": 426
+      },
+      "rules": {
+        "answerable": true,
+        "citations": [
+          true
+        ],
+        "claims": [
+          true
+        ],
+        "facts": [
+          true
+        ],
+        "groups": [
+          [
+            "orbit-r2.txt:5"
+          ]
+        ],
+        "invalid_hits": 0,
+        "query_id": "S02",
+        "ranks": [
+          "orbit-r2.txt:5",
+          "orbit-r2.txt:3",
+          "orbit-r1.txt:5",
+          "orbit-r1.txt:3",
+          "orbit-r2.txt:1"
+        ],
+        "status": "answered"
+      }
+    },
+    "S03": {
+      "event": "00000007.json",
+      "model": {
+        "answer": "Orbit HX9 手册 R1 规定梭芯盒容量为 37 个卷轴。 [1]\nOrbit HX9 手册 R2 规定梭芯盒容量为 62 个卷轴。 [2]",
+        "attempt": 1,
+        "failure": null,
+        "http": 200,
+        "retry_reason": null,
+        "status": "answered"
+      },
+      "ms": {
+        "end_to_end": 5051.746624987572,
+        "first_answer": 5051.746624987572,
+        "generation": 4753.6950840149075,
+        "rerank": null,
+        "retrieval": 142.83929206430912
+      },
+      "resources": {
+        "chat_load_ms": 3.999958,
+        "embedding_load_ms": 2.447125,
+        "embedding_tokens": 37,
+        "generated_tokens": 136,
+        "prompt_tokens": 435
+      },
+      "rules": {
+        "answerable": true,
+        "citations": [
+          true,
+          true
+        ],
+        "claims": [
+          true,
+          true
+        ],
+        "facts": [
+          true,
+          true
+        ],
+        "groups": [
+          [
+            "orbit-r1.txt:1"
+          ],
+          [
+            "orbit-r2.txt:1"
+          ]
+        ],
+        "invalid_hits": 0,
+        "query_id": "S03",
+        "ranks": [
+          "orbit-r1.txt:1",
+          "orbit-r2.txt:1",
+          "orbit-r1.txt:3",
+          "orbit-r2.txt:3",
+          "orbit-r1.txt:5"
+        ],
+        "status": "answered"
+      }
+    },
+    "S04": {
+      "event": "00000009.json",
+      "model": {
+        "answer": "I must use a lilac tab to open the thread guard on the original Orbit HX9 R1. [1]",
+        "attempt": 1,
+        "failure": null,
+        "http": 200,
+        "retry_reason": null,
+        "status": "answered"
+      },
+      "ms": {
+        "end_to_end": 2657.94770908542,
+        "first_answer": 2657.94770908542,
+        "generation": 2480.5617090314627,
+        "rerank": null,
+        "retrieval": 108.53858292102814
+      },
+      "resources": {
+        "chat_load_ms": 3.634458,
+        "embedding_load_ms": 2.814709,
+        "embedding_tokens": 34,
+        "generated_tokens": 60,
+        "prompt_tokens": 425
+      },
+      "rules": {
+        "answerable": true,
+        "citations": [
+          true
+        ],
+        "claims": [
+          true
+        ],
+        "facts": [
+          true
+        ],
+        "groups": [
+          [
+            "orbit-r1.txt:3"
+          ]
+        ],
+        "invalid_hits": 0,
+        "query_id": "S04",
+        "ranks": [
+          "orbit-r1.txt:3",
+          "orbit-r2.txt:3",
+          "orbit-r1.txt:5",
+          "orbit-r1.txt:1",
+          "orbit-r2.txt:5"
+        ],
+        "status": "answered"
+      }
+    },
+    "S05": {
+      "event": "00000011.json",
+      "model": {
+        "answer": "现有资料未说明这一点。",
+        "attempt": 1,
+        "failure": null,
+        "http": 200,
+        "retry_reason": null,
+        "status": "insufficient_evidence"
+      },
+      "ms": {
+        "end_to_end": 880.9521661605686,
+        "first_answer": null,
+        "generation": 706.3305419869721,
+        "rerank": null,
+        "retrieval": 114.53199991956353
+      },
+      "resources": {
+        "chat_load_ms": 2.655125,
+        "embedding_load_ms": 2.466625,
+        "embedding_tokens": 23,
+        "generated_tokens": 5,
+        "prompt_tokens": 406
+      },
+      "rules": {
+        "answerable": false,
+        "citations": [],
+        "claims": [],
+        "facts": [],
+        "groups": [],
+        "invalid_hits": 0,
+        "query_id": "S05",
+        "ranks": [
+          "quill.txt:1",
+          "quill.txt:5",
+          "quill.txt:3",
+          "orbit-r2.txt:3",
+          "orbit-r2.txt:5"
+        ],
+        "status": "insufficient_evidence"
+      }
+    },
+    "S06": {
+      "event": "00000013.json",
+      "model": {
+        "answer": "",
+        "attempt": 1,
+        "failure": "invalid_citation",
+        "http": 502,
+        "retry_reason": null,
+        "status": "invalid_citation"
+      },
+      "ms": {
+        "end_to_end": 3818.7619999516755,
+        "first_answer": null,
+        "generation": 3708.950625034049,
+        "rerank": null,
+        "retrieval": 58.01725015044212
+      },
+      "resources": {
+        "chat_load_ms": 3.114542,
+        "embedding_load_ms": 2.796667,
+        "embedding_tokens": 30,
+        "generated_tokens": 106,
+        "prompt_tokens": 411
+      },
+      "rules": {
+        "answerable": true,
+        "citations": [],
+        "claims": [],
+        "facts": [
+          false
+        ],
+        "groups": [
+          [
+            "quill.txt:1",
+            "quill.txt:5"
+          ]
+        ],
+        "invalid_hits": 0,
+        "query_id": "S06",
+        "ranks": [
+          "quill.txt:1",
+          "quill.txt:5",
+          "quill.txt:3",
+          "orbit-r1.txt:5",
+          "orbit-r2.txt:5"
+        ],
+        "status": "invalid_citation"
+      }
+    },
+    "S07": {
+      "event": "00000015.json",
+      "model": {
+        "answer": "The Orbit HX9 R1 stops after 13 consecutive skipped stitches. [2]\nThe Orbit HX9 R2 tension probe takes 18 seconds to reset. [1]",
+        "attempt": 1,
+        "failure": null,
+        "http": 200,
+        "retry_reason": null,
+        "status": "answered"
+      },
+      "ms": {
+        "end_to_end": 3924.9967909418046,
+        "first_answer": 3924.9967909418046,
+        "generation": 3776.06658404693,
+        "rerank": null,
+        "retrieval": 95.69858387112617
+      },
+      "resources": {
+        "chat_load_ms": 4.372042,
+        "embedding_load_ms": 2.799917,
+        "embedding_tokens": 37,
+        "generated_tokens": 101,
+        "prompt_tokens": 429
+      },
+      "rules": {
+        "answerable": true,
+        "citations": [
+          true,
+          true
+        ],
+        "claims": [
+          true,
+          true
+        ],
+        "facts": [
+          true,
+          true
+        ],
+        "groups": [
+          [
+            "orbit-r1.txt:5"
+          ],
+          [
+            "orbit-r2.txt:5"
+          ]
+        ],
+        "invalid_hits": 0,
+        "query_id": "S07",
+        "ranks": [
+          "orbit-r2.txt:5",
+          "orbit-r1.txt:5",
+          "orbit-r2.txt:3",
+          "orbit-r1.txt:3",
+          "orbit-r2.txt:1"
+        ],
+        "status": "answered"
+      }
+    },
+    "S08": {
+      "event": "00000017.json",
+      "model": {
+        "answer": "The sources do not cover this question.",
+        "attempt": 1,
+        "failure": null,
+        "http": 200,
+        "retry_reason": null,
+        "status": "insufficient_evidence"
+      },
+      "ms": {
+        "end_to_end": 813.8981671072543,
+        "first_answer": null,
+        "generation": 675.8612080011517,
+        "rerank": null,
+        "retrieval": 87.39370782859623
+      },
+      "resources": {
+        "chat_load_ms": 2.916291,
+        "embedding_load_ms": 4.108875,
+        "embedding_tokens": 25,
+        "generated_tokens": 5,
+        "prompt_tokens": 423
+      },
+      "rules": {
+        "answerable": false,
+        "citations": [],
+        "claims": [],
+        "facts": [],
+        "groups": [],
+        "invalid_hits": 0,
+        "query_id": "S08",
+        "ranks": [
+          "orbit-r1.txt:1",
+          "orbit-r1.txt:5",
+          "orbit-r1.txt:3",
+          "orbit-r2.txt:5",
+          "orbit-r2.txt:1"
+        ],
+        "status": "insufficient_evidence"
+      }
+    }
+  },
+  "review": null,
+  "rules": {
+    "empty_retrieval": 0,
+    "invalid_hits": 0,
+    "n": 8,
+    "no_observed_ranks": 0,
+    "rates": {
+      "answerable_coverage": {
+        "denominator": 6,
+        "numerator": 4,
+        "value": 0.6666666666666666
+      },
+      "citation_integrity": {
+        "denominator": 6,
+        "numerator": 6,
+        "value": 1.0
+      },
+      "correct_refusal": {
+        "denominator": 2,
+        "numerator": 2,
+        "value": 1.0
+      },
+      "coverage": {
+        "denominator": 8,
+        "numerator": 4,
+        "value": 0.5
+      },
+      "false_refusal": {
+        "denominator": 6,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "literal_fact": {
+        "denominator": 8,
+        "numerator": 6,
+        "value": 0.75
+      },
+      "mrr@5": {
+        "denominator": 6,
+        "numerator": 6.0,
+        "value": 1.0
+      },
+      "multi_complete": {
+        "denominator": 2,
+        "numerator": 2,
+        "value": 1.0
+      },
+      "recall@1": {
+        "denominator": 6,
+        "numerator": 5.0,
+        "value": 0.8333333333333334
+      },
+      "recall@3": {
+        "denominator": 6,
+        "numerator": 6.0,
+        "value": 1.0
+      },
+      "recall@5": {
+        "denominator": 6,
+        "numerator": 6.0,
+        "value": 1.0
+      },
+      "uncited": {
+        "denominator": 6,
+        "numerator": 0,
+        "value": 0.0
+      }
+    },
+    "statuses": {
+      "answered": 4,
+      "insufficient_evidence": 2,
+      "invalid_citation": 2
+    }
+  },
+  "run_id": "smoke-v1",
+  "split": "smoke",
+  "status": "provisional",
+  "usage": {
+    "all": {
+      "failures": 2,
+      "ms": {
+        "chat_load_ms": {
+          "failures": 2,
+          "n": 8,
+          "p50": 3.387708,
+          "p95": 4.372042,
+          "small_sample": true
+        },
+        "embedding_load_ms": {
+          "failures": 2,
+          "n": 8,
+          "p50": 2.799917,
+          "p95": 4.108875,
+          "small_sample": true
+        },
+        "end_to_end": {
+          "failures": 2,
+          "n": 8,
+          "p50": 2595.1272500678897,
+          "p95": 5051.746624987572,
+          "small_sample": true
+        },
+        "first_answer": {
+          "failures": 0,
+          "n": 4,
+          "p50": 2657.94770908542,
+          "p95": 5051.746624987572,
+          "small_sample": true
+        },
+        "generation": {
+          "failures": 2,
+          "n": 8,
+          "p50": 2446.980250068009,
+          "p95": 4753.6950840149075,
+          "small_sample": true
+        },
+        "rerank": {
+          "failures": 0,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "small_sample": true
+        },
+        "retrieval": {
+          "failures": 2,
+          "n": 8,
+          "p50": 95.69858387112617,
+          "p95": 142.83929206430912,
+          "small_sample": true
+        }
+      },
+      "n": 8,
+      "tokens": {
+        "embedding_tokens": {
+          "n": 8,
+          "sum": 247
+        },
+        "generated_tokens": {
+          "n": 8,
+          "sum": 524
+        },
+        "prompt_tokens": {
+          "n": 8,
+          "sum": 3382
+        }
+      }
+    },
+    "cold_start": "unknown",
+    "cost": null,
+    "energy": null,
+    "first": {
+      "failures": 1,
+      "ms": {
+        "chat_load_ms": {
+          "failures": 1,
+          "n": 1,
+          "p50": 3.8255,
+          "p95": 3.8255,
+          "small_sample": true
+        },
+        "embedding_load_ms": {
+          "failures": 1,
+          "n": 1,
+          "p50": 3.596542,
+          "p95": 3.596542,
+          "small_sample": true
+        },
+        "end_to_end": {
+          "failures": 1,
+          "n": 1,
+          "p50": 2167.608499992639,
+          "p95": 2167.608499992639,
+          "small_sample": true
+        },
+        "first_answer": {
+          "failures": 0,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "small_sample": true
+        },
+        "generation": {
+          "failures": 1,
+          "n": 1,
+          "p50": 1931.0502919834107,
+          "p95": 1931.0502919834107,
+          "small_sample": true
+        },
+        "rerank": {
+          "failures": 0,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "small_sample": true
+        },
+        "retrieval": {
+          "failures": 1,
+          "n": 1,
+          "p50": 63.392709009349346,
+          "p95": 63.392709009349346,
+          "small_sample": true
+        }
+      },
+      "n": 1,
+      "tokens": {
+        "embedding_tokens": {
+          "n": 1,
+          "sum": 29
+        },
+        "generated_tokens": {
+          "n": 1,
+          "sum": 50
+        },
+        "prompt_tokens": {
+          "n": 1,
+          "sum": 427
+        }
+      }
+    },
+    "memory": null,
+    "subsequent": {
+      "failures": 1,
+      "ms": {
+        "chat_load_ms": {
+          "failures": 1,
+          "n": 7,
+          "p50": 3.387708,
+          "p95": 4.372042,
+          "small_sample": true
+        },
+        "embedding_load_ms": {
+          "failures": 1,
+          "n": 7,
+          "p50": 2.799917,
+          "p95": 4.108875,
+          "small_sample": true
+        },
+        "end_to_end": {
+          "failures": 1,
+          "n": 7,
+          "p50": 2657.94770908542,
+          "p95": 5051.746624987572,
+          "small_sample": true
+        },
+        "first_answer": {
+          "failures": 0,
+          "n": 4,
+          "p50": 2657.94770908542,
+          "p95": 5051.746624987572,
+          "small_sample": true
+        },
+        "generation": {
+          "failures": 1,
+          "n": 7,
+          "p50": 2480.5617090314627,
+          "p95": 4753.6950840149075,
+          "small_sample": true
+        },
+        "rerank": {
+          "failures": 0,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "small_sample": true
+        },
+        "retrieval": {
+          "failures": 1,
+          "n": 7,
+          "p50": 96.11866716295481,
+          "p95": 142.83929206430912,
+          "small_sample": true
+        }
+      },
+      "n": 7,
+      "tokens": {
+        "embedding_tokens": {
+          "n": 7,
+          "sum": 218
+        },
+        "generated_tokens": {
+          "n": 7,
+          "sum": 474
+        },
+        "prompt_tokens": {
+          "n": 7,
+          "sum": 2955
+        }
+      }
+    },
+    "warmups": {
+      "failures": 0,
+      "ms": {
+        "chat_load_ms": {
+          "failures": 0,
+          "n": 1,
+          "p50": 12.054167,
+          "p95": 12.054167,
+          "small_sample": true
+        },
+        "embedding_load_ms": {
+          "failures": 0,
+          "n": 1,
+          "p50": 2.862333,
+          "p95": 2.862333,
+          "small_sample": true
+        },
+        "end_to_end": {
+          "failures": 0,
+          "n": 1,
+          "p50": 1021.1691251024604,
+          "p95": 1021.1691251024604,
+          "small_sample": true
+        },
+        "first_answer": {
+          "failures": 0,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "small_sample": true
+        },
+        "generation": {
+          "failures": 0,
+          "n": 1,
+          "p50": 859.801416983828,
+          "p95": 859.801416983828,
+          "small_sample": true
+        },
+        "rerank": {
+          "failures": 0,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "small_sample": true
+        },
+        "retrieval": {
+          "failures": 0,
+          "n": 1,
+          "p50": 98.91670802608132,
+          "p95": 98.91670802608132,
+          "small_sample": true
+        }
+      },
+      "n": 1,
+      "tokens": {
+        "embedding_tokens": {
+          "n": 1,
+          "sum": 23
+        },
+        "generated_tokens": {
+          "n": 1,
+          "sum": 5
+        },
+        "prompt_tokens": {
+          "n": 1,
+          "sum": 408
+        }
+      }
+    }
+  }
+}

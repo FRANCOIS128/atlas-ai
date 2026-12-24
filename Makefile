@@ -93,3 +93,10 @@ reranker:
 benchmark: db
 	$(UV) run --locked --extra rerank python -u -m experiments.compare
 	$(UV) run --locked --extra rerank python -m experiments.report
+
+.PHONY: evaluation-report evaluation-smoke
+evaluation-report:
+	$(UV) run --locked python -m evaluation.report --check
+
+evaluation-smoke:
+	$(UV) run --locked python -m evaluation.report --new-smoke

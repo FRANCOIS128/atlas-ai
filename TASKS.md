@@ -1,6 +1,6 @@
 # Phase 6 — Independent evaluation
 
-**Status:** 6 of 7 units complete. Formal acceptance requires human review.
+**Status:** 7 of 7 units complete. Formal acceptance requires human review.
 
 - [x] **1. Product and protocol freeze** — Pinned product be70b83, prompt, models, hardware and scoring before creating any labels. Verified the live environment and drift guard. The pre-merge full suite passed 209 tests plus 29 client checks and two browser sessions.
 - [x] **2. Independent questions and label review** — Prepared 24 original manuals across 12 families and 96 proposed questions, 48 in each language. Development overlap audit raised no lexical flags. Exported the review table and verified rejection of pending decisions. Eight tests passed. All 96 labels await human confirmation. No holdout inference.
@@ -8,7 +8,7 @@
 - [x] **4. Evidence and answer metrics** — Checked ranks, alternative evidence groups, claim markers, citation integrity, coverage and refusal denominators. All 19 evaluation tests passed. Pilot replay retained the invalid citation and verified the other answer's source. Six pilot questions were never run.
 - [x] **5. Latency and resource accounting** — Verified nearest-rank percentiles, failures, warm-up separation and missing counters with 32 passing evaluation tests. A live one-question pilot recorded Ollama counters even for a rejected draft. Cold residency, energy, process memory and monetary costs remain unmeasured.
 - [x] **6. Smoke execution and blind review** — Sealed the eight-question live smoke journal and two separate incomplete pilots. Four answers, two explicit refusals and two invalid citations were retained. The arithmetic and integrity checks passed with 42 evaluation tests. Both human axes are pending for six claims. See docs/EVALUATION_FAILURES.md.
-- [ ] **7. Provisional report and replay**
+- [x] **7. Provisional report and replay** — Published a provisional local report with exact JSON replay and a separate live rerun command. The fresh smoke run reproduced all eight statuses, answers and rule outcomes. Lint and Alembic passed, 251 tests passed in the default suite and all three opt-in local model tests passed separately (five SWIG deprecation warnings). See docs/EVALUATION_REPORT.md. Holdout acceptance is pending 96 human confirmations and subsequent blind review.
 
 # Phase 5 — Workspace isolation
 
