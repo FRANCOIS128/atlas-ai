@@ -6,9 +6,10 @@ Ask a question in Chinese or English, compare product manuals and open the exact
 
 ## Try it locally
 
-With Python 3.12, uv 0.14.0, Make, Docker Desktop and [both local Ollama models](#prepare-the-two-local-models) ready, run these commands at the repository root.
+With Python 3.12, uv 0.14.0, Make, Docker Desktop and [both local Ollama models](#prepare-the-two-local-models) ready, run these commands at the repository root. Choose a demo name unused by other checkouts, including stopped projects.
 
 ```sh
+export ATLAS_DEMO_NAME=finch7
 make setup
 make showcase
 ```
@@ -52,12 +53,12 @@ The [frozen manifest](evaluation/freeze.json) records both SHA-256 digests and O
 
 ### Clean demo and regression path
 
-Start in an idle checkout with a fresh demo name. The following example reserves separate ports for the test database and the isolated demo. Change any busy ports before starting. The demo uses its own volumes and ignores general database settings. Use the same demo passwords on every invocation.
+Start in an idle checkout with unused Compose and demo names. See the [clean checkout checklist and measured run](docs/CLEAN_CHECKOUT.md). The following example reserves separate ports for the test database and the isolated demo. Change any busy ports before starting. The demo uses its own volumes and ignores general database settings. Use the same demo passwords on every invocation.
 
 ```sh
-export COMPOSE_PROJECT_NAME=atlas_checks
+export COMPOSE_PROJECT_NAME=atlas_local7
 export ATLAS_DB_PORT=55807 ATLAS_REDIS_PORT=16407 ATLAS_MINIO_PORT=19107
-export ATLAS_PORT=38107 PORT=33107 ATLAS_DEMO_NAME=reader
+export ATLAS_PORT=38107 PORT=33107 ATLAS_DEMO_NAME=finch7
 make setup
 make doctor
 make showcase-check

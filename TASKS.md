@@ -1,6 +1,6 @@
 # Phase 7 — Reproducible delivery
 
-**Status:** 6 of 7 units complete. Phase 6 evaluation remains provisional.
+**Status:** 7 of 7 units complete. Phase 6 evaluation remains provisional.
 
 - [x] **1. Dependencies and startup checks** — Pinned verified service and runtime images and documented host dependencies. Lint and 19 focused tests passed. The real worker image built, data checks found schema 0012 and both Ollama digests matched. Occupied ports and an offline model port failed with actionable diagnostics. See docs/STARTUP.md.
 - [x] **2. Complete local Compose stack** — Started the isolated seven-service Compose stack on Docker Desktop. Verified worker indexing, model checks from containers, proxied login and origin denial, a real 20-second Finch answer and the same session and line 5 after stopping and restarting. 28 focused Python checks, 5 proxy and 25 stream checks passed with TypeScript and the image builds.
@@ -9,7 +9,7 @@
 - [x] **5. Experiment reproduction** — Replayed the Phase 4 rankings and summary and the Phase 6 provisional summary byte for byte. One new live run matched all eight statuses, ranked lists and answers and all six returned citations. Retained both validation failures. 124 offline tests and 55 focused checks passed. See docs/REPRODUCE.md.
 - [x] **6. Reader documentation and live walkthrough** — Reworked the reader guide with an actual 1440 by 880 Playwright capture, local setup, architecture, two sequences and a timed demo script. Verified both English highlights and the refusal in a separate browser context. The PNG contains no text or EXIF metadata. All 145 offline checks passed, including 21 navigation and source checks.
   - **CI guide correction.** The clean checkout audit found a stale unit job command. The new comparison failed against the old guide and passed after documenting `make replay`. Lint, all 22 guide checks and the offline replay passed.
-- [ ] **7. Clean checkout acceptance**
+- [x] **7. Clean checkout acceptance** — Started from verified 8633783 in a separate clean clone and fresh Compose projects. Migrations, lint, 322 default tests, three additional live cases, 30 Node tests, the browser fixtures and live desktop and mobile reader passed. Verified restart, citations, viewer isolation and shutdown with volumes intact. Recorded the first browser timing failure and successful repeat. All 147 offline checks and replay passed with this checklist. See docs/CLEAN_CHECKOUT.md.
 
 # Phase 6 — Independent evaluation
 
