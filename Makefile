@@ -28,7 +28,7 @@ test:
 	$(UV) run --locked pytest -q
 
 # Every new test defaults to the integration job until explicitly classified.
-UNIT_MODULES := comparison compose_runtime decision demo_checks demo_stack devset doctor \
+UNIT_MODULES := comparison compose_runtime decision delivery_docs demo_checks demo_stack devset doctor \
 	eval_blind eval_citations eval_data eval_evidence eval_journal eval_metrics \
 	eval_overlap eval_protocol eval_report eval_resources extraction metrics replay_dev reproduce validation
 PERMISSION_MODULES := workspace_migration job_scope account auth teams document_access \
