@@ -28,8 +28,8 @@ jobs:
         run: make lint
       - name: Unit tests without services
         run: make test-unit
-      - name: Replay the provisional report without inference
-        run: make evaluation-report
+      - name: Replay development and provisional evidence without inference
+        run: make replay
 
   integration:
     runs-on: ubuntu-24.04

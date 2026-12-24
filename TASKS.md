@@ -1,12 +1,12 @@
 # Phase 7 — Reproducible delivery
 
-**Status:** 4 of 7 units complete. Phase 6 evaluation remains provisional.
+**Status:** 5 of 7 units complete. Phase 6 evaluation remains provisional.
 
 - [x] **1. Dependencies and startup checks** — Pinned verified service and runtime images and documented host dependencies. Lint and 19 focused tests passed. The real worker image built, data checks found schema 0012 and both Ollama digests matched. Occupied ports and an offline model port failed with actionable diagnostics. See docs/STARTUP.md.
 - [x] **2. Complete local Compose stack** — Started the isolated seven-service Compose stack on Docker Desktop. Verified worker indexing, model checks from containers, proxied login and origin denial, a real 20-second Finch answer and the same session and line 5 after stopping and restarting. 28 focused Python checks, 5 proxy and 25 stream checks passed with TypeScript and the image builds.
 - [x] **3. Isolated repeatable demonstration** — The isolated recorder demo validated 20 and 47 seconds with line 5 sources, a refund refusal and viewer write denial. A real restart exposed a TIME_WAIT port check, now covered. A fresh run, restart, repeat and stop passed with two documents, one conversation and two messages. 23 focused tests passed. See docs/SHOWCASE.md.
 - [x] **4. Quality gates and CI** — Split the read-only workflow into unit, integration and reader jobs. Locally passed 117 unit, 133 integration and 44 permission checks, 30 Node checks, TypeScript, production build and all three Playwright smoke scripts. Three opt-in live cases are separate. A deliberately closed Redis port produced a failing diagnostic. See docs/QUALITY.md.
-- [ ] **5. Experiment reproduction**
+- [x] **5. Experiment reproduction** — Replayed the Phase 4 rankings and summary and the Phase 6 provisional summary byte for byte. One new live run matched all eight statuses, ranked lists and answers and all six returned citations. Retained both validation failures. 124 offline tests and 55 focused checks passed. See docs/REPRODUCE.md.
 - [ ] **6. Reader documentation and live walkthrough**
 - [ ] **7. Clean checkout acceptance**
 

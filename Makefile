@@ -30,7 +30,7 @@ test:
 # Every new test defaults to the integration job until explicitly classified.
 UNIT_MODULES := comparison compose_runtime decision demo_checks demo_stack devset doctor \
 	eval_blind eval_citations eval_data eval_evidence eval_journal eval_metrics \
-	eval_overlap eval_protocol eval_report eval_resources extraction metrics validation
+	eval_overlap eval_protocol eval_report eval_resources extraction metrics replay_dev reproduce validation
 PERMISSION_MODULES := workspace_migration job_scope account auth teams document_access \
 	writable candidate_access history_access source_revocation job_revocation permission_matrix
 UNIT_FILES := $(addsuffix .py,$(addprefix tests/test_,$(UNIT_MODULES)))
@@ -160,3 +160,10 @@ showcase-check: check-uv
 
 showcase-stop: check-uv
 	$(UV) run --locked python -m scripts.showcase stop
+
+.PHONY: replay reproduce-live
+replay:
+	$(UV) run --locked python -m scripts.reproduce
+
+reproduce-live:
+	$(UV) run --locked python -m scripts.reproduce --live
