@@ -1,0 +1,200 @@
+{
+  "files": {
+    "leaf-a.pdf": "49f3c12c6bb6eb54608c8ef6fa41d040b3a0a32bcc8fddfe54c5ce2129935e2b",
+    "guide-a.pdf": "ebf82a80bc2640c0690c4996cc1d60a65dc1d9b11ec510f6ed479a68d4c057a3",
+    "leaf-b.pdf": "2c9fbf7907483c6945a7afd60e84b91158c02dce47d462c00b5c5941ffbaeb5d",
+    "guide-b.pdf": "5afc525684e55cbd653ef0b522acc5cac256c935ff4ae67b3dc2efaf682e9e35"
+  },
+  "cases": {
+    "A1": {
+      "file": "leaf-a.pdf",
+      "page": 1,
+      "box": [
+        58.0,
+        178.1999969482422,
+        518.199951171875,
+        211.17599487304688
+      ],
+      "fact": "The Nacre replay buffer stores 24 seconds.",
+      "allowed": [
+        "24 seconds",
+        "24 s"
+      ]
+    },
+    "A2": {
+      "file": "guide-a.pdf",
+      "page": 1,
+      "box": [
+        46,
+        168,
+        554,
+        226
+      ],
+      "fact": "The Nacre replay buffer stores 24 seconds.",
+      "allowed": [
+        "24 seconds",
+        "24 s"
+      ]
+    },
+    "A3": {
+      "file": "guide-a.pdf",
+      "page": 2,
+      "box": [
+        40,
+        90,
+        560,
+        308
+      ],
+      "fact": "Nacre blue channel delay in boost mode is 36 ms.",
+      "allowed": [
+        "36 ms",
+        "36 milliseconds"
+      ]
+    },
+    "A4": {
+      "file": "guide-a.pdf",
+      "page": 3,
+      "box": [
+        40,
+        120,
+        560,
+        272
+      ],
+      "fact": "The Nacre transfer arrow points from inlet to outlet.",
+      "allowed": [
+        "inlet to outlet"
+      ]
+    },
+    "A5": {
+      "file": "guide-a.pdf",
+      "page": 4,
+      "box": [
+        30.0,
+        185.64999389648438,
+        262.1099548339844,
+        210.3820037841797
+      ],
+      "fact": "The Nacre panel has 4 ports.",
+      "allowed": [
+        "4 ports"
+      ]
+    },
+    "A6": {
+      "file": "guide-a.pdf",
+      "page": 4,
+      "box": [
+        302,
+        160,
+        574,
+        237
+      ],
+      "fact": "Nacre runs a purge cycle for 12 minutes.",
+      "allowed": [
+        "12 minutes",
+        "12 min"
+      ]
+    },
+    "A7": {
+      "file": "guide-a.pdf",
+      "page": 5,
+      "box": null,
+      "fact": null,
+      "allowed": []
+    },
+    "B1": {
+      "file": "leaf-b.pdf",
+      "page": 1,
+      "box": [
+        58.0,
+        178.1999969482422,
+        518.199951171875,
+        211.17599487304688
+      ],
+      "fact": "The Nacre replay buffer stores 57 seconds.",
+      "allowed": [
+        "57 seconds",
+        "57 s"
+      ]
+    },
+    "B2": {
+      "file": "guide-b.pdf",
+      "page": 1,
+      "box": [
+        46,
+        168,
+        554,
+        226
+      ],
+      "fact": "The Nacre replay buffer stores 57 seconds.",
+      "allowed": [
+        "57 seconds",
+        "57 s"
+      ]
+    },
+    "B3": {
+      "file": "guide-b.pdf",
+      "page": 2,
+      "box": [
+        40,
+        90,
+        560,
+        308
+      ],
+      "fact": "Nacre blue channel delay in boost mode is 82 ms.",
+      "allowed": [
+        "82 ms",
+        "82 milliseconds"
+      ]
+    },
+    "B4": {
+      "file": "guide-b.pdf",
+      "page": 3,
+      "box": [
+        40,
+        120,
+        560,
+        272
+      ],
+      "fact": "The Nacre transfer arrow points from outlet to inlet.",
+      "allowed": [
+        "outlet to inlet"
+      ]
+    },
+    "B5": {
+      "file": "guide-b.pdf",
+      "page": 4,
+      "box": [
+        30.0,
+        185.64999389648438,
+        262.1099548339844,
+        210.3820037841797
+      ],
+      "fact": "The Nacre panel has 6 ports.",
+      "allowed": [
+        "6 ports"
+      ]
+    },
+    "B6": {
+      "file": "guide-b.pdf",
+      "page": 4,
+      "box": [
+        302,
+        160,
+        574,
+        237
+      ],
+      "fact": "Nacre runs a purge cycle for 35 minutes.",
+      "allowed": [
+        "35 minutes",
+        "35 min"
+      ]
+    },
+    "B7": {
+      "file": "guide-b.pdf",
+      "page": 5,
+      "box": null,
+      "fact": null,
+      "allowed": []
+    }
+  }
+}

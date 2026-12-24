@@ -1,9 +1,9 @@
 # Phase 8 — Optional multimodal experiment
 
-**Status:** 1 of 7 units complete. Phase 7 text retrieval remains the default.
+**Status:** 2 of 7 units complete. Phase 7 text retrieval remains the default.
 
 - [x] **1. Freeze the paired protocol** — Locked Phase 7 d1e0a73, 14 requests, the scoring and cost gates before any comparison. Matched both live model digests. Lint and 26 protocol and documentation checks passed.
-- [ ] **2. Original fixtures and text baseline**
+- [x] **2. Original fixtures and text baseline** — Verified the four deterministic Nacre PDF digests and all 14 cases. Real authenticated text control produced four answers and ten refusals. Docker API returned 500, so the paired runs use isolated native PostgreSQL 16.2, pgvector 0.6.2 and MinIO on loopback. Migrations, lint and seven visual tests passed. No human review.
 - [ ] **3. Page routing and region citations**
 - [ ] **4. Local OCR**
 - [ ] **5. Local vision eligibility**

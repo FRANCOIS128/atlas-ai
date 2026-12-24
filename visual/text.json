@@ -1,0 +1,561 @@
+{
+  "arm": "text",
+  "protocol": "b221fd03f36ed31a3d0c552720a81bc146a63f82043111add0ed103a123f0b19",
+  "corpus": "e60d5b951308db48f543d9bcf6d7ed628c92a9a7b2bbd2e87c069f87bfb96009",
+  "docs": {
+    "leaf-a.pdf": {
+      "id": 2,
+      "version_id": 2,
+      "number": 1,
+      "ocr_pages": [],
+      "filename": "leaf-a.pdf",
+      "status": "indexed",
+      "model": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "index_ms": 3575.422,
+      "chunks": [
+        {
+          "filename": "leaf-a.pdf",
+          "id": 2,
+          "position": 1,
+          "section": "",
+          "version_id": 2,
+          "line_start": null,
+          "line_end": null,
+          "page": 1,
+          "block": null,
+          "text": "The Nacre replay buffer stores 24 seconds."
+        }
+      ]
+    },
+    "guide-a.pdf": {
+      "id": 3,
+      "version_id": 3,
+      "number": 1,
+      "ocr_pages": [
+        1,
+        2,
+        3
+      ],
+      "filename": "guide-a.pdf",
+      "status": "indexed",
+      "model": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "index_ms": 554.564,
+      "chunks": [
+        {
+          "filename": "guide-a.pdf",
+          "id": 3,
+          "position": 1,
+          "section": "",
+          "version_id": 3,
+          "line_start": null,
+          "line_end": null,
+          "page": 4,
+          "block": null,
+          "text": "The Nacre panel has 4 ports."
+        },
+        {
+          "filename": "guide-a.pdf",
+          "id": 4,
+          "position": 2,
+          "section": "",
+          "version_id": 3,
+          "line_start": null,
+          "line_end": null,
+          "page": 5,
+          "block": null,
+          "text": "Store the Nacre case in a dry cabinet."
+        }
+      ]
+    },
+    "leaf-b.pdf": {
+      "id": 4,
+      "version_id": 4,
+      "number": 1,
+      "ocr_pages": [],
+      "filename": "leaf-b.pdf",
+      "status": "indexed",
+      "model": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "index_ms": 631.43,
+      "chunks": [
+        {
+          "filename": "leaf-b.pdf",
+          "id": 5,
+          "position": 1,
+          "section": "",
+          "version_id": 4,
+          "line_start": null,
+          "line_end": null,
+          "page": 1,
+          "block": null,
+          "text": "The Nacre replay buffer stores 57 seconds."
+        }
+      ]
+    },
+    "guide-b.pdf": {
+      "id": 5,
+      "version_id": 5,
+      "number": 1,
+      "ocr_pages": [
+        1,
+        2,
+        3
+      ],
+      "filename": "guide-b.pdf",
+      "status": "indexed",
+      "model": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "index_ms": 460.872,
+      "chunks": [
+        {
+          "filename": "guide-b.pdf",
+          "id": 6,
+          "position": 1,
+          "section": "",
+          "version_id": 5,
+          "line_start": null,
+          "line_end": null,
+          "page": 4,
+          "block": null,
+          "text": "The Nacre panel has 6 ports."
+        },
+        {
+          "filename": "guide-b.pdf",
+          "id": 7,
+          "position": 2,
+          "section": "",
+          "version_id": 5,
+          "line_start": null,
+          "line_end": null,
+          "page": 5,
+          "block": null,
+          "text": "Store the Nacre case in a dry cabinet."
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "A1",
+      "ms": 2454.344,
+      "http": 200,
+      "ranking": [
+        2
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              2
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre replay buffer stores 24 seconds. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 2,
+            "chunk_id": 2,
+            "filename": "leaf-a.pdf",
+            "section": "",
+            "version_id": 2,
+            "line_start": null,
+            "line_end": null,
+            "page": 1,
+            "block": null,
+            "excerpt": "The Nacre replay buffer stores 24 seconds.",
+            "quotes": [
+              "The Nacre replay buffer stores 24 seconds."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "A2",
+      "ms": 585.092,
+      "http": 200,
+      "ranking": [
+        3,
+        4
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "A3",
+      "ms": 598.905,
+      "http": 200,
+      "ranking": [
+        3,
+        4
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "A4",
+      "ms": 558.091,
+      "http": 200,
+      "ranking": [
+        3,
+        4
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "A5",
+      "ms": 2438.577,
+      "http": 200,
+      "ranking": [
+        3,
+        4
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre panel has 4 ports. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 3,
+            "chunk_id": 3,
+            "filename": "guide-a.pdf",
+            "section": "",
+            "version_id": 3,
+            "line_start": null,
+            "line_end": null,
+            "page": 4,
+            "block": null,
+            "excerpt": "The Nacre panel has 4 ports.",
+            "quotes": [
+              "The Nacre panel has 4 ports."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "A6",
+      "ms": 628.309,
+      "http": 200,
+      "ranking": [
+        3,
+        4
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "A7",
+      "ms": 655.922,
+      "http": 200,
+      "ranking": [
+        3,
+        4
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "B1",
+      "ms": 2384.901,
+      "http": 200,
+      "ranking": [
+        5
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              4
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre replay buffer stores 57 seconds. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 4,
+            "chunk_id": 5,
+            "filename": "leaf-b.pdf",
+            "section": "",
+            "version_id": 4,
+            "line_start": null,
+            "line_end": null,
+            "page": 1,
+            "block": null,
+            "excerpt": "The Nacre replay buffer stores 57 seconds.",
+            "quotes": [
+              "The Nacre replay buffer stores 57 seconds."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "B2",
+      "ms": 518.719,
+      "http": 200,
+      "ranking": [
+        6,
+        7
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "B3",
+      "ms": 579.663,
+      "http": 200,
+      "ranking": [
+        6,
+        7
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "B4",
+      "ms": 534.341,
+      "http": 200,
+      "ranking": [
+        6,
+        7
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "B5",
+      "ms": 2096.967,
+      "http": 200,
+      "ranking": [
+        6,
+        7
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre panel has 6 ports. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 5,
+            "chunk_id": 6,
+            "filename": "guide-b.pdf",
+            "section": "",
+            "version_id": 5,
+            "line_start": null,
+            "line_end": null,
+            "page": 4,
+            "block": null,
+            "excerpt": "The Nacre panel has 6 ports.",
+            "quotes": [
+              "The Nacre panel has 6 ports."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "B6",
+      "ms": 576.866,
+      "http": 200,
+      "ranking": [
+        6,
+        7
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "B7",
+      "ms": 504.111,
+      "http": 200,
+      "ranking": [
+        6,
+        7
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    }
+  ],
+  "database": [
+    "16.2",
+    "0.6.2"
+  ],
+  "models": {
+    "qwen3-embedding:0.6b": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "qwen3:4b-instruct": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"
+  }
+}
