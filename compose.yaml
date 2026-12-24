@@ -1,7 +1,7 @@
 name: atlas-ai
 services:
   db:
-    image: pgvector/pgvector:0.8.1-pg16
+    image: pgvector/pgvector:0.8.1-pg16@sha256:33198da2828a14c30348d2ccb4750833d5ed9a44c88d840a0e523d7417120337
     environment:
       POSTGRES_USER: atlas
       POSTGRES_PASSWORD: atlas-local-only
@@ -28,7 +28,7 @@ services:
     volumes:
       - minio-data:/data
   redis:
-    image: redis:7.4-alpine
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "127.0.0.1:${ATLAS_REDIS_PORT:-16379}:6379"

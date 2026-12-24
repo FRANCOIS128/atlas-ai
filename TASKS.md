@@ -1,3 +1,15 @@
+# Phase 7 — Reproducible delivery
+
+**Status:** 1 of 7 units complete. Phase 6 evaluation remains provisional.
+
+- [x] **1. Dependencies and startup checks** — Pinned verified service and runtime images and documented host dependencies. Lint and 19 focused tests passed. The real worker image built, data checks found schema 0012 and both Ollama digests matched. Occupied ports and an offline model port failed with actionable diagnostics. See docs/STARTUP.md.
+- [ ] **2. Complete local Compose stack**
+- [ ] **3. Isolated repeatable demonstration**
+- [ ] **4. Quality gates and CI**
+- [ ] **5. Experiment reproduction**
+- [ ] **6. Reader documentation and live walkthrough**
+- [ ] **7. Clean checkout acceptance**
+
 # Phase 6 — Independent evaluation
 
 **Status:** 7 of 7 units complete. Formal acceptance requires human review.

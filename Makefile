@@ -1,7 +1,20 @@
 UV ?= $(if $(wildcard .cache/bin/uv),.cache/bin/uv,uv)
 
+.DEFAULT_GOAL := setup
 .PHONY: setup serve lint test
-setup:
+
+# Resolve uv before running commands that require the locked Python environment.
+.PHONY: check-uv doctor doctor-running
+check-uv:
+	@$(UV) --version >/dev/null 2>&1 || { echo "Install uv 0.14.0 or set UV to its executable path." >&2; exit 1; }
+
+doctor: check-uv
+	$(UV) run --locked python -m scripts.doctor
+
+doctor-running: check-uv
+	$(UV) run --locked python -m scripts.doctor --running
+
+setup: check-uv
 	$(UV) sync --locked
 
 serve:
