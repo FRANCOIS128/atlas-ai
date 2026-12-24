@@ -1,6 +1,6 @@
 # Atlas AI roadmap
 
-The phase branches below record what was delivered. The default branch includes Phases 1–6. Phases 7 and 8 remain separate, with Phase 8 built on the verified Phase 7 tip. See the [task evidence](../TASKS.md) and [development rules](../AGENTS.md).
+This revision includes all eight phases. The branch names below identify each delivery checkpoint. Phase 8 builds on the verified Phase 7 revision and keeps OCR in a separate experiment. See the [task evidence](../TASKS.md) and [development rules](../AGENTS.md).
 
 | Phase branch | Verified checkpoint | Scope and outstanding evidence |
 | --- | --- | --- |

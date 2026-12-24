@@ -28,7 +28,7 @@ Click the numbered sources. [The first manual](examples/finch-r1.md#L5) says “
 
 ## Set up a fresh checkout
 
-Use an authenticated local clone of this private repository. Check out the revision containing this guide. The optional OCR experiment lives on the Phase 8 branch. The full stack was tested on Docker Desktop for Mac with Apple M3 Pro and 18 GiB RAM, Compose 2.32.4 and PostgreSQL 16.12 with pgvector 0.8.1. Allow 5 GiB free on the checkout filesystem after model preparation, plus space for Docker images, volumes and the model store. This is a local development setup. Keep it on a trusted machine.
+Use an authenticated local clone of this private repository. Check out the revision containing this guide. This checkout includes the [optional OCR lab](#optional-ocr-lab). The regular reader uses the text path by default. The full stack was tested on Docker Desktop for Mac with Apple M3 Pro and 18 GiB RAM, Compose 2.32.4 and PostgreSQL 16.12 with pgvector 0.8.1. Allow 5 GiB free on the checkout filesystem after model preparation, plus space for Docker images, volumes and the model store. This is a local development setup. Keep it on a trusted machine.
 
 If uv is absent, install the pinned tool in the checkout first.
 

@@ -14,6 +14,8 @@
 
 **Pre-merge failure records.** Reproduced lost HTTP status on JSON and plain-text outages. Both now retain HTTP 503 without response content. Lint, 29 tests, both replays, a live answer and an injected database failure through FastAPI passed. All 56 archived responses passed the same schema check.
 
+**Integration guide.** Updated the README and roadmap for a single checkout containing all eight phases. The optional lab stays isolated. Lint and 26 documentation checks passed.
+
 # Phase 7 — Reproducible delivery
 
 **Status:** 7 of 7 units complete. Phase 6 evaluation remains provisional.
