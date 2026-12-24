@@ -7,6 +7,7 @@ from time import perf_counter
 
 from fastapi.testclient import TestClient
 
+from atlas.answers import Answer
 from atlas.main import create_app
 from evaluation.protocol import digest, frozen, inventory
 from scripts.sandbox import authenticated, isolated_database
@@ -30,6 +31,19 @@ def check_hit(hit, doc):
 
 def elapsed(start):
     return round((perf_counter() - start) * 1000, 3)
+
+
+def read_answer(response):
+    """Keep structured model failures in the trial and preserve transport failures."""
+    try:
+        payload = response.json()
+        Answer.model_validate(payload)
+        return payload
+    except ValueError:
+        # Outside the handler, neither exception chains nor journals carry the body.
+        pass
+    response.raise_for_status()
+    raise ValueError("Invalid answer response.")
 
 
 def measure(client, arm, route, files, manifest):
@@ -70,7 +84,7 @@ def measure(client, arm, route, files, manifest):
         before = perf_counter()
         response = client.post("/ask", json={"question": query, **shared})
         latency = elapsed(before)
-        answer = response.json()
+        answer = read_answer(response)
         for hit in results + answer["citations"]:
             check_hit(hit, doc)
             passage = next((c for c in doc["chunks"] if c["id"] == hit["chunk_id"]), None)

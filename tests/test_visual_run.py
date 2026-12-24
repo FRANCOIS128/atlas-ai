@@ -31,3 +31,28 @@ def test_control_contains_every_scoped_request():
         assert set(row["ranking"]) <= {c["id"] for c in doc["chunks"]}
         assert row["ms"] > 0
         assert all(c["page"] not in doc["ocr_pages"] for c in doc["chunks"])
+
+
+@pytest.mark.parametrize("code,status", [(502, "invalid_citation"), (504, "model_timeout")])
+def test_structured_failure_remains_a_measured_outcome(code, status):
+    import httpx2 as http
+
+    from visual.run import read_answer
+
+    body = {"status": status, "answer": "", "citations": []}
+    assert read_answer(http.Response(code, json=body)) == body
+
+
+def test_recorded_answers_pass_the_live_response_check():
+    import json
+
+    import httpx2 as http
+
+    from visual.protocol import ROOT
+    from visual.run import read_answer
+
+    for pair in (ROOT, ROOT / "recheck"):
+        for arm in ("text", "ocr"):
+            for row in json.loads((pair / f"{arm}.json").read_text())["rows"]:
+                response = http.Response(row["http"], json=row["response"])
+                assert read_answer(response) == row["response"]

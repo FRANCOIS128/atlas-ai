@@ -12,6 +12,8 @@
 
 **Pre-merge access check.** Reproduced editor imports and publication after a role downgrade. The lab now requires an owner through publication and directs retries to the guarded importer. Lint and 50 checks passed. Live browser checks confirmed both highlights, historical access, revocation and text-only operation.
 
+**Pre-merge failure records.** Reproduced lost HTTP status on JSON and plain-text outages. Both now retain HTTP 503 without response content. Lint, 29 tests, both replays, a live answer and an injected database failure through FastAPI passed. All 56 archived responses passed the same schema check.
+
 # Phase 7 — Reproducible delivery
 
 **Status:** 7 of 7 units complete. Phase 6 evaluation remains provisional.
