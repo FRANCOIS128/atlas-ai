@@ -1,0 +1,78 @@
+{
+  "baseline": "d1e0a7338b587a97b8cdbcc0e0fed0f4811b7dfb",
+  "protocol": "nacre-1",
+  "k": 5,
+  "questions": {
+    "A1": [
+      "native",
+      "How many seconds does the Nacre replay buffer store?"
+    ],
+    "A2": [
+      "scan",
+      "How many seconds does the Nacre replay buffer store?"
+    ],
+    "A3": [
+      "table",
+      "What is the Nacre blue channel delay in boost mode, in milliseconds?"
+    ],
+    "A4": [
+      "diagram",
+      "Which way does the Nacre transfer arrow point, from which node to which node?"
+    ],
+    "A5": [
+      "mixed-text",
+      "How many ports does the Nacre panel have?"
+    ],
+    "A6": [
+      "mixed-image",
+      "How many minutes does Nacre run a purge cycle?"
+    ],
+    "A7": [
+      "absent",
+      "How long is the Nacre warranty?"
+    ],
+    "B1": [
+      "native",
+      "How many seconds does the Nacre replay buffer store?"
+    ],
+    "B2": [
+      "scan",
+      "How many seconds does the Nacre replay buffer store?"
+    ],
+    "B3": [
+      "table",
+      "What is the Nacre blue channel delay in boost mode, in milliseconds?"
+    ],
+    "B4": [
+      "diagram",
+      "Which way does the Nacre transfer arrow point, from which node to which node?"
+    ],
+    "B5": [
+      "mixed-text",
+      "How many ports does the Nacre panel have?"
+    ],
+    "B6": [
+      "mixed-image",
+      "How many minutes does Nacre run a purge cycle?"
+    ],
+    "B7": [
+      "absent",
+      "How long is the Nacre warranty?"
+    ]
+  },
+  "limits": {
+    "gain": 3,
+    "page_gain": 3,
+    "regions": 3,
+    "extra_ms": 3000,
+    "build_ms": 60000,
+    "extra_bytes": 131072
+  },
+  "default_limits": {
+    "gain": 6,
+    "page_gain": 6,
+    "regions": 6,
+    "extra_ms": 500,
+    "build_ms": 15000
+  }
+}

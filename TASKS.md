@@ -1,3 +1,15 @@
+# Phase 8 — Optional multimodal experiment
+
+**Status:** 1 of 7 units complete. Phase 7 text retrieval remains the default.
+
+- [x] **1. Freeze the paired protocol** — Locked Phase 7 d1e0a73, 14 requests, the scoring and cost gates before any comparison. Matched both live model digests. Lint and 26 protocol and documentation checks passed.
+- [ ] **2. Original fixtures and text baseline**
+- [ ] **3. Page routing and region citations**
+- [ ] **4. Local OCR**
+- [ ] **5. Local vision eligibility**
+- [ ] **6. Paired evidence and browser checks**
+- [ ] **7. Retention decision and handoff**
+
 # Phase 7 — Reproducible delivery
 
 **Status:** 7 of 7 units complete. Phase 6 evaluation remains provisional.
