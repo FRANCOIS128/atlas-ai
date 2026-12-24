@@ -1,8 +1,19 @@
 # Atlas AI roadmap
 
-All eight phases are planned. Each requires a separate start instruction. The [Phase 1 checklist](../TASKS.md) breaks down the first milestone. Follow the [development rules](../AGENTS.md) throughout.
+The phase branches below record what was delivered. The default branch includes Phases 1–6. Phases 7 and 8 remain separate, with Phase 8 built on the verified Phase 7 tip. See the [task evidence](../TASKS.md) and [development rules](../AGENTS.md).
 
-Keep a modular monolith and a low-cost local path that needs no paid API. Use original, shareable examples only. Treat ingested content as untrusted data. Limit demos to one local user until Phase 5 passes. Public deployment always requires separate authorization.
+| Phase branch | Verified checkpoint | Scope and outstanding evidence |
+| --- | --- | --- |
+| `codex/phase-1` | 40a8eec | Local bilingual questions, exact text lines, conflicts and refusals. |
+| `codex/phase-2` | 3fc51b8 | Versioned documents, text PDFs, DOCX, workers, recovery and historical links. |
+| `codex/phase-3` | 7a9c471 | Interactive reader, streamed progress, persistent conversations and mobile source navigation. |
+| `codex/phase-4` | cd6efa9 | Dense selected on development data. Independent performance remains unmeasured. |
+| `codex/phase-5` | be70b83 | Workspace roles, document grants, candidate filtering and revocation in local tests. No external security certification. |
+| `codex/phase-6` | f0cf965 | Evaluation tooling and provisional smoke report. Human label review 0/96, independent inference and blind judgments pending. |
+| `codex/phase-7` | d1e0a73 | Reproducible local stack, clean checkout, CI and guided demo. Desktop for Mac is the verified environment. |
+| `codex/phase-8` | [Paired comparison](VISUAL_COMPARISON.md) | OCR restricted to generated English pages in a disposable lab. Latency exceeded the on-demand limit on repeat. No general scan support, human validation or VLM measurement. |
+
+All demos use original materials and run on loopback. Treat uploaded content as untrusted. Deployment, publication and spending require separate authorization.
 
 ## Phase 1 — Minimal local RAG
 

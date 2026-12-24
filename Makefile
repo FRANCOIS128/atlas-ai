@@ -177,3 +177,13 @@ visual-engine:
 .PHONY: visual-browser
 visual-browser: visual-engine web-build
 	$(UV) run --locked python -m visual.browser
+
+.PHONY: visual-replay visual-live visual-demo
+visual-replay:
+	$(UV) run --locked python -m visual.delivery
+
+visual-live: visual-engine
+	$(UV) run --locked python -m visual.delivery --live
+
+visual-demo: visual-engine web-build
+	ATLAS_VISUAL_LAB=1 $(UV) run --locked python -m visual.demo

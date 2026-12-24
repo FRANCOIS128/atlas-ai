@@ -28,7 +28,7 @@ Click the numbered sources. [The first manual](examples/finch-r1.md#L5) says “
 
 ## Set up a fresh checkout
 
-Use an authenticated local clone of this private repository. Check out the Phase 7 revision containing this guide. The full stack was tested on Docker Desktop for Mac with Apple M3 Pro and 18 GiB RAM, Compose 2.32.4 and PostgreSQL 16.12 with pgvector 0.8.1. Allow 5 GiB free on the checkout filesystem after model preparation, plus space for Docker images, volumes and the model store. This is a local development setup. Keep it on a trusted machine.
+Use an authenticated local clone of this private repository. Check out the revision containing this guide. The optional OCR experiment lives on the Phase 8 branch. The full stack was tested on Docker Desktop for Mac with Apple M3 Pro and 18 GiB RAM, Compose 2.32.4 and PostgreSQL 16.12 with pgvector 0.8.1. Allow 5 GiB free on the checkout filesystem after model preparation, plus space for Docker images, volumes and the model store. This is a local development setup. Keep it on a trusted machine.
 
 If uv is absent, install the pinned tool in the checkout first.
 
@@ -95,6 +95,41 @@ For a personal installation, use [the full stack instructions](docs/STARTUP.md#f
 
 [CI and local checks](docs/QUALITY.md) distinguish model doubles, browser fixtures and live runs. See the [workflow](.github/workflows/ci.yml), [test evidence](TASKS.md) and [roadmap](docs/ROADMAP.md).
 
+## Optional OCR lab
+
+**OCR stays off in the regular app.** The separate **Nacre** lab uses Apple Vision to transcribe eight image regions from four generated PDFs. It accepts only the fixed fixtures in a disposable workspace. Regular uploads still follow the original text path. No cloud vision service or new model download is involved.
+
+![Nacre evidence and timing comparison](docs/images/nacre-comparison.svg)
+
+Both completed pairs found six additional evidence pages at K=5. OCR added five supported answers and retained all four native successes. All nine supported answers in the OCR arm pointed to the correct regions. Both arms refused the two missing facts.
+
+The first run shown above met the [on-demand rule](docs/VISUAL_PROTOCOL.md). Query p95 rose by 737 ms, indexing took 9.29 s and passage payload grew by 932 bytes. A repeat stopped at warm-up with HTTP 504. After local recovery, the [second complete pair](docs/VISUAL_COMPARISON.md#repeat-and-decision) reproduced the answers but missed the 3 s extra p95 limit by 4.12 s. Keep OCR confined to the disposable experiment. Neither pair met the default thresholds for supported answers, latency or independent review.
+
+A3 failed citation validation even though the correct table value was transcribed. Neither direction was recoverable from the arrow labels. These 14 English development examples have no independent human judgments. VLM inference remains unmeasured. See the [per-category comparison](docs/VISUAL_COMPARISON.md), [source checks](docs/LOCAL_OCR.md) and [project status](docs/ROADMAP.md).
+
+### Repeat the experiment
+
+After `make setup`, use `make visual-replay` on any supported Python setup to regenerate both sets of counts and decisions. It requires no running services, Swift installation or model weights. Use a fresh Compose project and unused ports for live checks. Follow the [local prerequisites](docs/STARTUP.md), prepare both [pinned models](#prepare-the-two-local-models), and install Swift with macOS Vision. These commands assume the default Ollama port unless you export `ATLAS_OLLAMA_PORT` first.
+
+```sh
+export COMPOSE_PROJECT_NAME=atlas_nacre
+export ATLAS_DB_PORT=55838 ATLAS_REDIS_PORT=16438 ATLAS_MINIO_PORT=19138
+make db
+make schema-check
+make visual-live
+make web-setup
+make visual-browser
+make visual-demo
+```
+
+The live command prints a new ignored results directory. Rerun its comparison with `uv run --locked python -m visual.delivery --from-run DIRECTORY`. Keep failures and never replace the archived pair with a better run. Browser checks require Chrome. The demo target sets `ATLAS_VISUAL_LAB=1` for its own process only. Enter a temporary password at the hidden terminal prompt, open the printed loopback URL and sign in as `demo-reader`.
+
+Ask **How many seconds does the Nacre replay buffer store?** Click the citation and enlarge the highlighted scan. The answer should match the original sentence on physical page 1. Then ask **How long is the Nacre warranty?** The guide gives no warranty duration. Press Enter in the terminal to end this disposable demo. Run `make stop` with the same settings to stop the data services.
+
+| Generated original page | Actual browser citation |
+| --- | --- |
+| ![Guide A PDF page one containing the replay specification](docs/images/nacre-page.png) | ![The reader cites and highlights 24 seconds on the scan](docs/images/nacre-reader.png) |
+
 ## Architecture
 
 ```mermaid
@@ -157,7 +192,7 @@ sequenceDiagram
 
 ## Data and permissions
 
-- **Input** supports UTF-8 TXT and Markdown, text PDFs and DOCX up to 1 MiB. Sources use text lines, one-based physical PDF pages, or DOCX sections and blocks. Scanned pages require OCR. Images and handwriting are unsupported.
+- **Input** supports UTF-8 TXT and Markdown, text PDFs and DOCX up to 1 MiB. Sources use text lines, one-based physical PDF pages, or DOCX sections and blocks. The default import path skips scanned pages and does not interpret images or handwriting. The separate [OCR lab](#optional-ocr-lab) accepts only its generated PDFs.
 - **Access** requires an active workspace membership. Owners manage roles and grants. Editors can modify permitted documents. Viewers can ask questions and read allowed sources. Document grants can narrow the workspace role. Collections filter content. Each conversation belongs to its author.
 - **Revocation** applies to later requests, downloads and historical answers. Copies already delivered to a device cannot be withdrawn. Treat all document text as untrusted. Read the [access matrix](docs/ACCESS.md) and [regression limits](docs/PERMISSION_CHECKS.md).
 - **Storage** uses private local volumes. Keep the generated local MinIO settings with the corresponding data. Routine stops preserve them. Never commit credentials, uploads, model weights or volumes.

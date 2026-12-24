@@ -1,0 +1,759 @@
+{
+  "arm": "ocr",
+  "protocol": "b221fd03f36ed31a3d0c552720a81bc146a63f82043111add0ed103a123f0b19",
+  "corpus": "e60d5b951308db48f543d9bcf6d7ed628c92a9a7b2bbd2e87c069f87bfb96009",
+  "docs": {
+    "leaf-a.pdf": {
+      "id": 2,
+      "version_id": 2,
+      "number": 1,
+      "ocr_pages": [],
+      "filename": "leaf-a.pdf",
+      "status": "indexed",
+      "model": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "index_ms": 3238.484,
+      "chunks": [
+        {
+          "filename": "leaf-a.pdf",
+          "id": 2,
+          "position": 1,
+          "section": "",
+          "version_id": 2,
+          "line_start": null,
+          "line_end": null,
+          "page": 1,
+          "block": null,
+          "text": "The Nacre replay buffer stores 24 seconds."
+        }
+      ]
+    },
+    "guide-a.pdf": {
+      "id": 3,
+      "version_id": 3,
+      "number": 1,
+      "ocr_pages": [],
+      "filename": "guide-a.pdf",
+      "status": "indexed",
+      "model": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "index_ms": 22988.967,
+      "chunks": [
+        {
+          "filename": "guide-a.pdf",
+          "id": 3,
+          "position": 1,
+          "section": "",
+          "version_id": 3,
+          "line_start": null,
+          "line_end": null,
+          "page": 4,
+          "block": null,
+          "text": "The Nacre panel has 4 ports."
+        },
+        {
+          "filename": "guide-a.pdf",
+          "id": 4,
+          "position": 2,
+          "section": "",
+          "version_id": 3,
+          "line_start": null,
+          "line_end": null,
+          "page": 5,
+          "block": null,
+          "text": "Store the Nacre case in a dry cabinet."
+        },
+        {
+          "filename": "guide-a.pdf",
+          "id": 5,
+          "position": 3,
+          "section": "OCR transcription | a4fb5ba69e41dc0975f36a4a | Vision confidence 1.00",
+          "version_id": 3,
+          "line_start": null,
+          "line_end": null,
+          "page": 1,
+          "block": null,
+          "text": "The Nacre replay buffer stores 24 seconds."
+        },
+        {
+          "filename": "guide-a.pdf",
+          "id": 6,
+          "position": 4,
+          "section": "OCR transcription | 5a9f4e27102cfb46f1121116 | Vision confidence 1.00",
+          "version_id": 3,
+          "line_start": null,
+          "line_end": null,
+          "page": 2,
+          "block": null,
+          "text": "Nacre channel delay\nChannel  Normal  Boost\nBlue  65ms  36 ms\nAmber  73 ms  48 ms"
+        },
+        {
+          "filename": "guide-a.pdf",
+          "id": 7,
+          "position": 5,
+          "section": "OCR transcription | 7db8627537d1560f6a18918f | Vision confidence 1.00",
+          "version_id": 3,
+          "line_start": null,
+          "line_end": null,
+          "page": 3,
+          "block": null,
+          "text": "Nacre transfer\nINLET  OUTLET"
+        },
+        {
+          "filename": "guide-a.pdf",
+          "id": 8,
+          "position": 6,
+          "section": "OCR transcription | 0bd0f875524e088a8563e980 | Vision confidence 1.00",
+          "version_id": 3,
+          "line_start": null,
+          "line_end": null,
+          "page": 4,
+          "block": null,
+          "text": "Nacre runs a purge cycle for 12 minutes."
+        }
+      ]
+    },
+    "leaf-b.pdf": {
+      "id": 4,
+      "version_id": 4,
+      "number": 1,
+      "ocr_pages": [],
+      "filename": "leaf-b.pdf",
+      "status": "indexed",
+      "model": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "index_ms": 1428.104,
+      "chunks": [
+        {
+          "filename": "leaf-b.pdf",
+          "id": 9,
+          "position": 1,
+          "section": "",
+          "version_id": 4,
+          "line_start": null,
+          "line_end": null,
+          "page": 1,
+          "block": null,
+          "text": "The Nacre replay buffer stores 57 seconds."
+        }
+      ]
+    },
+    "guide-b.pdf": {
+      "id": 5,
+      "version_id": 5,
+      "number": 1,
+      "ocr_pages": [],
+      "filename": "guide-b.pdf",
+      "status": "indexed",
+      "model": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "index_ms": 9928.314,
+      "chunks": [
+        {
+          "filename": "guide-b.pdf",
+          "id": 10,
+          "position": 1,
+          "section": "",
+          "version_id": 5,
+          "line_start": null,
+          "line_end": null,
+          "page": 4,
+          "block": null,
+          "text": "The Nacre panel has 6 ports."
+        },
+        {
+          "filename": "guide-b.pdf",
+          "id": 11,
+          "position": 2,
+          "section": "",
+          "version_id": 5,
+          "line_start": null,
+          "line_end": null,
+          "page": 5,
+          "block": null,
+          "text": "Store the Nacre case in a dry cabinet."
+        },
+        {
+          "filename": "guide-b.pdf",
+          "id": 12,
+          "position": 3,
+          "section": "OCR transcription | f9b13c33090697ea6eee8523 | Vision confidence 1.00",
+          "version_id": 5,
+          "line_start": null,
+          "line_end": null,
+          "page": 1,
+          "block": null,
+          "text": "The Nacre replay buffer stores 57 seconds."
+        },
+        {
+          "filename": "guide-b.pdf",
+          "id": 13,
+          "position": 4,
+          "section": "OCR transcription | a478572e8a6e03105cb85cee | Vision confidence 1.00",
+          "version_id": 5,
+          "line_start": null,
+          "line_end": null,
+          "page": 2,
+          "block": null,
+          "text": "Nacre channel delay\nChannel  Normal  Boost\nBlue  65ms  82 ms\nAmber  73 ms  48 ms"
+        },
+        {
+          "filename": "guide-b.pdf",
+          "id": 14,
+          "position": 5,
+          "section": "OCR transcription | 37397b9d26d52f9bd29af8e4 | Vision confidence 1.00",
+          "version_id": 5,
+          "line_start": null,
+          "line_end": null,
+          "page": 3,
+          "block": null,
+          "text": "Nacre transfer\nINLET  OUTLET"
+        },
+        {
+          "filename": "guide-b.pdf",
+          "id": 15,
+          "position": 6,
+          "section": "OCR transcription | d2945a00574437edb6d0823e | Vision confidence 1.00",
+          "version_id": 5,
+          "line_start": null,
+          "line_end": null,
+          "page": 4,
+          "block": null,
+          "text": "Nacre runs a purge cycle for 35 minutes."
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "A1",
+      "ms": 9697.117,
+      "http": 200,
+      "ranking": [
+        2
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              2
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre replay buffer stores 24 seconds. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 2,
+            "chunk_id": 2,
+            "filename": "leaf-a.pdf",
+            "section": "",
+            "version_id": 2,
+            "line_start": null,
+            "line_end": null,
+            "page": 1,
+            "block": null,
+            "excerpt": "The Nacre replay buffer stores 24 seconds.",
+            "quotes": [
+              "The Nacre replay buffer stores 24 seconds."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "A2",
+      "ms": 15935.161,
+      "http": 200,
+      "ranking": [
+        5,
+        8,
+        6,
+        3,
+        4
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre replay buffer stores 24 seconds. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 3,
+            "chunk_id": 5,
+            "filename": "guide-a.pdf",
+            "section": "OCR transcription | a4fb5ba69e41dc0975f36a4a | Vision confidence 1.00",
+            "version_id": 3,
+            "line_start": null,
+            "line_end": null,
+            "page": 1,
+            "block": null,
+            "excerpt": "The Nacre replay buffer stores 24 seconds.",
+            "quotes": [
+              "The Nacre replay buffer stores 24 seconds."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "A3",
+      "ms": 22149.878,
+      "http": 502,
+      "ranking": [
+        6,
+        5,
+        8,
+        3,
+        7
+      ],
+      "response": {
+        "status": "invalid_citation",
+        "answer": "",
+        "citations": []
+      }
+    },
+    {
+      "id": "A4",
+      "ms": 7262.786,
+      "http": 200,
+      "ranking": [
+        7,
+        3,
+        8,
+        5,
+        4
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "A5",
+      "ms": 13895.382,
+      "http": 200,
+      "ranking": [
+        3,
+        7,
+        4,
+        8,
+        5
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre panel has 4 ports. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 3,
+            "chunk_id": 3,
+            "filename": "guide-a.pdf",
+            "section": "",
+            "version_id": 3,
+            "line_start": null,
+            "line_end": null,
+            "page": 4,
+            "block": null,
+            "excerpt": "The Nacre panel has 4 ports.",
+            "quotes": [
+              "The Nacre panel has 4 ports."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "A6",
+      "ms": 14630.76,
+      "http": 200,
+      "ranking": [
+        8,
+        3,
+        7,
+        4,
+        5
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "Nacre runs a purge cycle for 12 minutes. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 3,
+            "chunk_id": 8,
+            "filename": "guide-a.pdf",
+            "section": "OCR transcription | 0bd0f875524e088a8563e980 | Vision confidence 1.00",
+            "version_id": 3,
+            "line_start": null,
+            "line_end": null,
+            "page": 4,
+            "block": null,
+            "excerpt": "Nacre runs a purge cycle for 12 minutes.",
+            "quotes": [
+              "Nacre runs a purge cycle for 12 minutes."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "A7",
+      "ms": 7475.673,
+      "http": 200,
+      "ranking": [
+        3,
+        4,
+        8,
+        7,
+        5
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              3
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "B1",
+      "ms": 9729.888,
+      "http": 200,
+      "ranking": [
+        9
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              4
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre replay buffer stores 57 seconds. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 4,
+            "chunk_id": 9,
+            "filename": "leaf-b.pdf",
+            "section": "",
+            "version_id": 4,
+            "line_start": null,
+            "line_end": null,
+            "page": 1,
+            "block": null,
+            "excerpt": "The Nacre replay buffer stores 57 seconds.",
+            "quotes": [
+              "The Nacre replay buffer stores 57 seconds."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "B2",
+      "ms": 14400.18,
+      "http": 200,
+      "ranking": [
+        12,
+        15,
+        13,
+        10,
+        11
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre replay buffer stores 57 seconds. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 5,
+            "chunk_id": 12,
+            "filename": "guide-b.pdf",
+            "section": "OCR transcription | f9b13c33090697ea6eee8523 | Vision confidence 1.00",
+            "version_id": 5,
+            "line_start": null,
+            "line_end": null,
+            "page": 1,
+            "block": null,
+            "excerpt": "The Nacre replay buffer stores 57 seconds.",
+            "quotes": [
+              "The Nacre replay buffer stores 57 seconds."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "B3",
+      "ms": 16175.467,
+      "http": 200,
+      "ranking": [
+        13,
+        12,
+        15,
+        14,
+        10
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre blue channel delay in boost mode is 82 milliseconds. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 5,
+            "chunk_id": 13,
+            "filename": "guide-b.pdf",
+            "section": "OCR transcription | a478572e8a6e03105cb85cee | Vision confidence 1.00",
+            "version_id": 5,
+            "line_start": null,
+            "line_end": null,
+            "page": 2,
+            "block": null,
+            "excerpt": "Nacre channel delay\nChannel  Normal  Boost\nBlue  65ms  82 ms\nAmber  73 ms  48 ms",
+            "quotes": [
+              "Blue  65ms  82 ms"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "B4",
+      "ms": 6600.681,
+      "http": 200,
+      "ranking": [
+        14,
+        10,
+        15,
+        12,
+        11
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    },
+    {
+      "id": "B5",
+      "ms": 13012.411,
+      "http": 200,
+      "ranking": [
+        10,
+        14,
+        11,
+        15,
+        12
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "The Nacre panel has 6 ports. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 5,
+            "chunk_id": 10,
+            "filename": "guide-b.pdf",
+            "section": "",
+            "version_id": 5,
+            "line_start": null,
+            "line_end": null,
+            "page": 4,
+            "block": null,
+            "excerpt": "The Nacre panel has 6 ports.",
+            "quotes": [
+              "The Nacre panel has 6 ports."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "B6",
+      "ms": 14398.315,
+      "http": 200,
+      "ranking": [
+        15,
+        12,
+        10,
+        14,
+        11
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "answered",
+        "answer": "Nacre runs a purge cycle for 35 minutes. [1]",
+        "citations": [
+          {
+            "source_id": 1,
+            "document_id": 5,
+            "chunk_id": 15,
+            "filename": "guide-b.pdf",
+            "section": "OCR transcription | d2945a00574437edb6d0823e | Vision confidence 1.00",
+            "version_id": 5,
+            "line_start": null,
+            "line_end": null,
+            "page": 4,
+            "block": null,
+            "excerpt": "Nacre runs a purge cycle for 35 minutes.",
+            "quotes": [
+              "Nacre runs a purge cycle for 35 minutes."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "B7",
+      "ms": 6945.582,
+      "http": 200,
+      "ranking": [
+        10,
+        15,
+        11,
+        12,
+        14
+      ],
+      "response": {
+        "retrieval": {
+          "options": {
+            "strategy": "dense",
+            "document_ids": [
+              5
+            ],
+            "top_k": 5
+          },
+          "used": "dense",
+          "degraded": null
+        },
+        "status": "insufficient_evidence",
+        "answer": "The sources do not cover this question.",
+        "citations": []
+      }
+    }
+  ],
+  "database": [
+    "16.2",
+    "0.6.2"
+  ],
+  "models": {
+    "qwen3-embedding:0.6b": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "qwen3:4b-instruct": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"
+  }
+}

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 680" role="img" aria-labelledby="title description" font-family="sans-serif">
+<title id="title">Nacre paired results with and without OCR</title>
+<desc id="description">Each block represents one question. Fewer wrong refusals and shorter times are better.</desc>
+<rect width="1024" height="680" rx="20" fill="#f5f8fc"/>
+<rect x="28" y="130" width="636" height="450" rx="16" fill="white"/>
+<rect x="678" y="130" width="318" height="450" rx="16" fill="#e7eef7"/>
+<text x="46" y="42" fill="#00766a" text-anchor="start" font-size="16" font-weight="700">NACRE    /    FIRST RUN    /    14 PAIRED REQUESTS</text>
+<text x="46" y="93" fill="#142742" text-anchor="start" font-size="38" font-weight="700">What OCR changed</text>
+<circle cx="693" cy="81" r="8" fill="#5266bd"/>
+<text x="709" y="88" fill="#5266bd" text-anchor="start" font-size="18" font-weight="700">Text only</text>
+<circle cx="837" cy="81" r="8" fill="#00766a"/>
+<text x="853" y="88" fill="#00766a" text-anchor="start" font-size="18" font-weight="700">Text + OCR</text>
+<text x="50" y="169" fill="#142742" text-anchor="start" font-size="22" font-weight="700">Evidence and answers</text>
+<text x="640" y="168" fill="#495e73" text-anchor="end" font-size="16" font-weight="400">One block per question</text>
+<text x="50" y="228" fill="#142742" text-anchor="start" font-size="18" font-weight="600">Page hits at 5</text>
+<path d="M268 210h288" stroke="#e3e9f0" stroke-width="15" stroke-dasharray="20 4"/>
+<path d="M268 210h144" stroke="#5266bd" stroke-width="15" stroke-dasharray="20 4"/>
+<text x="640" y="216" fill="#5266bd" text-anchor="end" font-size="18" font-weight="700">6/12</text>
+<path d="M268 234h288" stroke="#e3e9f0" stroke-width="15" stroke-dasharray="20 4"/>
+<path d="M268 234h288" stroke="#00766a" stroke-width="15" stroke-dasharray="20 4"/>
+<text x="640" y="240" fill="#00766a" text-anchor="end" font-size="18" font-weight="700">12/12</text>
+<text x="50" y="306" fill="#142742" text-anchor="start" font-size="18" font-weight="600">Supported answers</text>
+<path d="M268 288h288" stroke="#e3e9f0" stroke-width="15" stroke-dasharray="20 4"/>
+<path d="M268 288h96" stroke="#5266bd" stroke-width="15" stroke-dasharray="20 4"/>
+<text x="640" y="294" fill="#5266bd" text-anchor="end" font-size="18" font-weight="700">4/12</text>
+<path d="M268 312h288" stroke="#e3e9f0" stroke-width="15" stroke-dasharray="20 4"/>
+<path d="M268 312h216" stroke="#00766a" stroke-width="15" stroke-dasharray="20 4"/>
+<text x="640" y="318" fill="#00766a" text-anchor="end" font-size="18" font-weight="700">9/12</text>
+<text x="50" y="384" fill="#142742" text-anchor="start" font-size="18" font-weight="600">Located evidence</text>
+<path d="M268 366h288" stroke="#e3e9f0" stroke-width="15" stroke-dasharray="20 4"/>
+<path d="M268 366h96" stroke="#5266bd" stroke-width="15" stroke-dasharray="20 4"/>
+<text x="640" y="372" fill="#5266bd" text-anchor="end" font-size="18" font-weight="700">4/12</text>
+<path d="M268 390h288" stroke="#e3e9f0" stroke-width="15" stroke-dasharray="20 4"/>
+<path d="M268 390h216" stroke="#00766a" stroke-width="15" stroke-dasharray="20 4"/>
+<text x="640" y="396" fill="#00766a" text-anchor="end" font-size="18" font-weight="700">9/12</text>
+<text x="50" y="462" fill="#142742" text-anchor="start" font-size="18" font-weight="600">Wrong refusals</text>
+<path d="M268 444h288" stroke="#e3e9f0" stroke-width="15" stroke-dasharray="20 4"/>
+<path d="M268 444h192" stroke="#5266bd" stroke-width="15" stroke-dasharray="20 4"/>
+<text x="640" y="450" fill="#5266bd" text-anchor="end" font-size="18" font-weight="700">8/12</text>
+<path d="M268 468h288" stroke="#e3e9f0" stroke-width="15" stroke-dasharray="20 4"/>
+<path d="M268 468h48" stroke="#00766a" stroke-width="15" stroke-dasharray="20 4"/>
+<text x="640" y="474" fill="#00766a" text-anchor="end" font-size="18" font-weight="700">2/12</text>
+<text x="50" y="540" fill="#142742" text-anchor="start" font-size="18" font-weight="600">Correct refusals</text>
+<path d="M268 522h48" stroke="#e3e9f0" stroke-width="15" stroke-dasharray="20 4"/>
+<path d="M268 522h48" stroke="#5266bd" stroke-width="15" stroke-dasharray="20 4"/>
+<text x="640" y="528" fill="#5266bd" text-anchor="end" font-size="18" font-weight="700">2/2</text>
+<path d="M268 546h48" stroke="#e3e9f0" stroke-width="15" stroke-dasharray="20 4"/>
+<path d="M268 546h48" stroke="#00766a" stroke-width="15" stroke-dasharray="20 4"/>
+<text x="640" y="552" fill="#00766a" text-anchor="end" font-size="18" font-weight="700">2/2</text>
+<text x="704" y="169" fill="#142742" text-anchor="start" font-size="22" font-weight="700">Time per operation</text>
+<text x="704" y="219" fill="#495e73" text-anchor="start" font-size="18" font-weight="600">Query p50</text>
+<text x="704" y="259" fill="#5266bd" text-anchor="start" font-size="27" font-weight="700">0.59 s</text>
+<text x="848" y="259" fill="#00766a" text-anchor="start" font-size="27" font-weight="700">1.92 s</text>
+<text x="704" y="327" fill="#495e73" text-anchor="start" font-size="18" font-weight="600">Query p95</text>
+<text x="704" y="367" fill="#5266bd" text-anchor="start" font-size="27" font-weight="700">2.45 s</text>
+<text x="848" y="367" fill="#00766a" text-anchor="start" font-size="27" font-weight="700">3.19 s</text>
+<text x="704" y="435" fill="#495e73" text-anchor="start" font-size="18" font-weight="600">Import all four PDFs</text>
+<text x="704" y="475" fill="#5266bd" text-anchor="start" font-size="27" font-weight="700">5.22 s</text>
+<text x="848" y="475" fill="#00766a" text-anchor="start" font-size="27" font-weight="700">9.29 s</text>
+<text x="704" y="526" fill="#495e73" text-anchor="start" font-size="17" font-weight="400">At this sample size, p95 is</text>
+<text x="704" y="549" fill="#495e73" text-anchor="start" font-size="17" font-weight="400">the slowest response.</text>
+<text x="46" y="620" fill="#142742" text-anchor="start" font-size="18" font-weight="600">OCR citation validation failed on A3.</text>
+<text x="46" y="650" fill="#495e73" text-anchor="start" font-size="17" font-weight="400">Automatic checks on original examples. Human review pending. No VLM run.</text>
+</svg>

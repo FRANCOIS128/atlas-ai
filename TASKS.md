@@ -1,6 +1,6 @@
 # Phase 8 — Optional multimodal experiment
 
-**Status:** 6 of 7 units complete. Phase 7 text retrieval remains the default.
+**Status:** 7 of 7 units complete. Phase 7 text retrieval remains the default.
 
 - [x] **1. Freeze the paired protocol** — Locked Phase 7 d1e0a73, 14 requests, the scoring and cost gates before any comparison. Matched both live model digests. Lint and 26 protocol and documentation checks passed.
 - [x] **2. Original fixtures and text baseline** — Verified the four deterministic Nacre PDF digests and all 14 cases. Real authenticated text control produced four answers and ten refusals. Docker API returned 500, so the paired runs use isolated native PostgreSQL 16.2, pgvector 0.6.2 and MinIO on loopback. Migrations, lint and seven visual tests passed. No human review.
@@ -8,7 +8,7 @@
 - [x] **4. Local OCR** — Ran Apple Vision revision 3 locally on eight crops. Blank and stripe probes were withheld. Nine answers, four refusals and one rejected citation remain in the 14-row run. All nine returned previews matched their labeled page and region. Real Ollama and storage, 22 visual and 25 guide checks passed. See docs/LOCAL_OCR.md.
 - [x] **5. Local vision eligibility** — The live Ollama catalog contained no local vision generator. The real crops differ but both yield identical node names. Checked Blue / Boost delays and units independently from answers. Timeout left OCR available. Lint and 29 checks passed. VLM inference and benefits remain unmeasured.
 - [x] **6. Paired evidence and browser checks** — Recomputed page hits 6 to 12 and supported localized answers 4 to 9 of 12. Preserved the A3 validation failure. The pre-build reader timed out at login. After rebuilding, live browser tests verified both editions, zoom, rotated highlights, old citations, denial and the disabled path. Lint, 71 checks, 30 Node cases and three browser smoke scripts passed. See docs/VISUAL_COMPARISON.md.
-- [ ] **7. Retention decision and handoff**
+- [x] **7. Retention decision and handoff** — Kept ordinary uploads text-only. The first pair qualified on demand. One repeat timed out during warm-up (504), then a fresh loopback model process reproduced every answer with a 7124 ms p95 increase, over budget. Archived both complete pairs. Lint, 81 visual and guide checks, 150 unit checks and offline replays passed. Playwright signed in to the disposable viewer demo, opened the 24-second scan and confirmed a warranty refusal. No human labels or VLM results.
 
 # Phase 7 — Reproducible delivery
 
