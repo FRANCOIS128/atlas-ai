@@ -170,6 +170,113 @@ function OriginalFile({ path, filename }: { path: string; filename: string }) {
   );
 }
 
+function isOcr(p: Passage | Citation) {
+  return !!p.page && p.section.startsWith("OCR transcription | ");
+}
+
+function OcrPage({
+  cite,
+  unavailable,
+}: {
+  cite: Citation;
+  unavailable: (message: string) => void;
+}) {
+  const [image, setImage] = useState<{ url: string; x: number; y: number }>();
+  const [zoom, setZoom] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const [, region, quality] = cite.section.split(" | ");
+  const confidence = /^Vision confidence (0\.\d{2}|1\.00)$/.exec(quality)?.[1];
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let url: string | undefined;
+    const path = `/visual/${cite.document_id}/${cite.version_id}/${cite.chunk_id}`;
+    async function load() {
+      const res = await request(path, { signal, cache: "no-store" });
+      if ([401, 403, 404, 410].includes(res.status)) {
+        unavailable("版本已不可用");
+        return;
+      }
+      if (!res.ok || res.headers.get("content-type") !== "image/png")
+        throw new Error();
+      const meta = JSON.parse(res.headers.get("x-atlas-region") ?? "null");
+      if (
+        !meta ||
+        meta.document_id !== cite.document_id ||
+        meta.version_id !== cite.version_id ||
+        meta.chunk_id !== cite.chunk_id ||
+        meta.page !== cite.page ||
+        meta.method !== "ocr" ||
+        meta.id !== region
+      )
+        throw new Error();
+      const [left, top, right, bottom] = meta.display_box;
+      if (!(
+        0 <= left &&
+        left < right &&
+        right <= meta.width &&
+        0 <= top &&
+        top < bottom &&
+        bottom <= meta.height
+      ))
+        throw new Error();
+      const blob = await res.blob();
+      signal.throwIfAborted();
+      url = URL.createObjectURL(blob);
+      setImage({
+        url,
+        x: (left + right) / (2 * meta.width),
+        y: (top + bottom) / (2 * meta.height),
+      });
+    }
+    load().catch(() => {
+      if (!signal.aborted) unavailable("无法核对原页");
+    });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [cite, region, unavailable]);
+
+  useEffect(() => {
+    const el = frame.current;
+    if (el && image) {
+      el.scrollLeft = zoom ? el.scrollWidth * image.x - el.clientWidth / 2 : 0;
+      el.scrollTop = zoom ? el.scrollHeight * image.y - el.clientHeight / 2 : 0;
+    }
+  }, [image, zoom]);
+
+  if (!image) return <div role="status">正在核对原页…</div>;
+  return (
+    <figure className="ocr-proof">
+      <figcaption>
+        PDF 原页 · {location(cite)}
+        <span>{zoom ? "点击缩小" : "点击放大"}</span>
+      </figcaption>
+      <div className="ocr-frame" ref={frame}>
+        <button
+          className="ocr-zoom"
+          aria-label="放大原页"
+          aria-pressed={zoom}
+          onClick={() => setZoom(!zoom)}
+        >
+          <img
+            className="ocr-page"
+            src={image.url}
+            alt={`${location(cite)}，橙色标出引用区域`}
+            onError={() => unavailable("无法核对原页")}
+            onLoad={() => frame.current?.scrollIntoView({ block: "center" })}
+          />
+        </button>
+      </div>
+      <div>
+        OCR 转录可能有误，请对照高亮区域。
+        {confidence && `识别置信度 ${confidence}`}
+      </div>
+    </figure>
+  );
+}
+
 function Preview({ cite }: { cite: Citation }) {
   const [data, loaded] = useState<Context>();
   const [issue, failed] = useState("");
@@ -220,11 +327,18 @@ function Preview({ cite }: { cite: Citation }) {
       <div className="empty" role="status">
         <h2>{issue}</h2>
         <p>
-          {issue === "连接失败"
-            ? "请检查本机服务后重试。"
-            : "无法读取当时的文档版本，未替换为其他版本。"}
+          {issue === "版本已不可用"
+            ? "无法读取当时的文档版本，未替换为其他版本。"
+            : "请检查本机服务后重试。"}
         </p>
-        <button onClick={() => refresh((n) => n + 1)}>重新核对</button>
+        <button
+          onClick={() => {
+            loaded(undefined);
+            refresh((n) => n + 1);
+          }}
+        >
+          重新核对
+        </button>
       </div>
     );
   if (!data)
@@ -248,7 +362,10 @@ function Preview({ cite }: { cite: Citation }) {
         {data.passages.map((p, i) => (
           <Fragment key={p.id}>
             {p.section && p.section !== data.passages[i - 1]?.section && (
-              <h3>{p.section}</h3>
+              <h3>{isOcr(p) ? "OCR 转录 · " + location(p) : p.section}</h3>
+            )}
+            {p.id === cite.chunk_id && isOcr(cite) && (
+              <OcrPage cite={cite} unavailable={failed} />
             )}
             {p.id === cite.chunk_id ? (
               <p className="evidence" ref={anchor}>
@@ -344,7 +461,13 @@ export function Reader({
             </div>
           ) : (
             <Preview
-              key={selection.entry.id + "." + selection.index}
+              key={[
+                selection.entry.id,
+                selection.index,
+                cite.document_id,
+                cite.version_id,
+                cite.chunk_id,
+              ].join(".")}
               cite={cite}
             />
           )}

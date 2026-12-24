@@ -173,3 +173,7 @@ visual-engine:
 	@command -v swiftc >/dev/null || { echo "The local OCR experiment requires macOS with Swift and Vision."; exit 1; }
 	mkdir -p .cache
 	swiftc visual/recognize.swift -o .cache/nacre-vision
+
+.PHONY: visual-browser
+visual-browser: visual-engine web-build
+	$(UV) run --locked python -m visual.browser

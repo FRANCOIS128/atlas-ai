@@ -71,6 +71,7 @@ async function proxy(
       "retry-after",
       "x-atlas-retrieval",
       "x-atlas-degraded",
+      "x-atlas-region",
     ]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);

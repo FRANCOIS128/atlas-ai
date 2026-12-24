@@ -14,9 +14,9 @@ from scripts.sandbox import credentials, isolated_database
 
 
 @contextmanager
-def workspace(settings=None):
+def workspace(settings=None, *, visual_lab=False):
     database = isolated_database() if settings is None else nullcontext(settings)
-    with database as active, api(active) as backend:
+    with database as active, api(active, visual_lab=visual_lab) as backend:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]

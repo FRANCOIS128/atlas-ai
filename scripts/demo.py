@@ -24,14 +24,15 @@ UNSUPPORTED = "Finch Recorder 的退款期限是多少天？"
 
 
 @contextmanager
-def api(settings: Settings):
+def api(settings: Settings, *, visual_lab=False):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     env = dict(
         os.environ, ATLAS_DB_NAME=settings.db_name, ATLAS_PORT=str(port), ATLAS_LOG_LEVEL="WARNING"
     )
-    server = subprocess.Popen([sys.executable, "-m", "atlas.main"], env=env)
+    module = "visual.serve" if visual_lab else "atlas.main"
+    server = subprocess.Popen([sys.executable, "-m", module], env=env)
     try:
         with http.Client(
             base_url=f"http://127.0.0.1:{port}",

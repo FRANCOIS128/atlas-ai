@@ -1,13 +1,13 @@
 # Phase 8 — Optional multimodal experiment
 
-**Status:** 5 of 7 units complete. Phase 7 text retrieval remains the default.
+**Status:** 6 of 7 units complete. Phase 7 text retrieval remains the default.
 
 - [x] **1. Freeze the paired protocol** — Locked Phase 7 d1e0a73, 14 requests, the scoring and cost gates before any comparison. Matched both live model digests. Lint and 26 protocol and documentation checks passed.
 - [x] **2. Original fixtures and text baseline** — Verified the four deterministic Nacre PDF digests and all 14 cases. Real authenticated text control produced four answers and ten refusals. Docker API returned 500, so the paired runs use isolated native PostgreSQL 16.2, pgvector 0.6.2 and MinIO on loopback. Migrations, lint and seven visual tests passed. No human review.
 - [x] **3. Page routing and region citations** — Added a bounded optional router with unrotated PDF points, display rectangles, immutable source IDs and no-store previews. Verified highlights at rotation, mixed-page deduplication, old versions, denial during rendering, logout and deletion. Lint and 26 checks passed with real storage and test embeddings.
 - [x] **4. Local OCR** — Ran Apple Vision revision 3 locally on eight crops. Blank and stripe probes were withheld. Nine answers, four refusals and one rejected citation remain in the 14-row run. All nine returned previews matched their labeled page and region. Real Ollama and storage, 22 visual and 25 guide checks passed. See docs/LOCAL_OCR.md.
 - [x] **5. Local vision eligibility** — The live Ollama catalog contained no local vision generator. The real crops differ but both yield identical node names. Checked Blue / Boost delays and units independently from answers. Timeout left OCR available. Lint and 29 checks passed. VLM inference and benefits remain unmeasured.
-- [ ] **6. Paired evidence and browser checks**
+- [x] **6. Paired evidence and browser checks** — Recomputed page hits 6 to 12 and supported localized answers 4 to 9 of 12. Preserved the A3 validation failure. The pre-build reader timed out at login. After rebuilding, live browser tests verified both editions, zoom, rotated highlights, old citations, denial and the disabled path. Lint, 71 checks, 30 Node cases and three browser smoke scripts passed. See docs/VISUAL_COMPARISON.md.
 - [ ] **7. Retention decision and handoff**
 
 # Phase 7 — Reproducible delivery
