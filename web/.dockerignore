@@ -1,0 +1,10 @@
+**
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!app/**/*.ts
+!app/**/*.tsx
+!app/**/*.css
+!app/icon.svg
+!lib/**/*.ts

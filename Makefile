@@ -47,7 +47,17 @@ migrate:
 	$(UV) run --locked alembic upgrade head
 
 stop:
-	docker compose --profile worker stop worker redis minio db
+	docker compose --profile stack stop
+
+.PHONY: stack stack-status stack-stop
+stack: check-uv
+	$(UV) run --locked python -m scripts.local_store init
+	docker compose --profile stack up -d --build --wait --wait-timeout 240
+
+stack-status:
+	docker compose --profile stack ps -a
+
+stack-stop: stop
 
 .PHONY: test-real
 test-real:

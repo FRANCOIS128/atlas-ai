@@ -1,5 +1,12 @@
 **
 !pyproject.toml
 !uv.lock
-!atlas/
 !atlas/*.py
+!alembic.ini
+!migrations/*.py
+!migrations/versions/*.py
+!scripts/account.py
+!scripts/container_runtime.py
+!evaluation/protocol.py
+!evaluation/freeze.json
+!evaluation/freeze.sha256

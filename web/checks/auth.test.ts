@@ -18,6 +18,43 @@ function send(headers: Record<string, string>) {
   );
 }
 
+test("only container mode routes to api:8000 and accepts mapped loopback ports", async (t) => {
+  const previous = process.env;
+  process.env = { ...previous, ATLAS_PORT: "8123", ATLAS_CONTAINER_WEB: "0" };
+  t.after(() => {
+    process.env = previous;
+  });
+  const upstream = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(),
+  );
+  await send(sameOrigin);
+  assert.equal(
+    String(upstream.mock.calls[0].arguments[0]),
+    "http://127.0.0.1:8123/auth/login",
+  );
+  process.env.ATLAS_CONTAINER_WEB = "1";
+  const mapped = {
+    ...sameOrigin,
+    host: "127.0.0.1:3102",
+    origin: "http://127.0.0.1:3102",
+  };
+  await send(mapped);
+  assert.equal(
+    String(upstream.mock.calls[1].arguments[0]),
+    "http://api:8000/auth/login",
+  );
+  for (const headers of [
+    { ...mapped, host: "api:8000", origin: "http://api:8000" },
+    { ...mapped, origin: sameOrigin.origin },
+    { ...mapped, "X-Atlas-CSRF": "0" },
+  ]) {
+    assert.equal((await send(headers)).status, 403);
+  }
+  assert.equal(upstream.mock.callCount(), 2);
+});
+
 test("rejects unsafe proxy requests before contacting the API", async (t) => {
   const upstream = t.mock.method(
     globalThis,

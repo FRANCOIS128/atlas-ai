@@ -5,5 +5,11 @@ COPY pyproject.toml uv.lock ./
 RUN python -m pip install --no-cache-dir uv==0.14.0 \
     && uv sync --locked --no-dev --no-cache
 COPY atlas/*.py ./atlas/
+COPY alembic.ini ./
+COPY migrations/env.py ./migrations/
+COPY migrations/versions/*.py ./migrations/versions/
+COPY scripts/account.py scripts/container_runtime.py ./scripts/
+COPY evaluation/protocol.py evaluation/freeze.json evaluation/freeze.sha256 ./evaluation/
+ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 USER nobody
 CMD ["/app/.venv/bin/python", "-m", "atlas.worker"]

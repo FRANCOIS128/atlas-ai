@@ -9,7 +9,8 @@ async function proxy(
     "x-content-type-options": "nosniff",
   });
   const { path } = await params;
-  const port = Number(process.env.ATLAS_PORT || 8000);
+  const container = process.env.ATLAS_CONTAINER_WEB === "1";
+  const port = container ? 8000 : Number(process.env.ATLAS_PORT || 8000);
   if (
     !Number.isInteger(port) ||
     port < 1 ||
@@ -32,7 +33,8 @@ async function proxy(
   ) {
     return new Response(null, { status: 403, headers: responseHeaders });
   }
-  const target = new URL("http://127.0.0.1:" + port + "/" + path.join("/"));
+  const upstreamHost = container ? "api" : "127.0.0.1";
+  const target = new URL(`http://${upstreamHost}:${port}/${path.join("/")}`);
   target.search = request.nextUrl.search;
   const headers = new Headers();
   if (csrf === "1") headers.set("x-atlas-csrf", csrf);

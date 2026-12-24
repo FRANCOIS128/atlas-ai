@@ -37,3 +37,23 @@ Run migrations only on an empty local project or a library prepared for an upgra
 | Node or npm unavailable | The web container supplies both. Host builds, TypeScript tests and browser checks require a local installation. |
 
 The checks do not pull models, stop processes, clear data or apply migrations. Port checks are point-in-time observations. A different process can still claim a port before launch.
+
+## Full stack on Docker Desktop
+
+Use a fresh local project with unused ports and a loopback Ollama already running. These commands replace the separate database, migration, API, worker and web startup commands for this path.
+
+```sh
+make setup
+make doctor
+make stack
+make stack-status
+docker compose --profile stack exec api python -m scripts.account local-steward --personal-owner
+```
+
+Provision the owner only once for a new personal library. Open [the local reader](http://127.0.0.1:3000) and sign in. Use the mapped `PORT` if changed. `make stack-stop` asks the processes to exit gracefully and keeps named volumes. Restart with `make stack` in the same project. Never remove volumes or the local MinIO settings as part of a routine stop.
+
+Compose uses project-specific networks. The reader shares only its reader network with the API. The API joins the data network for PostgreSQL, Redis and MinIO. Only 127.0.0.1 ports are published. The reader authenticates through a same-origin proxy with a fixed internal API destination. Its health probe calls the proxied readiness endpoint. The API and worker run as unprivileged users. The worker has 150 seconds to finish a task on shutdown. If interrupted, follow the [import recovery instructions](../README.md#background-imports).
+
+PostgreSQL and Redis must pass health checks. The one-shot migration service verifies authenticated MinIO access and model identity, then applies Alembic. Exit code zero is expected. On failure inspect `docker compose --profile stack logs --tail 40 migrate`. The API probes migrated tables and the worker checks its own Celery control response. A busy single-process worker can delay that response. Review service status before retrying. These probes cannot guarantee long-term model availability.
+
+API and worker call `host.docker.internal` through Docker Desktop to reach the host model server. Keep Ollama bound to 127.0.0.1. A Linux bridge gateway may have no route to the host loopback listener. Use the documented host API, worker and reader workflow in that case. Do not change the model bind address or use host networking. The full container workflow was validated on Docker Desktop for Mac.
