@@ -8,6 +8,7 @@
 - [x] **4. Quality gates and CI** — Split the read-only workflow into unit, integration and reader jobs. Locally passed 117 unit, 133 integration and 44 permission checks, 30 Node checks, TypeScript, production build and all three Playwright smoke scripts. Three opt-in live cases are separate. A deliberately closed Redis port produced a failing diagnostic. See docs/QUALITY.md.
 - [x] **5. Experiment reproduction** — Replayed the Phase 4 rankings and summary and the Phase 6 provisional summary byte for byte. One new live run matched all eight statuses, ranked lists and answers and all six returned citations. Retained both validation failures. 124 offline tests and 55 focused checks passed. See docs/REPRODUCE.md.
 - [x] **6. Reader documentation and live walkthrough** — Reworked the reader guide with an actual 1440 by 880 Playwright capture, local setup, architecture, two sequences and a timed demo script. Verified both English highlights and the refusal in a separate browser context. The PNG contains no text or EXIF metadata. All 145 offline checks passed, including 21 navigation and source checks.
+  - **CI guide correction.** The clean checkout audit found a stale unit job command. The new comparison failed against the old guide and passed after documenting `make replay`. Lint, all 22 guide checks and the offline replay passed.
 - [ ] **7. Clean checkout acceptance**
 
 # Phase 6 — Independent evaluation

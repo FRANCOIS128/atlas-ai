@@ -4,7 +4,7 @@ The [push and pull request workflow](../.github/workflows/ci.yml) uses disposabl
 
 | Job | Commands in order | Boundaries |
 | --- | --- | --- |
-| unit | `make setup`, `make lint`, `make test-unit`, `make evaluation-report` | No services needed. Includes offline provisional replay. |
+| unit | `make setup`, `make lint`, `make test-unit`, `make replay` | No services needed. Replays the development rankings and both provisional smoke records. |
 | integration | `make setup`, `make db`, `make schema-check`, `make test-integration`, `make permission-check` | Fresh database services and real migrations. Python tests include worker processes and local model doubles. Three opt-in live cases stay skipped here. |
 | reader | `make web-setup`, `make web-types`, `make web-tests`, `make web-build`, `make setup`, `make db`, `make schema-check`, `make browser-smoke` | Node, locked Playwright and installed Chrome. Production Next.js, isolated FastAPI login and persistence, plus controlled network and citation fixtures. |
 

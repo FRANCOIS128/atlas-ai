@@ -37,3 +37,14 @@ def test_demo_links_point_at_the_quoted_source_lines():
         link = re.search(rf"\((examples/finch-{edition}.md)#L(\d+)\)", document)
         line = Path(link[1]).read_text().splitlines()[int(link[2]) - 1]
         assert edition.upper() in line and f"{seconds} seconds" in line
+
+
+def test_unit_job_commands_match_the_quality_guide():
+    guide = Path("docs/QUALITY.md").read_text(encoding="utf-8")
+    row = next(line for line in guide.splitlines() if line.startswith("| unit |"))
+    workflow = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
+    job = re.split(
+        r"^  [\w-]+:", workflow.split("\n  unit:\n", 1)[1], maxsplit=1, flags=re.MULTILINE
+    )[0]
+    commands = re.findall(r"\bmake [a-z][a-z0-9-]+", job)
+    assert commands and re.findall(r"`(make [^`]+)`", row) == commands
