@@ -10,6 +10,8 @@
 - [x] **6. Paired evidence and browser checks** — Recomputed page hits 6 to 12 and supported localized answers 4 to 9 of 12. Preserved the A3 validation failure. The pre-build reader timed out at login. After rebuilding, live browser tests verified both editions, zoom, rotated highlights, old citations, denial and the disabled path. Lint, 71 checks, 30 Node cases and three browser smoke scripts passed. See docs/VISUAL_COMPARISON.md.
 - [x] **7. Retention decision and handoff** — Kept ordinary uploads text-only. The first pair qualified on demand. One repeat timed out during warm-up (504), then a fresh loopback model process reproduced every answer with a 7124 ms p95 increase, over budget. Archived both complete pairs. Lint, 81 visual and guide checks, 150 unit checks and offline replays passed. Playwright signed in to the disposable viewer demo, opened the 24-second scan and confirmed a warranty refusal. No human labels or VLM results.
 
+**Pre-merge access check.** Reproduced editor imports and publication after a role downgrade. The lab now requires an owner through publication and directs retries to the guarded importer. Lint and 50 checks passed. Live browser checks confirmed both highlights, historical access, revocation and text-only operation.
+
 # Phase 7 — Reproducible delivery
 
 **Status:** 7 of 7 units complete. Phase 6 evaluation remains provisional.

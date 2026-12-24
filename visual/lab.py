@@ -3,18 +3,19 @@
 import sys
 from hashlib import sha256
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from atlas.access import role, visible
-from atlas.auth import library_access
+from atlas.auth import Actor, library_access, require_session
 from atlas.collections import require_collection
 from atlas.database import Document, DocumentVersion
-from atlas.documents import add_chunks, get_document, index_and_report, read_file
+from atlas.documents import add_chunks, get_document, info, read_file, retry
 from atlas.main import create_app
-from atlas.retrieval import DB
+from atlas.retrieval import DB, index_document
 from visual import ocr, preview
 from visual.corpus import manifest
 from visual.run import execute
@@ -23,12 +24,28 @@ router = APIRouter(prefix="/visual", dependencies=[Depends(library_access)])
 PROCESSOR = "pdf-vision3-v1"
 
 
+def require_owner(db):
+    if role(db) != "owner":
+        raise HTTPException(403, "Workspace owner required.")
+
+
+def publish(db, version_id, models):
+    require_owner(db)
+    # The indexer holds the workspace lock until commit. Recheck the owner's
+    # role after embedding so a downgrade cannot publish a pending version.
+    result = info(index_document(db, version_id, models, commit=False))
+    require_owner(db)
+    get_document(db, result.id, write=True)
+    db.commit()
+    return result
+
+
 @router.post("/import")
 def ingest(file: UploadFile, request: Request, db: DB, document_id: int | None = None):
     state = request.app.state
     if not state.settings.db_name.startswith("atlas_test_"):
         raise HTTPException(403, "Use an isolated test database.")
-    role(db, write=True)
+    require_owner(db)
     library = require_collection(db, 1)
     name, raw = read_file(file)
     fingerprint = sha256(raw).hexdigest()
@@ -68,7 +85,7 @@ def ingest(file: UploadFile, request: Request, db: DB, document_id: int | None =
         )
     )
     if prior is not None:
-        return index_and_report(db, prior, state.models)
+        return publish(db, prior, state.models)
     latest = db.scalar(
         select(func.max(DocumentVersion.number)).where(DocumentVersion.document_id == doc.id)
     )
@@ -90,18 +107,28 @@ def ingest(file: UploadFile, request: Request, db: DB, document_id: int | None =
         ) from None
     except ValueError:
         raise HTTPException(422, "Unusable page region. Use the native reader.") from None
+    require_owner(db)
     get_document(db, version.document_id, write=True)
     db.flush()
     state.uploads.save(db, version, True, raw)
     vid = version.id
     db.commit()
-    return index_and_report(db, vid, state.models)
+    return publish(db, vid, state.models)
+
+
+def lab_access(request: Request, actor: Annotated[Actor, Depends(require_session)]):
+    library_access(request, actor)
+    # The generic retry publishes the newest pending version without checking
+    # its processor. In this disposable app, retry through the guarded importer.
+    if request.scope["endpoint"] is retry:
+        raise HTTPException(409, "Retry the original experiment PDF through /visual/import.")
 
 
 def create_lab(settings):
     if not settings.db_name.startswith("atlas_test_"):
         raise ValueError("The visual experiment requires a disposable database")
     app = create_app(settings)
+    app.dependency_overrides[library_access] = lab_access
     app.include_router(router)
     app.include_router(preview.router)
     return app

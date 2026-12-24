@@ -1,5 +1,7 @@
 # Local OCR experiment
 
+Only the workspace owner can import, update or retry visual files. Retry with the same PDF and document ID through `/visual/import`. The disposable API disables the generic index retry so it cannot publish a pending visual version. Ordinary Atlas keeps its existing editor permissions.
+
 The optional lab only accepts the four Nacre fingerprints with matching neutral filenames in a fresh disposable database. The ordinary app, Compose, Celery jobs and model prompts are unchanged. No native reader imports the experiment. Use the [paired protocol](VISUAL_PROTOCOL.md) and the locked Python setup with local data services and Ollama.
 
 On macOS 26.7.3, Apple silicon and Swift 5.10, run `make visual-engine`. The adapter consumes an upright PNG on stdin using Apple Vision text recognition revision 3, en-US, language correction off. It returns normalized top-left coordinates. The Python layer orders cells by rows and retains row breaks, region identity, minimum accurate confidence and the transcription. Crops are rendered at 144 dpi. Native text wins where bounding boxes overlap substantially. Empty and sparse pages (under 80 native characters) route uncovered images automatically. Dense pages require an explicit region ID. Coordinates are points from the unrotated crop origin, with a separate displayed pixel box after rotation. The version and chunk IDs are mandatory even for identical source bytes.
