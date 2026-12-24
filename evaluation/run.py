@@ -96,8 +96,47 @@ def measure(times, key):
         times[key] = (perf_counter() - start) * 1000
 
 
+@contextmanager
+def observe_usage(models, usage):
+    """Record aggregate counters from the one embedding and chat call in Dense."""
+    request = getattr(models, "request", None)
+    if request is None:
+        yield
+        return
+
+    def observed(endpoint, **payload):
+        reply = request(endpoint, **payload)
+
+        def count(name):
+            value = reply.get(name)
+            return value if type(value) is int and value >= 0 else None
+
+        if endpoint in ("embed", "chat"):
+            prefix = "embedding" if endpoint == "embed" else "chat"
+            ns = count("load_duration")
+            usage[prefix + "_load_ms"] = ns / 1_000_000 if ns is not None else None
+            if endpoint == "embed":
+                usage["embedding_tokens"] = count("prompt_eval_count")
+            else:
+                usage["prompt_tokens"] = count("prompt_eval_count")
+                usage["generated_tokens"] = count("eval_count")
+        return reply
+
+    with patch.object(models, "request", observed):
+        yield
+
+
 def record(client, payload):
-    times = {}
+    times = {"rerank": None}
+    usage = dict.fromkeys(
+        (
+            "embedding_tokens",
+            "prompt_tokens",
+            "generated_tokens",
+            "chat_load_ms",
+            "embedding_load_ms",
+        )
+    )
     selected, generate = answers.selected, answers.generate
     ranks = []
 
@@ -121,6 +160,7 @@ def record(client, payload):
     try:
         # Wrappers delegate exactly once and are removed before the next request.
         with (
+            observe_usage(client.app.state.models, usage),
             patch.object(answers, "selected", observe),
             patch.object(answers, "generate", generate_once),
             measure(times, "end_to_end"),
@@ -141,7 +181,9 @@ def record(client, payload):
     except (ValueError, HTTPError):
         # Never serialize exception messages, request headers or host paths.
         status = "service_failure"
+    times["first_answer"] = times.get("end_to_end") if status == "answered" else None
     return {
+        "resources": usage,
         "http": code,
         "status": status,
         "failure": None if status in NORMAL else status,
@@ -194,7 +236,12 @@ def execute(split, run_id, parent=RUNS, review_path=None, limit=None):
                 return
             session = uuid4().hex
             warm = record(client, WARM)
-            journal.warmup({"session": session, "status": warm["status"], "ms": warm["ms"]})
+            journal.warmup(
+                {
+                    "session": session,
+                    **{k: warm[k] for k in ("status", "ms", "failure", "resources")},
+                }
+            )
             for i, q in enumerate(pending[:limit]):
                 live()
                 with journal.attempt(q["id"]):
