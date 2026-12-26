@@ -8,6 +8,8 @@
 
 - [x] 4. Added a per-turn language hint, editable examples and separate real Finch chats. Verified 42 targeted Python tests, build, browser smoke, offline replays and both languages with local Ollama across an API restart. Frozen inference still requires the original backend.
 
+- [x] 5. Adjusted responsive controls, form validation and reader focus. Verified both languages at six widths from 320 to 1440 px, keyboard switching, citation continuity, the build, 37 frontend checks and two authenticated team sessions.
+
 # Phase 8 — Optional multimodal experiment
 
 **Status:** 7 of 7 units complete. Phase 7 text retrieval remains the default.

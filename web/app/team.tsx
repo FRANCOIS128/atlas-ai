@@ -1,4 +1,5 @@
 import type { Key } from "../lib/i18n";
+import { ValidatedForm } from "./validated-form";
 import { useLanguage } from "./language";
 import {
   useEffect,
@@ -70,7 +71,7 @@ function Login() {
         </div>
         <h1>{t("loginHeading")}</h1>
         <p>{t("loginHint")}</p>
-        <form onSubmit={login}>
+        <ValidatedForm onSubmit={login}>
           <label>
             {t("username")}
             <input
@@ -95,7 +96,7 @@ function Login() {
           <button className="primary" disabled={busy}>
             {t(busy ? "signingIn" : "login")}
           </button>
-        </form>
+        </ValidatedForm>
       </section>
     </main>
   );
@@ -108,6 +109,11 @@ function accountKey(id: number) {
 function Members({ team }: { team: Workspace }) {
   const { t } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
+  const confirmation = useRef<HTMLDialogElement>(null);
+  const [pendingRemoval, confirmRemoval] = useState<Member>();
+  useEffect(() => {
+    if (pendingRemoval) confirmation.current?.showModal();
+  }, [pendingRemoval]);
   const [rows, setRows] = useState<Member[]>([]);
   const [name, setName] = useState("");
   const [role, setRole] = useState<Role>("viewer");
@@ -130,12 +136,7 @@ function Members({ team }: { team: Workspace }) {
     }
   }
   async function save(remove?: Member) {
-    if (
-      busy ||
-      (remove &&
-        !window.confirm(t("teamRemoveConfirm", { name: remove.username })))
-    )
-      return;
+    if (busy) return;
     fail("");
     setBusy(true);
     try {
@@ -194,14 +195,14 @@ function Members({ team }: { team: Workspace }) {
                 className="remove-member"
                 disabled={busy}
                 aria-label={t("teamRemoveMember", { name: m.username })}
-                onClick={() => save(m)}
+                onClick={() => confirmRemoval(m)}
               >
                 {t("teamRemove")}
               </button>
             </li>
           ))}
         </ul>
-        <form
+        <ValidatedForm
           onSubmit={(e) => {
             e.preventDefault();
             void save();
@@ -235,7 +236,31 @@ function Members({ team }: { team: Workspace }) {
           <button className="primary" disabled={busy || !rows.length}>
             {t("teamSaveMember")}
           </button>
-        </form>
+        </ValidatedForm>
+      </dialog>
+      <dialog
+        ref={confirmation}
+        aria-labelledby="remove-title"
+        onClose={() => confirmRemoval(undefined)}
+      >
+        <h2 id="remove-title">
+          {t("teamRemoveConfirm", { name: pendingRemoval?.username ?? "" })}
+        </h2>
+        <div className="actions">
+          <button onClick={() => confirmation.current?.close()}>
+            {t("cancel")}
+          </button>
+          <button
+            className="danger"
+            disabled={!pendingRemoval}
+            onClick={() => {
+              confirmation.current?.close();
+              if (pendingRemoval) void save(pendingRemoval);
+            }}
+          >
+            {t("teamRemove")}
+          </button>
+        </div>
       </dialog>
     </>
   );
@@ -278,7 +303,7 @@ function CreateTeam({ user }: { user: User }) {
         <Plus />
       </button>
       <dialog ref={modal} aria-labelledby="workspace-title">
-        <form onSubmit={submit}>
+        <ValidatedForm onSubmit={submit}>
           <h2 id="workspace-title">{t("teamNew")}</h2>
           <label>
             {t("teamName")}
@@ -293,7 +318,7 @@ function CreateTeam({ user }: { user: User }) {
               {t("teamCreate")}
             </button>
           </div>
-        </form>
+        </ValidatedForm>
       </dialog>
     </>
   );
@@ -302,6 +327,10 @@ function CreateTeam({ user }: { user: User }) {
 export function TeamPicker({ session }: { session: Active }) {
   const { t } = useLanguage();
   const { user, team, teams } = session;
+  const personal = t("teamPersonal");
+  const label = teams.some((item) => item.id !== 1 && item.name === personal)
+    ? t("defaultName", { name: personal })
+    : personal;
   return (
     <div className="team-switch">
       <div className="select">
@@ -316,9 +345,7 @@ export function TeamPicker({ session }: { session: Active }) {
         >
           {teams.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.id === 1 && item.name === "Personal"
-                ? t("teamPersonal")
-                : item.name}
+              {item.id === 1 && item.name === "Personal" ? label : item.name}
             </option>
           ))}
         </select>

@@ -291,10 +291,16 @@ export default function Documents({
           const pending = job && job.status !== "ready";
           const pages = job?.ocr_pages ?? doc.ocr_pages;
           return (
-            <article className="doc" key={doc.id}>
+            <article
+              className="doc"
+              key={doc.id}
+              aria-labelledby={`filename-${doc.id}`}
+            >
               <FileText />
               <div className="file-info">
-                <div className="filename">{job?.filename ?? doc.filename}</div>
+                <div className="filename" id={`filename-${doc.id}`}>
+                  {job?.filename ?? doc.filename}
+                </div>
                 <div className="state">
                   v{number(job?.number ?? doc.number)} ·{" "}
                   <span className={pending ? job.status : doc.status}>
@@ -353,27 +359,29 @@ export default function Documents({
                       <FileUp />
                       {t("docUpdate")}
                     </button>
-                    {role === "owner" && (
+                    <div className="file-options">
+                      {role === "owner" && (
+                        <button
+                          aria-label={t("docPermissions")}
+                          title={t("docPermissions")}
+                          onClick={() => setPolicyDoc(doc)}
+                        >
+                          <ShieldCheck />
+                          {t("docAccess")}
+                        </button>
+                      )}
                       <button
-                        aria-label={t("docPermissions")}
-                        title={t("docPermissions")}
-                        onClick={() => setPolicyDoc(doc)}
+                        aria-label={t("docDelete")}
+                        title={t("docDelete")}
+                        disabled={busy || !!active}
+                        onClick={() => {
+                          setDeleting({ id: doc.id, filename: doc.filename });
+                          modal.current?.showModal();
+                        }}
                       >
-                        <ShieldCheck />
-                        {t("docAccess")}
+                        <Trash2 />
                       </button>
-                    )}
-                    <button
-                      aria-label={t("docDelete")}
-                      title={t("docDelete")}
-                      disabled={busy || !!active}
-                      onClick={() => {
-                        setDeleting({ id: doc.id, filename: doc.filename });
-                        modal.current?.showModal();
-                      }}
-                    >
-                      <Trash2 />
-                    </button>
+                    </div>
                   </div>
                 )}
               </div>

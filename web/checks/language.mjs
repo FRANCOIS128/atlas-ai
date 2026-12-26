@@ -28,7 +28,19 @@ try {
     assert.equal(await p.locator("h1").innerText(), "Sign in to Atlas AI");
     assert.equal(await toggle.innerText(), "中文");
     const username = p.locator('input[name="username"]');
+    await p.getByRole("button", { name: "Sign In", exact: true }).click();
+    await p
+      .getByText("Please fill in this field.", { exact: true })
+      .waitFor({ timeout: 3000 });
+    assert(await username.evaluate((el) => el === document.activeElement));
+    await toggle.click();
+    await p.getByText("请填写此项。").waitFor();
+    await toggle.click();
     await username.fill("sample");
+    await p
+      .locator("form")
+      .getByRole("alert")
+      .waitFor({ state: "detached", timeout: 3000 });
     await toggle.focus();
     await p.keyboard.press("Enter");
     await p.getByText("登录阅读工作区").waitFor();

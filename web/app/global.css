@@ -136,7 +136,7 @@ header > .lucide {
   padding-left: 21px;
 }
 .brand button {
-  margin-left: auto;
+  order: -1;
 }
 .context {
   font-size: 14px;
@@ -318,6 +318,7 @@ dialog input {
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
 }
@@ -349,6 +350,9 @@ dialog input {
   .reader,
   .wide {
     display: none;
+  }
+  .brand {
+    padding-left: 6px;
   }
   .shelf.open {
     display: flex;
@@ -421,5 +425,33 @@ dialog input {
   .workspace .chat-header,
   .reader header {
     padding-right: 112px;
+  }
+}
+
+@media (max-width: 420px) {
+  .chat-header .chat-name {
+    display: none;
+  }
+  .chat-header .context {
+    padding-left: 0;
+    border: none;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  dialog {
+    padding: 18px;
+  }
+}
+@media (max-width: 350px) {
+  .shelf.open .brand > svg {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  .shelf.open {
+    overflow-y: auto;
+  }
+  .shelf.open .documents {
+    min-height: 180px;
   }
 }

@@ -57,7 +57,7 @@ def workspace(settings=None, *, visual_lab=False):
 
 if __name__ == "__main__":
     with isolated_database() as settings, workspace(settings) as (web_url, api_url):
-        for check in ("workspace", "chat", "reader"):
+        for check in ("workspace", "chat", "reader", "layout", "language"):
             subprocess.run(
                 ["node", f"checks/{check}.mjs"],
                 cwd="web",

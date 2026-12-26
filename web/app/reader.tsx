@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -284,7 +284,7 @@ function OcrPage({
 }
 
 function Preview({ cite }: { cite: Citation }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [data, loaded] = useState<Context>();
   const [issue, failed] = useState<Key | "">("");
   const [retry, refresh] = useState(0);
@@ -332,6 +332,14 @@ function Preview({ cite }: { cite: Citation }) {
         { block: "center" },
       );
   }, [data]);
+  // A translated version label may wrap. Keep visible text in place and
+  // leave zoomed OCR pages at the reader's chosen position.
+  useLayoutEffect(() => {
+    if (!isOcr(cite))
+      anchor.current
+        ?.querySelector("mark")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [cite, locale]);
   if (issue)
     return (
       <div className="empty" role="status">
@@ -373,7 +381,12 @@ function Preview({ cite }: { cite: Citation }) {
           </small>
         </div>
       </div>
-      <div className="paper" tabIndex={0} aria-label={t("readerPassage")}>
+      <div
+        className="paper"
+        role="region"
+        tabIndex={0}
+        aria-label={t("readerPassage")}
+      >
         {data.passages.map((p, i) => (
           <Fragment key={p.id}>
             {p.section && p.section !== data.passages[i - 1]?.section && (
@@ -433,8 +446,8 @@ export function Reader({
       }}
     >
       <header>
-        <Quote />
-        {t("readerHeading")}
+        <Quote aria-hidden="true" />
+        <h2>{t("readerHeading")}</h2>
         {selection && (
           <button
             ref={back}
@@ -459,7 +472,7 @@ export function Reader({
       ) : (
         <>
           <div className="source-nav">
-            <span>
+            <span aria-live="polite" aria-atomic="true">
               {t("readerPosition", {
                 current: selection.index + 1,
                 total: count,

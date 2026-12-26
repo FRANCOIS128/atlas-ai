@@ -77,6 +77,9 @@ export const en = {
   examples: "Example questions",
   finchChanges: "What changed between Finch Recorder R1 and R2?",
   finchLonger: "Which version has a longer replay buffer?",
-  finchExtra: "How many additional seconds does R2 save?",
+  finchSeconds: "How many seconds does each version save?",
   finchRefund: "What is the refund policy?",
+  requiredField: "Please fill in this field.",
+  nonBlank: "Enter a name that contains more than spaces.",
+  defaultName: "{name} (default)",
 };

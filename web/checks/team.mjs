@@ -203,13 +203,12 @@ try {
   await reader.locator(".response .cite").first().click();
   await reader.locator(".paper .evidence").waitFor();
   await button(admin, "成员管理").click();
-  admin.once("dialog", (dialog) => dialog.accept());
-  await submit(
-    admin,
-    "移除 " + member.username,
-    members + "/" + memberId,
-    "DELETE",
-  );
+  const remove = button(admin, "移除 " + member.username);
+  await remove.click();
+  await button(admin, "取消").click();
+  assert.equal((await read()).status(), 200);
+  await remove.click();
+  await submit(admin, "移除", members + "/" + memberId, "DELETE");
   await reader.bringToFront();
   await checkRevoked(reader);
   await reader.reload();

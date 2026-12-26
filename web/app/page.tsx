@@ -1,4 +1,5 @@
 "use client";
+import { ValidatedForm } from "./validated-form";
 import { useLanguage } from "./language";
 import type { Key } from "../lib/i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -65,7 +66,7 @@ function NewCollection({ created }: { created: (row: Collection) => void }) {
           if (busy) e.preventDefault();
         }}
       >
-        <form onSubmit={submit}>
+        <ValidatedForm onSubmit={submit}>
           <h2 id="new-title">{t("newCollection")}</h2>
           <label>
             {t("collectionName")}
@@ -90,7 +91,7 @@ function NewCollection({ created }: { created: (row: Collection) => void }) {
               {t("createCollection")}
             </button>
           </div>
-        </form>
+        </ValidatedForm>
       </dialog>
     </>
   );
@@ -116,10 +117,16 @@ export default function Page() {
 
 function Library({ session }: { session: Active }) {
   const { t } = useLanguage();
-  const collectionLabel = (item: Collection) =>
-    item.name === "Library" ? t("library") : item.name;
   const prefix = "atlas." + session.user.id + "." + session.team.id + ".";
   const [collections, setCollections] = useState<Collection[]>([]);
+  const libraryName = t("library");
+  const defaultLabel = collections.some(
+    (item) => item.name !== "Library" && item.name === libraryName,
+  )
+    ? t("defaultName", { name: libraryName })
+    : libraryName;
+  const collectionLabel = (item: Collection) =>
+    item.name === "Library" ? defaultLabel : item.name;
   const [selected, select] = useState(0);
   const [offline, setOffline] = useState(false);
   const [attempt, retry] = useState(0);
@@ -254,8 +261,10 @@ function Library({ session }: { session: Active }) {
           <PanelLeft />
         </button>
         <BookOpen className="wide" />
-        {t("chat")}
-        <span className="context">{collectionLabel(collection)}</span>
+        <span className="chat-name">{t("chat")}</span>
+        <span className="context" title={collectionLabel(collection)}>
+          {collectionLabel(collection)}
+        </span>
       </Chat>
     </div>
   );

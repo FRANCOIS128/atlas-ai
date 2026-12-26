@@ -289,7 +289,7 @@ export default function Chat({
                   [
                     "finchChanges",
                     "finchLonger",
-                    "finchExtra",
+                    "finchSeconds",
                     "finchRefund",
                   ] as const
                 ).map((key) => (

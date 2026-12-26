@@ -154,12 +154,6 @@
     font-size: 15px;
     padding-inline: 6px;
   }
-  .composer small span {
-    display: none;
-  }
-  .composer small {
-    justify-content: center;
-  }
   .composer {
     padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
@@ -192,4 +186,39 @@
   color: var(--accent);
   flex: 0 0 16px;
   height: 16px;
+}
+
+@media (max-width: 1100px) {
+  .composer small span {
+    display: none;
+  }
+  .composer small {
+    justify-content: center;
+  }
+}
+@media (max-height: 740px) {
+  .intro .book {
+    display: none;
+  }
+  .intro {
+    padding-block: 12px;
+    gap: 6px;
+  }
+}
+@media (max-width: 420px) and (max-height: 610px) {
+  .intro h1 {
+    font-size: 18px;
+  }
+  .intro p {
+    line-height: 1.4;
+    font-size: 14px;
+  }
+  .examples {
+    margin-top: 6px;
+    gap: 6px;
+  }
+  .examples button {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
 }

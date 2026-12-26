@@ -74,6 +74,9 @@ export const zh: typeof en = {
   examples: "示例问题",
   finchChanges: "Finch Recorder 从 R1 到 R2 有哪些变化？",
   finchLonger: "哪个版本的回放缓冲时间更长？",
-  finchExtra: "R2 能多保存多少秒？",
+  finchSeconds: "两个版本各能保存多少秒？",
   finchRefund: "退款政策是什么？",
+  requiredField: "请填写此项。",
+  nonBlank: "名称不能只包含空格。",
+  defaultName: "{name}（默认）",
 };

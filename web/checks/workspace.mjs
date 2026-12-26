@@ -41,6 +41,14 @@ try {
   await page.reload();
   await picker.waitFor();
   assert.equal(await picker.inputValue(), id);
+  await button("新建集合").click();
+  await input.fill("资料库");
+  await input.press("Enter");
+  await picker
+    .locator("option")
+    .filter({ hasText: "资料库（默认）" })
+    .waitFor({ state: "attached" });
+  assert.equal(await picker.locator("option:checked").textContent(), "资料库");
   const longName = "Atlas Workbook ".repeat(12) + ".pdf";
   await page.route("**/api/documents?collection_id=1", (route) =>
     route.fulfill({
