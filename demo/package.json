@@ -9,5 +9,8 @@
   "scripts": {
     "index": "node compile.mjs",
     "test": "npm run index && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "node-llama-cpp": "3.22.5"
   }
 }

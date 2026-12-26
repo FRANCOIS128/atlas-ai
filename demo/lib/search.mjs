@@ -9,7 +9,7 @@ const stop = new Set(
 );
 const synonyms = [
   [
-    /回放|回看|重播|回溯|预录|回放缓存|重放|回录|倒带|回播|缓冲|缓存|\b(?:rewind|retrospective|pre-roll|prebuffer|retains?|preceding|longer|extra|duration)\b/iu,
+    /保存|回放|回看|重播|回溯|预录|回放缓存|重放|回录|倒带|回播|缓冲|缓存|\b(?:rewind|recorded|save|retrospective|pre-roll|prebuffer|retains?|preceding|longer|extra|duration)\b/iu,
     "replay",
   ],
   [
@@ -58,7 +58,7 @@ const weights = new Map(
   }),
 );
 
-export function search(question) {
+function expand(question) {
   const query = new Set(terms(question));
   for (const [pattern, expansion] of synonyms) {
     if (pattern.test(question)) {
@@ -78,6 +78,26 @@ export function search(question) {
     (query.has("replay") || query.has("seconds") || query.has("video"))
   )
     query.add("finch");
+  return query;
+}
+
+// Require content overlap beyond the document title, or an edition comparison.
+export function topical(question, hit) {
+  const subject = terms(hit.title);
+  const query = expand(question);
+  const content = terms(hit.section + " " + hit.text);
+  return (
+    content.some((t) => !subject.includes(t) && query.has(t)) ||
+    (query.has("r1") &&
+      query.has("r2") &&
+      /compar|difference|chang|upgrade|vs\b|比较|区别|变化|对比|不同/iu.test(
+        question,
+      ))
+  );
+}
+
+export function search(question) {
+  const query = expand(question);
   return passages
     .map((p, i) => {
       let score = 0;

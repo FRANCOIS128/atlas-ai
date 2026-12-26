@@ -4,6 +4,8 @@
 
 - [x] 2. Indexed eight source lines from four shareable manuals. Eleven Node tests verified bilingual BM25 ranking, file and line identity, ties and empty results.
 
+- [x] 3. Verified 17 Node checks and live Q4_0 inference on original Finch comparisons in both languages. The Gateway required a card, so generation runs in-process. Added a rejection check after an inaccurate power-saving draft.
+
 # English-first localisation
 
 - [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.
