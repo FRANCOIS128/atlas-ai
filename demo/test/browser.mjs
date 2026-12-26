@@ -55,6 +55,14 @@ async function checkReader(browser, viewport, isMobile) {
       return route.fulfill({ status: 429, json: { error: "rate" } });
     return route.fulfill({ contentType: "application/x-ndjson", body: stream });
   });
+  if (isMobile)
+    await page.addInitScript(() =>
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw new DOMException("blocked", "SecurityError");
+        },
+      }),
+    );
   await page.goto(origin);
   const suggestion = page.locator(".suggestion").filter({ hasText: question });
   await suggestion.waitFor();

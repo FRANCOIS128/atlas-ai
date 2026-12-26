@@ -39,7 +39,12 @@ function button(text, fn, cls) {
   return n;
 }
 const mobile = matchMedia("(max-width: 960px)");
-let locale = localStorage.getItem("atlas-language") === "zh" ? "zh" : "en";
+let locale = "en";
+try {
+  if (localStorage.getItem("atlas-language") === "zh") locale = "zh";
+} catch {
+  /* Browser storage is optional. */
+}
 let t,
   active,
   focusTarget,
@@ -256,7 +261,11 @@ for (const row of docs) {
 }
 $("#language").onclick = () => {
   locale = locale === "en" ? "zh" : "en";
-  localStorage.setItem("atlas-language", locale);
+  try {
+    localStorage.setItem("atlas-language", locale);
+  } catch {
+    /* Keep this tab usable in private mode. */
+  }
   language();
 };
 $("#open").onclick = (event) => {

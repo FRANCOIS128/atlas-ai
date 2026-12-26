@@ -69,6 +69,7 @@ export async function generate({ question, source, language, signal }) {
           ? "你负责从手册中提取事实。只用中文简短回答当前这一份资料的内容。原样保留型号、阿拉伯数字和单位。不要推测或计算。"
           : "Read one manual at a time. Answer only for this edition in one concise factual sentence. Keep its exact product name, digits and units. Never infer, compare or calculate. Return UNKNOWN if unsupported.",
     });
+    const seconds = source.text.match(/(\d+) seconds/)?.[1];
     const prompt =
       language === "zh"
         ? "问题：" +
@@ -77,7 +78,8 @@ export async function generate({ question, source, language, signal }) {
           source.text +
           "\n只根据这段原文，用一句中文说明" +
           source.title +
-          "的相关事实。"
+          "的相关事实。" +
+          (seconds ? "回答中必须使用手册中的时长 " + seconds + " 秒。" : "")
         : "Question: " +
           question +
           "\nManual passage: " +

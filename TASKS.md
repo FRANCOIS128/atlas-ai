@@ -12,6 +12,8 @@
 
 - [x] 6. Deployed 16 files to atlas-ai-reader on Hobby. All 23 Node checks passed. An anonymous production Chrome comparison returned 20, 47 and 27 seconds in 11.714 s. The full reader passed lint, 151 offline tests, 37 web tests, TypeScript, build and replay.
 
+- [x] 6.1. Reproduced an unverified Chinese production paraphrase. Four local live Chinese prompts now preserve the exact duration. Verified product scope, missing policy evidence and storage-disabled Chrome with 23 Node checks and both browser fixtures. Routed favicon requests to the app icon.
+
 # English-first localisation
 
 - [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.

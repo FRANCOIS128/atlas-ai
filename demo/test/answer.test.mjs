@@ -43,6 +43,10 @@ test("unknown subject and absent policy abstain without invented references", as
     "Finch Recorder refund policy?",
     "退款期限是多少？",
     "unicorn zodiac",
+    "How long is the refund period for Finch?",
+    "What format does Finch export?",
+    "How do I transfer clips from my Heron recorder?",
+    "R2 退款需要多久？",
     "Does R1 have a warranty?",
   ]) {
     const r = await answer(q, {

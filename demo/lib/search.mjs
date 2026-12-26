@@ -83,6 +83,14 @@ function expand(question) {
 
 // Require content overlap beyond the document title, or an edition comparison.
 export function topical(question, hit) {
+  // Duration and product names alone cannot establish a policy or commercial term.
+  if (
+    /refund|warrant(y|ies)|money back|return (policy|window)|price|退款|保修|退货|价格/iu.test(
+      question,
+    ) &&
+    !/refund|warranty|return (policy|window)|price/iu.test(hit.text)
+  )
+    return false;
   const subject = terms(hit.title);
   const query = expand(question);
   const content = terms(hit.section + " " + hit.text);
@@ -94,6 +102,13 @@ export function topical(question, hit) {
         question,
       ))
   );
+}
+
+function relevantProduct(question, passage) {
+  const finch = /finch|雀鸟|雀录|\br[12]\b/iu.test(question);
+  const heron = /heron|苍鹭|鹭鸟/iu.test(question);
+  if (finch === heron) return true;
+  return passage.title.startsWith(heron ? "Heron" : "Finch");
 }
 
 export function search(question) {
@@ -110,7 +125,7 @@ export function search(question) {
       }
       return { ...p, score };
     })
-    .filter((p) => p.score > 0)
+    .filter((p) => p.score > 0 && relevantProduct(question, p))
     .sort(
       (a, b) =>
         b.score - a.score || a.file.localeCompare(b.file) || a.line - b.line,
