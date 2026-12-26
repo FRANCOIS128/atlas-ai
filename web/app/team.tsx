@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import {
   useEffect,
   useRef,
@@ -343,6 +344,7 @@ export function TeamBoundary({
 }: {
   children: (session: Active) => ReactNode;
 }) {
+  const { t } = useLanguage();
   const [view, show] = useState<View>("loading");
   useEffect(() => {
     let active = true,
@@ -471,7 +473,7 @@ export function TeamBoundary({
   if (view === "loading")
     return (
       <main className="empty full" role="status">
-        正在连接本机资料库…
+        {t("connecting")}
       </main>
     );
   if (view === "anonymous") return <Login />;

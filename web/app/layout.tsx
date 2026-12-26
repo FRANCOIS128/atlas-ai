@@ -1,13 +1,31 @@
 import "./global.css";
 import type { Metadata } from "next";
-export const metadata: Metadata = {
-  title: "Atlas AI · 阅读工作区",
-  description: "阅读本机资料，核对每一处引用。",
-};
-export default function Layout({ children }: { children: React.ReactNode }) {
+import { cookies } from "next/headers";
+import { preference, resolveLocale, translate } from "../lib/i18n";
+import { LanguageProvider } from "./language";
+
+async function initialLocale() {
+  return resolveLocale((await cookies()).get(preference)?.value);
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await initialLocale();
+  return {
+    title: translate(locale, "pageTitle"),
+    description: translate(locale, "description"),
+  };
+}
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const locale = await initialLocale();
   return (
-    <html lang="zh-CN">
-      <body>{children}</body>
+    <html lang={locale}>
+      <body>
+        <LanguageProvider initial={locale}>{children}</LanguageProvider>
+      </body>
     </html>
   );
 }

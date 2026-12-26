@@ -1,3 +1,7 @@
+# English-first localisation
+
+- [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.
+
 # Phase 8 — Optional multimodal experiment
 
 **Status:** 7 of 7 units complete. Phase 7 text retrieval remains the default.
