@@ -16,6 +16,8 @@
 
 - [x] 6.2. Reproduced the duplicate rewrite block with a failing regression before publication. Corrected the routing schema and passed all 24 offline demo tests.
 
+- [x] 7. Passed the live desktop and mobile check on atlas-ai-reader.vercel.app. Verified both Finch highlights, Chinese R2, Heron WebM, a refusal, isolated tabs, real HTTP 429 and seven matching static files. Added the offline checks to CI. A clean demo install passed all 24 tests and browser fixtures. The local reader passed lint, 151 offline cases, 37 web tests, types, build and replay.
+
 # English-first localisation
 
 - [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.

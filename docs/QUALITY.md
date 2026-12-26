@@ -8,6 +8,8 @@ The [push and pull request workflow](../.github/workflows/ci.yml) uses disposabl
 | integration | `make setup`, `make db`, `make schema-check`, `make test-integration`, `make permission-check` | Fresh database services and real migrations. Python tests include worker processes and local model doubles. Three opt-in live cases stay skipped here. |
 | reader | `make web-setup`, `make web-types`, `make web-tests`, `make web-build`, `make setup`, `make db`, `make schema-check`, `make browser-smoke` | Node, locked Playwright and installed Chrome. Production Next.js, isolated FastAPI login and persistence, plus controlled network and citation fixtures. |
 
+The reader job also runs the [anonymous reader checks](PUBLIC_DEMO.md#test-the-reader) with synthetic responses on loopback. The live deployment check consumes shared requests and is opt-in. CI has no deployment credentials.
+
 The Python jobs partition tests by module. New tests default to the integration job. The local `make test` runs all three Python groups together. A failed check stays failed. On service errors, `make service-report` prints container status and probes the database revision, vector extension, Redis and MinIO. It omits environment values, request bodies and raw database errors. Use `make stop` after local checks on a dedicated project.
 
 The live suite runs only on a trusted development machine with both [local models](STARTUP.md). Use `make test-real` to include the three opt-in cases and `make reader-check` to exercise the actual models from two browser viewports. The [recorder demo](SHOWCASE.md) separately exercises the containerized web, API and worker setup. These checks provide different evidence from browser fixtures in CI.

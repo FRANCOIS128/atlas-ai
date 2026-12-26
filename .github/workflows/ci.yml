@@ -80,6 +80,15 @@ jobs:
         run: make web-types
       - name: Proxy and stream tests
         run: make web-tests
+      - name: Public reader offline checks and anonymous browser fixtures
+        run: |
+          npm ci --prefix demo --ignore-scripts --omit=optional --no-audit --no-fund
+          npm test --prefix demo
+          python3 -m http.server 34188 --bind 127.0.0.1 --directory demo/public &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:34188/ -o /dev/null
+          node demo/test/browser.mjs
       - name: Production build
         run: make web-build
       - uses: actions/setup-python@v6

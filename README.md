@@ -1,6 +1,30 @@
 # Atlas AI
 
-Ask a question in Chinese or English, compare product manuals and open the exact passage behind each claim in a local reading workspace.
+Compare product manuals in English or Chinese and trace each answer to the original line.
+
+[![Open live demo](docs/images/live-demo.svg)](https://atlas-ai-reader.vercel.app/)
+
+**[Try Atlas AI in your browser](https://atlas-ai-reader.vercel.app/)** · No sign-in, installation or API key required. Use sample questions only. Please keep sensitive information out.
+
+![Live Finch comparison showing the two cited replay limits and the highlighted R2 sentence](docs/images/demo-comparison.png)
+
+## Quick demo
+
+1. Select **Which version has a longer replay buffer, and by how much?** The reader retrieves the manuals and generates a separate claim for each edition. It subtracts the two cited durations to get **27 seconds**.
+2. Open **[1]** and **[2]** to compare the highlighted lines. Expand **Retrieval details** to inspect candidate passages, BM25 scores and timings.
+3. Ask **请比较两个版本的 Replay 功能。** or try a new question about Heron export. Ask about Finch refunds to see how the reader handles missing evidence. **Clear chat** resets the tab.
+
+| | Public demo | Local application |
+| --- | --- | --- |
+| Library | Four read-only sample manuals | Private, versioned uploads and workspace grants |
+| Retrieval | In-memory BM25 with bilingual term expansion | PostgreSQL and pgvector with Dense, Keyword, RRF and optional reranking |
+| Generation | Qwen2.5 0.5B on a Vercel CPU function | Ollama with local Qwen3 models |
+| Conversation | Independent questions, current tab only | Signed-in, persistent conversations |
+| Limits | 4 requests per address per minute, 24 total per UTC day | Depends on the host and operator |
+
+The public model is small. It can miss paraphrases or produce a draft that fails validation. Cold starts can take several seconds. The [deployment guide and measured browser run](docs/PUBLIC_DEMO.md) describe these limits, privacy and rollback. The local evaluation below applies only to the full application.
+
+## Local reader
 
 ![The local reader shows both Finch replay limits and the highlighted English source for one edition.](docs/images/i18n-en.png)
 
