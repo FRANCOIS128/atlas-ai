@@ -6,27 +6,35 @@ Use the [startup guide](STARTUP.md) for the container workflow. These instructio
 
 Install Node.js 20.9 or newer and npm. After the [API setup](../README.md#set-up-a-fresh-checkout) and migration, keep `make serve` running and run `make web-setup` once. Start `make web-dev` for development or run `make web-build` followed by `make web` for the production build. Open [the workspace](http://127.0.0.1:3000). Both commands bind to loopback. Export the same `ATLAS_PORT` in both terminals when overriding the API port. Set `PORT` in the web terminal to change the Next.js port.
 
-Sign in and choose **工作区** in the library panel. Use the plus beside it to create a workspace. An owner can open **成员管理** to assign an existing local username, change its role or remove it. Open **文档权限** on a file and check **限制访问** to specify who else can read or edit it. The owner's access is implicit. **只读成员** can ask questions and review sources but cannot edit the library. The personal setup uses this same login.
+Sign in and choose **Workspace** in the library panel. Use the plus beside it to create a workspace. An owner can open **Manage Members** to assign an existing local username, change its role or remove it. Open **Document Permissions** on a file and check **Restrict access** to specify who else can read or edit it. The owner's access is implicit. **Viewers** can ask questions and review sources but cannot edit the library. The personal setup uses this same login.
 
 Run `make team-check` with the local models ready for a disposable two-session walkthrough. It exercises real sign-in, two different Finch manuals, grants, role changes, live removal and logout. The check provisions its own temporary accounts and opens no public listener.
 
 The [reading API](READING_API.md) uses collections as filters within the selected workspace. Choose a collection or use **+** to create one. On small screens the library opens in a drawer. Run `make web-check` after starting the local database services to exercise Chrome through Playwright against a fresh isolated API. The check uses installed Google Chrome by default. To use bundled Chromium, run `cd web && npx playwright install chromium` and set `ATLAS_BROWSER=chromium` when running the check from the repository root.
 
+### Language and answer preferences
+
+Use the globe in the top right or tab to it and press Enter or Space. It shows the destination language. New browsers start in English regardless of the system locale. The choice applies to this browser profile on the same host, including other accounts. It persists for up to one year unless you clear or block site cookies. Switching languages keeps the open chat, draft, collection, uploads, pending response and highlighted passage in place.
+
+Try a question in either language. Sample questions only fill the composer. Edit them or press Enter to send. Atlas uses the question language for claims and refusals, with the UI language at submission as a fallback for ambiguous input such as `R2?`. Short phrases and mixed-language questions can be ambiguous. Filenames, user-defined names, saved turns and quoted text keep their original wording. [The API guide](READING_API.md) covers the optional language hint.
+
+After Python and web setup, prepare Chrome, Docker and both models, then run `make i18n-check`. This check creates a temporary database and Chrome profile, uploads the two original Finch manuals through the UI and switches languages during an upload and two real streamed requests. It verifies line 5 of each original, checks history after a full browser restart and writes English and Chinese screenshots to `output/playwright/i18n/`. The local data services stay up until `make stop`.
+
 ### Upload and update
 
-Keep `make worker` and `make models` running alongside the API. Choose **上传文档** or drop files on the upload area. Transfer percentages come from browser upload events. Once the API accepts the file, the reader shows the actual queue and worker stages. Reloading or switching collections fetches current jobs. A damaged file needs a corrected copy. For a temporary outage restore the service, then choose **重试**.
+Keep `make worker` and `make models` running alongside the API. Choose **Upload Documents** or drop files on the upload area. Transfer percentages come from browser upload events. Once the API accepts the file, the reader shows the actual queue and worker stages. Reloading or switching collections fetches current jobs. A damaged file needs a corrected copy. For a temporary outage restore the service, then choose **Retry**.
 
-Use **更新版本** on the original document to move its history forward. The previous version stays searchable until the new one is ready. Confirming **删除文档** removes that document and all its versions. If cleanup remains pending, restore MinIO and retry cleanup.
+Use **Update Version** on the original document to move its history forward. The previous version stays searchable until the new one is ready. Confirming **Delete Document** removes that document and all its versions. If cleanup remains pending, restore MinIO and retry cleanup.
 
 Run `make upload-check` with the local services and model weights available to verify upload and recovery against real workers in an isolated library. No personal files are used.
 
 ### Ask and resume
 
-Type a question in the center and press Enter to send. Shift+Enter inserts a line break. Each question retrieves from the selected collection independently. The workspace shows retrieval and generation progress, then displays the verified answer with its numbered sources. **停止生成** stops waiting and requests cancellation. A finished result wins if the server has already committed it. On interruption the reader checks history before offering **重试**.
+Type a question in the center and press Enter to send. Shift+Enter inserts a line break. Each question retrieves from the selected collection independently. The workspace shows retrieval and generation progress, then displays the verified answer with its numbered sources. **Stop Generating** stops waiting and requests cancellation. A finished result wins if the server has already committed it. On interruption the reader checks history before offering **Retry**.
 
-Use **新建对话** to start a separate conversation or **历史对话** to reopen one. Reloading remembers the selected collection and its last conversation on this browser. The API stores questions, answers and citation snapshots in local PostgreSQL. Stored excerpts remain in the database. The reader hides a conversation when an input document becomes inaccessible.
+Use **New Chat** to start a separate conversation or **Chat History** to reopen one. Reloading remembers the selected collection and its last conversation on this browser. The API stores questions, answers and citation snapshots in local PostgreSQL. Stored excerpts remain in the database. The reader hides a conversation when an input document becomes inaccessible.
 
-Select a numbered marker to open the original passage on the right or in a dedicated mobile view. Use the arrows to move between sources for that answer. **返回对话** restores focus to the original control. Downloading the original requests only that version. If it is gone, the reader reports this explicitly.
+Select a numbered marker to open the original passage on the right or in a dedicated mobile view. Use the arrows to move between sources for that answer. **Back to Chat** restores focus to the original control. Downloading the original requests only that version. If it is gone, the reader reports this explicitly.
 
 ### Verify the reader in Chrome
 
@@ -46,7 +54,7 @@ Playwright opens desktop (1440 × 900) and touch-enabled mobile (390 × 844) Chr
 | Finch Recorder.pdf | 20 seconds | Physical page 2, highlighted text layer excerpt |
 | Heron Recorder.docx | 90 seconds | Heron Recorder / Replay buffer, paragraph block 3 |
 
-The check returns to the conversation, reloads, switches to an empty collection and back, then cuts one real response after the first retrieval event. It clicks **重试** and requires a second verified comparison. Only this deliberate disconnect may fail. Both views must finish with no pending API requests, uncaught exceptions or console errors. The mobile run emulates a viewport in Chrome.
+The check returns to the conversation, reloads, switches to an empty collection and back, then cuts one real response after the first retrieval event. It clicks **Retry** and requires a second verified comparison. Only this deliberate disconnect may fail. Both views must finish with no pending API requests, uncaught exceptions or console errors. The mobile run emulates a viewport in Chrome.
 
 The six local screenshots in `output/playwright/` use the prefixes `desktop-` and `mobile-` with `chat.png`, `finch.png` and `heron.png`. Each rerun replaces these images. They stay outside Git. For a manual check, start the [workspace](#local-reading-workspace) and worker, create a collection and upload [Finch](../examples/finch.md) and [Heron](../examples/heron.md). Ask the same question. Both Markdown citations should open line 5 of their respective files.
 

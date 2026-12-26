@@ -158,6 +158,11 @@ async function exercise(mobile) {
       document.activeElement?.classList.contains("cite"),
     );
   }
+  // Reload just after a membership poll. Otherwise a new status check can
+  // start between draining requests and navigation and be aborted by Chrome.
+  const poll = await p.waitForResponse("**/api/workspaces");
+  assert.equal(poll.status(), 200);
+  await poll.finished();
   await drainRequests();
   await p.reload();
   await questionEntry();

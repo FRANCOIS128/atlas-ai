@@ -13,7 +13,7 @@ This revision includes all eight phases. The branch names below identify each de
 | `codex/phase-7` | d1e0a73 | Reproducible local stack, clean checkout, CI and guided demo. Desktop for Mac is the verified environment. |
 | `codex/phase-8` | [Paired comparison](VISUAL_COMPARISON.md) | OCR restricted to generated English pages in a disposable lab. Latency exceeded the on-demand limit on repeat. No general scan support, human validation or VLM measurement. |
 
-All demos use original materials and run on loopback. Treat uploaded content as untrusted. Deployment, publication and spending require separate authorization.
+The eight original milestones run locally. A separate [public reader](PUBLIC_DEMO.md) serves four original manuals and anonymous, single-turn questions. Private uploads, accounts and optional experiments remain local. Treat uploaded content as untrusted.
 
 ## Phase 1 — Minimal local RAG
 

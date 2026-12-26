@@ -9,18 +9,24 @@ make showcase-check
 
 Choose two different throwaway passwords of 12 to 256 characters at the hidden prompts. The script provisions `demo-owner` and `demo-reader` through the normal operator path on the first run. Use the same passwords next time. No password defaults, external identity provider or outgoing mail are involved.
 
-The script creates a dedicated Compose project, waits for migrations and service probes, signs in through the web proxy and creates **Recorder lab** with a **Library** collection. It imports two original Markdown files as independent editions so a single comparison can see both. Celery indexes the documents with the local embedding model. A stored owner conversation named **Replay across editions** contains the comparison and the unsupported question.
+The script creates a dedicated Compose project and waits for migrations and service checks. It signs in through the web proxy and imports the two English Markdown manuals into **Recorder lab** → **Library**. Celery indexes the editions as separate documents so one search can find both. The script submits the questions below through the conversation API and checks the saved responses.
 
-| Check | Expected observation |
-| --- | --- |
-| 请分别说明 Finch Recorder R1 和 R2 按 Replay 时各保存多少秒视频。 | [R1](../examples/finch-r1.md) gives 20 seconds, [R2](../examples/finch-r2.md) gives 47. Click each marker and compare line 5 with the English source. |
-| Finch Recorder 的退款期限是多少天？ | Insufficient evidence with no citations. |
-| Reader access | The viewer can load both original passages. The server rejects collection creation with HTTP 403. Private owner conversations stay private. |
-| Restart | The existing sessions, document IDs, answers, source text and read-only access survive the stack restart. |
+## Open the two chats
 
-Open [the demo reader](http://127.0.0.1:33177) and sign in as `demo-owner`. Select **历史对话** to inspect the saved questions. Use **新建对话** to try a fresh request. Sign out before using the viewer account, or use a separate browser context.
+Open the [demo reader](http://127.0.0.1:33177) and sign in as `demo-owner`. The first visit starts in English regardless of the browser language. The globe in the top right switches to **中文** or back to **English**, even before sign-in. The browser remembers this choice in a cookie for up to a year.
 
-`make showcase` prepares the same library without the restart check. Repeating either command reuses verified history and existing imports. It does not measure fresh inference when those answers already exist. Use a fresh name to start from an empty project. `make showcase-stop` stops only this demo and preserves its data.
+Use **Chat History** (历史对话) to open either conversation in **Library** (资料库). Switching languages leaves the saved titles, answers, citations and source text intact.
+
+| Saved chat | Comparison | Unsupported question |
+| --- | --- | --- |
+| Finch replay comparison (English) | How many seconds of replay buffer do Finch Recorder R1 and R2 each save? | What is the refund policy for Finch Recorder? |
+| Replay across editions | 请分别说明 Finch Recorder R1 和 R2 按 Replay 时各保存多少秒视频。 | Finch Recorder 的退款期限是多少天？ |
+
+For both comparisons, follow the citation beside each figure to **Source Viewer** (原文核对). Check the highlighted sentence on line 5 of [R1](../examples/finch-r1.md#L5) for **20 seconds** and [R2](../examples/finch-r2.md#L5) for **47 seconds**. The wording and order of citations can vary. Neither manual covers refunds. Both refund questions should show **Insufficient Evidence** (证据不足) without citations.
+
+Sign in as `demo-reader` in a separate private window. The viewer can read both manuals and has a separate chat history. The script checks that the viewer can fetch the cited passages and receives HTTP 403 when creating a collection. After a restart it checks the same sessions, document IDs, answers, sources and viewer permissions again.
+
+`make showcase` skips the restart check. Repeating either command reuses existing imports and verified turns, including the original Chinese chat on older installations. Use **New Chat** (新建对话) for a fresh request. If a demo title conflicts with unrelated history, choose a fresh project name below. `make showcase-stop` stops only this demo and preserves its data.
 
 ## Isolation and cleanup
 

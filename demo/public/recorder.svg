@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 150" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>Finch pocket recorder with a live waveform</title>
+  <g stroke="#d2ccf7">
+    <ellipse cx="115" cy="77" rx="111" ry="39" transform="rotate(-17 115 77)" stroke-dasharray="1 5" stroke-width="1.6"/>
+    <path d="M26 113C-1 106 8 73 79 44M151 104C207 81 234 52 211 39"/>
+    <path d="M28 41h10m-5-5v10m145 71h12m-6-6v12M97 8v8m-4-4h8"/>
+  </g>
+  <path d="M51 128 168 99l25 11-116 33q-8 2-14-3z" fill="#ebe8ff"/>
+  <g fill="#9184e6">
+    <circle cx="26" cy="113" r="2.6"/>
+    <circle cx="211" cy="39" r="2.4"/>
+    <path d="M64 10q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9"/>
+  </g>
+  <path d="M208 86q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10" fill="#ffb447"/>
+  <g transform="matrix(1 -.24 0 1 66 59)" stroke="#2a255f" stroke-width="1.8">
+    <!-- Case and rubber grip -->
+    <path d="M5 78-21 58Q-27 53-27 47V-8Q-27-21-14-21H87Q94-21 100-17L121 2Z" fill="#8977eb"/>
+    <path d="M-25-16Q-22-21-14-21H87Q94-21 100-17L121 2 3 5Z" fill="#d8d3ff"/>
+    <path d="M-21-14-2 1M-21-6-8 4" stroke="#f4f2ff" stroke-width="1.5"/>
+    <path d="M-26 44-2 63 11 76 5 78-21 58Q-26 54-26 49Z" fill="#5344ce" stroke="none"/>
+    <path d="m-20 8 11 9m-11-2 11 9m-11-2 11 9m-11-2 11 9m-11-2 11 9" stroke-width="2.8"/>
+    <path d="m-26 45 26 21" stroke-width="1.25"/>
+    <!-- Shutter and top controls -->
+    <g transform="translate(11 -11)">
+      <path d="M-12-4V0a12 5 0 0 0 24 0v-4Z" fill="#5544c7"/>
+      <ellipse cy="-4" rx="12" ry="5" fill="#fcfbff"/>
+      <ellipse cy="-4" rx="6.8" ry="2.6" fill="#ff6950" stroke="none"/>
+    </g>
+    <path d="m35-14 8 6m-2-6 8 6m-2-6 8 6m-2-6 8 6" stroke="#786bba"/>
+    <path d="M72-13v-4h20l7 5v4H79Z" fill="#6b5ace" stroke-width="1.4"/>
+    <path d="M72-17h20l7 5H79Z" fill="#f7f6ff" stroke-width="1.4"/>
+    <rect width="126" height="80" rx="12" fill="#6856d7" stroke-width="2.1"/>
+    <rect width="126" height="75" rx="12" fill="#a69bff" stroke="none"/>
+    <rect x="1" y="1" width="124" height="70" rx="11" fill="#f0eeff" stroke="none"/>
+    <path d="M4 28V12Q4 4 12 4h99" stroke="#fff" stroke-width="3"/>
+    <path d="M0 55h126v13q0 12-12 12H12Q0 80 0 68z" fill="#6553ce"/>
+    <path d="M2 58h122" stroke="#ab9fff"/>
+    <!-- Display -->
+    <rect x="67" y="10" width="50" height="37" rx="6" fill="#9488df"/>
+    <rect x="69" y="11" width="46" height="33" rx="5" fill="#252157"/>
+    <circle cx="76" cy="18" r="2.5" fill="#ff6858" stroke="none"/>
+    <text x="81" y="20.4" font-family="Arial,sans-serif" font-weight="700" font-size="7" stroke="none" fill="#fff">REC</text>
+    <path d="M102 16h7v4h-7zM111 17v2" stroke="#d7cfff" stroke-width="1"/>
+    <path d="M74 32h3l2-4 3 8 3-12 3 15 3-11 3 6 3-8 3 10 3-6 2 2h5" stroke="#8cf6ea" stroke-width="1.9"/>
+    <!-- Playback keys -->
+    <rect x="67" y="61" width="50" height="13" rx="6.5" fill="#352a84"/>
+    <rect x="68" y="60" width="48" height="12" rx="6" fill="#f7f6ff" stroke-width="1.4"/>
+    <path d="M84 60v12m16-12v12" stroke="#9488df" stroke-width="1"/>
+    <path d="M79 63v6l-5-3zm11 0v6l6-3zm15 0v6l5-3zM73 63h1v6h-1zm37 0h1v6h-1z" fill="#342978" stroke="none"/>
+    <!-- Raised lens barrel, focus ring and optical reflections -->
+    <g transform="translate(35 36)">
+      <circle r="26" fill="#6255b7"/>
+      <circle r="22.5" fill="#a094f5" stroke-width="1.3"/>
+      <circle r="20" fill="none" stroke-dasharray="1 3.49" stroke-width="2.4"/>
+      <circle cx="4" cy="3" r="17.5" fill="#493ca7"/>
+      <circle cx="6" cy="5" r="16" fill="#9187f5"/>
+      <circle cx="6" cy="5" r="12" fill="#241d56"/>
+      <path d="M-2 12q12 4 16-6-2 11-13 9z" fill="#7566ff" stroke="none"/>
+      <circle cx="2" cy="1" r="4" fill="#fff" stroke="none"/>
+      <circle cx="10" cy="-1" r="1.8" fill="#8cf6ea" stroke="none"/>
+    </g>
+    <path d="M12 71h14" stroke="#bcb2ff" stroke-width="2.7"/>
+  </g>
+</svg>

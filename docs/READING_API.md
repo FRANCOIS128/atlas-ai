@@ -10,7 +10,7 @@ Sign in using [the local account flow](ACCESS.md#accounts-and-sessions) and sele
 
 ## Retrieval options
 
-`POST /search`, `POST /ask`, conversation `POST /messages` and `POST /stream` accept the same optional fields. Use `query` for search and `question` elsewhere. A conversation supplies its own collection from the URL. Provide a fresh UUID for each new stream.
+`POST /search`, `POST /ask`, conversation `POST /messages` and `POST /stream` share the following retrieval options. Use `query` for search and `question` elsewhere. A conversation supplies its own collection from the URL. Provide a fresh UUID for each new stream.
 
 | Field | Behavior |
 | --- | --- |
@@ -18,7 +18,7 @@ Sign in using [the local account flow](ACCESS.md#accounts-and-sessions) and sele
 | `document_ids` | Up to 256 positive IDs intersected with the collection. Omitted or null means all visible documents. An empty list means none. |
 | `top_k` | Integer between 1 and 10. Defaults to 5. |
 
-For example, after importing both example manuals into Library, use the signed-in `atlas_request` helper from the [README](../README.md#run-the-api) for these requests. Replace the sample ID 7 with the intended local document ID.
+For example, after importing both example manuals into Library, use the signed-in `atlas_request` helper from the [host API guide](LOCAL_GUIDE.md#run-the-api) for these requests. Replace the sample ID 7 with the intended local document ID.
 
 ```sh
 api=http://127.0.0.1:8000
@@ -35,6 +35,16 @@ Search returns the original hit array. Read `X-Atlas-Retrieval` for the actual p
 If generation or citation validation fails after retrieval, synchronous errors keep the original error body and include the retrieval headers. A failed embedding call ends a Dense or hybrid request. Keyword can still search indexed documents without Ollama. Generation still requires the chat model. With no eligible index, the answer status is `empty_library`. A keyword miss in a nonempty scope yields `insufficient_evidence`.
 
 Migration 0008 keeps earlier history with null retrieval metadata. Interrupted turns may have only requested options. A retry in the reader uses the saved options and a fresh request ID. A null strategy follows the current default on a fresh request. Replaying the original ID never reruns retrieval.
+
+## Answer language
+
+`POST /ask` and the conversation endpoints `POST /messages` and `POST /stream` accept an optional top-level `ui_language` in the JSON body. Use `"en"` or `"zh-CN"`. Unsupported values return HTTP 422. Questions must contain 1–800 characters after trimming and cannot contain a null character.
+
+The reader sends the interface language at submission. The server uses the language of the question when it can identify it. For example, `{"question":"How long does Replay last?","ui_language":"zh-CN"}` requests English. With `{"question":"R1 vs R2?","ui_language":"zh-CN"}`, the version codes alone give no clear language, so the server requests Chinese. The same rule determines the language of empty-library and insufficient-evidence replies.
+
+Detection uses Han characters and English word patterns. It discounts quoted terms when surrounding text gives a language signal. Short or mixed-language questions can be ambiguous. Omit `ui_language` or send `null` for the original behaviour, which selects Chinese for any Han character and English otherwise.
+
+The hint does not change the query, retrieval scope or source text. It is absent from `retrieval.options` and has no effect on `POST /search`. Switching languages during generation leaves the current request intact. Replaying a stream ID with a different hint returns the saved turn. Use a fresh UUID to ask again.
 
 ## Restore import progress
 
@@ -62,7 +72,7 @@ A message records one turn. Its record includes `id`, `conversation_id`, `reques
 Send a JSON POST to `/collections/{collection_id}/conversations/{conversation_id}/stream` using a fresh UUID for each new turn.
 
 ```json
-{"request_id":"783a7191-7d86-47fb-9a15-9bb504149473","question":"请比较两份手册的回放时长。"}
+{"request_id":"783a7191-7d86-47fb-9a15-9bb504149473","question":"请比较两份手册的回放时长。","ui_language":"en"}
 ```
 
 Read the UTF-8 `text/event-stream` response with streaming fetch. Buffer incomplete characters, lines and events. A blank line terminates an event. The `id` joins the database message ID and the 1-based sequence for this response. The `event` and `data.type` match. The response ends after exactly one terminal event. Read to EOF and reject duplicate terminals, broken sequences or partial frames.

@@ -54,8 +54,15 @@
   gap: 7px;
   font-size: 13px;
 }
+.reader {
+  container-type: inline-size;
+}
+.reader header h2 {
+  font: inherit;
+}
 .reader .back {
   margin-left: auto;
+  min-height: 40px;
   color: var(--muted);
   padding: 7px;
 }
@@ -70,9 +77,33 @@
 .source-nav span {
   margin-right: auto;
 }
-.source-nav button {
-  height: 35px;
-  width: 35px;
+/* Keep the title clear of the fixed language switch even in a narrow column. */
+@container (max-width: 440px) {
+  .reader header {
+    padding-left: 12px;
+    gap: 5px;
+  }
+  .reader header > .lucide {
+    display: none;
+  }
+}
+@container (max-width: 390px) {
+  .reader .back span {
+    display: none;
+  }
+  .reader .back {
+    margin-left: 0;
+    order: -1;
+    width: 40px;
+    flex: none;
+  }
+}
+@container (max-width: 350px) {
+  .reader.open header {
+    padding-left: 7px;
+    gap: 2px;
+    font-size: 13px;
+  }
 }
 .source-title {
   display: flex;
@@ -152,11 +183,12 @@
     visibility: hidden;
   }
   .reader .back {
-    padding: 8px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .source-nav button {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
   }
   .marker {
     min-width: 27px;

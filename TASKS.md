@@ -1,3 +1,41 @@
+# Public interactive demo
+
+- [x] 1. Audited the local boundary, shareable manuals, Hobby plan and model catalogue. The existing 26 delivery checks and 37 web tests passed.
+
+- [x] 2. Indexed eight source lines from four shareable manuals. Eleven Node tests verified bilingual BM25 ranking, file and line identity, ties and empty results.
+
+- [x] 3. Verified 17 Node checks and live Q4_0 inference on original Finch comparisons in both languages. The Gateway required a card, so generation runs in-process. Added a rejection check after an inaccurate power-saving draft.
+
+- [x] 4. Verified the 1440 px and 375 px Chrome reader with simulated inference and throttling. Both quotes, mobile focus, language switching, text safety and clearing passed alongside 17 Node tests.
+
+- [x] 5. Passed 22 Node checks including UTC rollover and concurrent reservations, plus both Chrome fixtures. Private Blob initially returned 403. The live repeat reserved and released a lease and rejected a stale write with 412.
+
+- [x] 6. Deployed 16 files to atlas-ai-reader on Hobby. All 23 Node checks passed. An anonymous production Chrome comparison returned 20, 47 and 27 seconds in 11.714 s. The full reader passed lint, 151 offline tests, 37 web tests, TypeScript, build and replay.
+
+- [x] 6.1. Reproduced an unverified Chinese production paraphrase. Four local live Chinese prompts now preserve the exact duration. Verified product scope, missing policy evidence and storage-disabled Chrome with 23 Node checks and both browser fixtures. Routed favicon requests to the app icon.
+
+- [x] 6.2. Reproduced the duplicate rewrite block with a failing regression before publication. Corrected the routing schema and passed all 24 offline demo tests.
+
+- [x] 7. Passed the live desktop and mobile check on atlas-ai-reader.vercel.app. Verified both Finch highlights, Chinese R2, Heron WebM, a refusal, isolated tabs, real HTTP 429 and seven matching static files. Added the offline checks to CI. A clean demo install passed all 24 tests and browser fixtures. The local reader passed lint, 151 offline cases, 37 web tests, types, build and replay.
+
+# English-first localisation
+
+- [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.
+
+- [x] 2. Globe switch and localised login. TypeScript, build and three resource tests passed. Headless Chrome with a Chinese locale verified keyboard switching, retained input, titles and reload at 1440 and 375 px with a simulated anonymous session.
+
+- [x] 3. Translated the workspace, imports, reader, permissions, status updates and errors. Checked seven catalogue and UI rules, 25 stream checks, the production build, TypeScript and browser smoke flows.
+
+- [x] 4. Added a per-turn language hint, editable examples and separate real Finch chats. Verified 42 targeted Python tests, build, browser smoke, offline replays and both languages with local Ollama across an API restart. Frozen inference still requires the original backend.
+
+- [x] 5. Adjusted responsive controls, form validation and reader focus. Verified both languages at six widths from 320 to 1440 px, keyboard switching, citation continuity, the build, 37 frontend checks and two authenticated team sessions.
+
+- [x] 5.1. Reproduced the Ubuntu reader failure at 901 px with wider glyph spacing. Increased the source column width and verified production build, keyboard focus, highlights and browser smoke at both breakpoints.
+
+- [x] 6. Added the real browser language check and captured both interfaces with local Qwen and original manuals. Verified the Chrome restart, two live streams, upload continuity, retained draft, two line 5 citations, PDF and DOCX navigation, team access, OCR lab, offline replays, 413 Python tests including live cases and 37 frontend tests. The final guide and test changes also passed the unit suite, build and browser smoke checks.
+
+- [x] 6.1. Shared the switch and header geometry and required eight pixels of control clearance. Verified the failure before the fix at 320, 390 and 768 px. Production build, browser smoke and the live bilingual check passed with refreshed screenshots.
+
 # Phase 8 — Optional multimodal experiment
 
 **Status:** 7 of 7 units complete. Phase 7 text retrieval remains the default.

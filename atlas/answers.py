@@ -1,5 +1,6 @@
 import json
 import re
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -19,9 +20,36 @@ from atlas.retrieval import (
 
 router = APIRouter()
 
+Language = Literal["en", "zh-CN"]
+HAN = re.compile(r"[\u3400-\u9fff]")
+QUOTED = re.compile(r'"[^"]*"|“[^”]*”|‘[^’]*’' r"|(?<!\w)'[^']*'(?!\w)")
+
 
 class Question(Query):
+    ui_language: Language | None = None
     query: str = Field(alias="question", min_length=1, max_length=800, pattern=r"^[^\x00]+$")
+
+    def use_chinese(self) -> bool:
+        """Infer the question language without changing the text sent to retrieval."""
+        if self.ui_language is None:
+            # Preserve the original rule for existing clients and frozen experiments.
+            return bool(HAN.search(self.query))
+
+        # A quoted term can belong to the source language instead of the question.
+        text = QUOTED.sub(" ", self.query)
+        if not re.search(r"[a-zA-Z\u3400-\u9fff]", text):
+            text = self.query
+        if HAN.search(text):
+            return True
+        # Names, abbreviations and model numbers alone provide little evidence.
+        if re.search(r"\b(?!vs\b)[a-z]{2,}\b", text) or re.search(
+            r"\b(what|when|where|who|why|which|how|can|does|is|"
+            r"compare|explain|summari[sz]e|refund|policy)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            return False
+        return self.ui_language == "zh-CN"
 
 
 class Claim(BaseModel):
@@ -114,13 +142,13 @@ def generate(question, models, sources):
         return None
     schema = Draft.model_json_schema()
     schema["$defs"]["Claim"]["properties"]["source_id"]["enum"] = list(sources)
-    chinese = bool(re.search(r"[\u3400-\u9fff]", question.query))
+    chinese = question.use_chinese()
     return models.generate(prompt(question.query, sources, chinese), schema)
 
 
 def validate_answer(db, question, sources, raw):
     role(db)
-    chinese = bool(re.search(r"[\u3400-\u9fff]", question.query))
+    chinese = question.use_chinese()
     if not sources:
         if db.scalar(active_models().where(scope(db, question)).limit(1)) is not None:
             return Answer(

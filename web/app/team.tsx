@@ -1,3 +1,6 @@
+import type { Key } from "../lib/i18n";
+import { ValidatedForm } from "./validated-form";
+import { useLanguage } from "./language";
 import {
   useEffect,
   useRef,
@@ -10,7 +13,11 @@ import { ApiError, json, post, selectScope } from "../lib/api";
 import { Logo } from "./art";
 import "./team.css";
 
-const labels = { owner: "所有者", editor: "编辑者", viewer: "只读成员" };
+const labels = {
+  owner: "teamOwner",
+  editor: "teamEditor",
+  viewer: "teamViewer",
+} as const;
 type Role = keyof typeof labels;
 type User = { id: number; username: string };
 type Workspace = { id: number; name: string; role: Role; revision: number };
@@ -26,8 +33,9 @@ function changedAccount() {
 }
 
 function Login() {
+  const { t } = useLanguage();
   const [busy, wait] = useState(false);
-  const [error, fail] = useState("");
+  const [error, fail] = useState<Key | "">("");
   async function login(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -45,10 +53,10 @@ function Login() {
     } catch (error) {
       fail(
         error instanceof ApiError && error.code === 429
-          ? "尝试次数过多，请稍等一分钟再登录。"
+          ? "tooMany"
           : error instanceof ApiError && [401, 422].includes(error.code)
-            ? "用户名或密码有误，请重新输入。"
-            : "暂时无法登录，请检查本机服务。",
+            ? "invalidLogin"
+            : "loginOffline",
       );
     } finally {
       wait(false);
@@ -61,11 +69,11 @@ function Login() {
           <Logo />
           Atlas AI
         </div>
-        <h1>登录阅读工作区</h1>
-        <p>使用这台电脑上已创建的本地账号。</p>
-        <form onSubmit={login}>
+        <h1>{t("loginHeading")}</h1>
+        <p>{t("loginHint")}</p>
+        <ValidatedForm onSubmit={login}>
           <label>
-            用户名
+            {t("username")}
             <input
               name="username"
               autoComplete="username"
@@ -76,7 +84,7 @@ function Login() {
             />
           </label>
           <label>
-            密码
+            {t("password")}
             <input
               name="password"
               type="password"
@@ -84,11 +92,11 @@ function Login() {
               required
             />
           </label>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <button className="primary" disabled={busy}>
-            {busy ? "正在登录…" : "登录"}
+            {t(busy ? "signingIn" : "login")}
           </button>
-        </form>
+        </ValidatedForm>
       </section>
     </main>
   );
@@ -99,12 +107,18 @@ function accountKey(id: number) {
 }
 
 function Members({ team }: { team: Workspace }) {
+  const { t } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
+  const confirmation = useRef<HTMLDialogElement>(null);
+  const [pendingRemoval, confirmRemoval] = useState<Member>();
+  useEffect(() => {
+    if (pendingRemoval) confirmation.current?.showModal();
+  }, [pendingRemoval]);
   const [rows, setRows] = useState<Member[]>([]);
   const [name, setName] = useState("");
   const [role, setRole] = useState<Role>("viewer");
   const [busy, setBusy] = useState(false);
-  const [error, fail] = useState("");
+  const [error, fail] = useState<Key | "">("");
   const path = "/workspaces/" + team.id + "/members";
   async function open() {
     setBusy(true);
@@ -116,18 +130,13 @@ function Members({ team }: { team: Workspace }) {
     try {
       setRows(await json<Member[]>(path));
     } catch {
-      fail("无法读取成员列表，请重新打开。");
+      fail("teamLoadFailure");
     } finally {
       setBusy(false);
     }
   }
   async function save(remove?: Member) {
-    if (
-      busy ||
-      (remove &&
-        !window.confirm("移除 " + remove.username + " 对此工作区的访问权限？"))
-    )
-      return;
+    if (busy) return;
     fail("");
     setBusy(true);
     try {
@@ -138,10 +147,10 @@ function Members({ team }: { team: Workspace }) {
     } catch (e) {
       fail(
         e instanceof ApiError && e.code === 409
-          ? "请先指定另一位所有者。"
+          ? "teamLastOwner"
           : e instanceof ApiError && [404, 422].includes(e.code)
-            ? "找不到本地账号，请核对用户名。"
-            : "暂时无法更改成员，请检查权限或连接。",
+            ? "teamAccountMissing"
+            : "teamChangeFailure",
       );
     } finally {
       setBusy(false);
@@ -150,8 +159,8 @@ function Members({ team }: { team: Workspace }) {
   return (
     <>
       <button
-        aria-label="成员管理"
-        title="成员管理"
+        aria-label={t("teamManage")}
+        title={t("teamManage")}
         className="icon"
         onClick={open}
       >
@@ -159,16 +168,16 @@ function Members({ team }: { team: Workspace }) {
       </button>
       <dialog ref={ref} aria-labelledby="members-title" className="members">
         <div className="dialog-title">
-          <h2 id="members-title">成员管理</h2>
+          <h2 id="members-title">{t("teamManage")}</h2>
           <button
             className="icon"
-            aria-label="关闭成员管理"
+            aria-label={t("teamClose")}
             onClick={() => ref.current?.close()}
           >
             <X />
           </button>
         </div>
-        <p>选择成员修改角色，或输入已有的本地用户名。</p>
+        <p>{t("teamHint")}</p>
         <ul>
           {rows.map((m) => (
             <li key={m.user_id}>
@@ -180,27 +189,27 @@ function Members({ team }: { team: Workspace }) {
                 }}
               >
                 <span>{m.username}</span>
-                <small>{labels[m.role]}</small>
+                <small>{t(labels[m.role])}</small>
               </button>
               <button
                 className="remove-member"
                 disabled={busy}
-                aria-label={"移除 " + m.username}
-                onClick={() => save(m)}
+                aria-label={t("teamRemoveMember", { name: m.username })}
+                onClick={() => confirmRemoval(m)}
               >
-                移除
+                {t("teamRemove")}
               </button>
             </li>
           ))}
         </ul>
-        <form
+        <ValidatedForm
           onSubmit={(e) => {
             e.preventDefault();
             void save();
           }}
         >
           <label>
-            成员用户名
+            {t("teamUsername")}
             <input
               value={name}
               required
@@ -210,32 +219,57 @@ function Members({ team }: { team: Workspace }) {
             />
           </label>
           <label>
-            角色
+            {t("teamRole")}
             <select
-              aria-label="角色"
+              aria-label={t("teamRole")}
               value={role}
               onChange={(e) => setRole(e.target.value as Role)}
             >
               {Object.entries(labels).map(([id, text]) => (
                 <option key={id} value={id}>
-                  {text}
+                  {t(text)}
                 </option>
               ))}
             </select>
           </label>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <button className="primary" disabled={busy || !rows.length}>
-            保存成员
+            {t("teamSaveMember")}
           </button>
-        </form>
+        </ValidatedForm>
+      </dialog>
+      <dialog
+        ref={confirmation}
+        aria-labelledby="remove-title"
+        onClose={() => confirmRemoval(undefined)}
+      >
+        <h2 id="remove-title">
+          {t("teamRemoveConfirm", { name: pendingRemoval?.username ?? "" })}
+        </h2>
+        <div className="actions">
+          <button onClick={() => confirmation.current?.close()}>
+            {t("cancel")}
+          </button>
+          <button
+            className="danger"
+            disabled={!pendingRemoval}
+            onClick={() => {
+              confirmation.current?.close();
+              if (pendingRemoval) void save(pendingRemoval);
+            }}
+          >
+            {t("teamRemove")}
+          </button>
+        </div>
       </dialog>
     </>
   );
 }
 
 function CreateTeam({ user }: { user: User }) {
+  const { t } = useLanguage();
   const modal = useRef<HTMLDialogElement>(null);
-  const [error, fail] = useState("");
+  const [error, fail] = useState<Key | "">("");
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -250,7 +284,7 @@ function CreateTeam({ user }: { user: User }) {
       modal.current?.close();
       refresh();
     } catch {
-      fail("创建失败，请检查工作区名称和本机服务。");
+      fail("teamCreateFailure");
     } finally {
       setBusy(false);
     }
@@ -259,8 +293,8 @@ function CreateTeam({ user }: { user: User }) {
     <>
       <button
         className="icon"
-        aria-label="新建工作区"
-        title="新建工作区"
+        aria-label={t("teamNew")}
+        title={t("teamNew")}
         onClick={() => {
           fail("");
           modal.current?.showModal();
@@ -269,44 +303,49 @@ function CreateTeam({ user }: { user: User }) {
         <Plus />
       </button>
       <dialog ref={modal} aria-labelledby="workspace-title">
-        <form onSubmit={submit}>
-          <h2 id="workspace-title">新建工作区</h2>
+        <ValidatedForm onSubmit={submit}>
+          <h2 id="workspace-title">{t("teamNew")}</h2>
           <label>
-            工作区名称
+            {t("teamName")}
             <input name="name" maxLength={80} required />
           </label>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <div className="actions">
             <button type="button" onClick={() => modal.current?.close()}>
-              取消
+              {t("cancel")}
             </button>
             <button className="primary" disabled={busy}>
-              创建工作区
+              {t("teamCreate")}
             </button>
           </div>
-        </form>
+        </ValidatedForm>
       </dialog>
     </>
   );
 }
 
 export function TeamPicker({ session }: { session: Active }) {
+  const { t } = useLanguage();
   const { user, team, teams } = session;
+  const personal = t("teamPersonal");
+  const label = teams.some((item) => item.id !== 1 && item.name === personal)
+    ? t("defaultName", { name: personal })
+    : personal;
   return (
     <div className="team-switch">
       <div className="select">
         <Building2 />
         <select
-          aria-label="工作区"
+          aria-label={t("teamWorkspace")}
           value={team.id}
           onChange={(e) => {
             sessionStorage.setItem(accountKey(user.id), e.target.value);
             window.dispatchEvent(new Event("atlas:switch"));
           }}
         >
-          {teams.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
+          {teams.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.id === 1 && item.name === "Personal" ? label : item.name}
             </option>
           ))}
         </select>
@@ -317,18 +356,19 @@ export function TeamPicker({ session }: { session: Active }) {
   );
 }
 export function Account({ session }: { session: Session }) {
+  const { t } = useLanguage();
   const { user, team } = session;
   return (
     <footer className="team-account">
       <div>
         <strong>{user.username}</strong>
-        <small>{team ? labels[team.role] : "本地账号"}</small>
+        <small>{t(team ? labels[team.role] : "teamLocal")}</small>
       </div>
       {team?.role === "owner" && <Members team={team} />}
       <button
-        aria-label="退出登录"
+        aria-label={t("teamLogout")}
         className="icon"
-        title="退出登录"
+        title={t("teamLogout")}
         onClick={() => window.dispatchEvent(new Event("atlas:logout"))}
       >
         <LogOut />
@@ -343,6 +383,7 @@ export function TeamBoundary({
 }: {
   children: (session: Active) => ReactNode;
 }) {
+  const { t } = useLanguage();
   const [view, show] = useState<View>("loading");
   useEffect(() => {
     let active = true,
@@ -471,7 +512,7 @@ export function TeamBoundary({
   if (view === "loading")
     return (
       <main className="empty full" role="status">
-        正在连接本机资料库…
+        {t("connecting")}
       </main>
     );
   if (view === "anonymous") return <Login />;
@@ -480,19 +521,19 @@ export function TeamBoundary({
       <main role="alert" className="empty full">
         <Logo />
         <h1>
-          {view === "offline" ? "暂时无法连接资料库" : "退出登录尚未确认"}
+          {t(view === "offline" ? "libraryOffline" : "teamLogoutFailure")}
         </h1>
-        <p>请检查本机 API 和数据库是否已启动。</p>
+        <p>{t("checkService")}</p>
         {view === "offline" ? (
           <button className="primary" onClick={refresh}>
-            重新连接
+            {t("reconnect")}
           </button>
         ) : (
           <button
             className="primary"
             onClick={() => window.dispatchEvent(new Event("atlas:logout"))}
           >
-            重试退出
+            {t("teamLogoutRetry")}
           </button>
         )}
       </main>
@@ -501,8 +542,8 @@ export function TeamBoundary({
     return (
       <main className="empty full">
         <Logo />
-        <h1>无可用工作区</h1>
-        <p>请联系本机所有者添加成员，或新建工作区。</p>
+        <h1>{t("teamNone")}</h1>
+        <p>{t("teamRequest")}</p>
         <CreateTeam user={view.user} />
         <Account session={view} />
       </main>

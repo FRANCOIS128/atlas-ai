@@ -202,9 +202,80 @@ try {
     () => document.activeElement?.getAttribute("aria-label") === "引用 1",
   );
   assert(await link(1).evaluate((el) => el === document.activeElement));
+  const toggle = page.locator(".language-switch");
+  async function checkHeader(name) {
+    const heading = panel.getByRole("heading", { name, exact: true });
+    await heading.waitFor();
+    const fits = await heading.evaluate((el) => {
+      const globe = document
+        .querySelector(".language-switch")
+        .getBoundingClientRect();
+      const title = el.getBoundingClientRect();
+      const back = el
+        .closest("header")
+        .querySelector(".back")
+        ?.getBoundingClientRect();
+      return (
+        title.height <= parseFloat(getComputedStyle(el).lineHeight) + 1 &&
+        title.right <= globe.left &&
+        el.scrollWidth <= el.clientWidth + 1 &&
+        (!back ||
+          (back.width >= 40 &&
+            back.height >= 40 &&
+            back.right <= globe.left &&
+            (back.right <= title.left || back.left >= title.right)))
+      );
+    });
+    assert(fits, name + " overlaps or wraps at " + page.viewportSize().width);
+    assert(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  }
+
+  // Exercise wider glyph metrics than the macOS system font at tablet widths.
+  await page.addStyleTag({
+    content:
+      "@media (min-width: 901px) and (max-width: 1080px) { .reader header h2 { letter-spacing: 0.075em; } }",
+  });
+  for (const width of [320, 375, 901, 1080]) {
+    await page.setViewportSize({ width, height: 740 });
+    await link(1).click();
+    await show(1, "物理页 2");
+    await checkHeader("原文核对");
+    const highlight = await panel.locator("mark").first().elementHandle();
+    const before = lookups.length;
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await show(1, "PDF page 2");
+    await checkHeader("Source Viewer");
+    assert(await toggle.evaluate((el) => document.activeElement === el));
+    assert.equal(lookups.length, before);
+    assert(
+      await highlight.evaluate((el) => {
+        if (!el.isConnected) return false;
+        const bounds = el.closest(".paper").getBoundingClientRect();
+        const mark = el.getBoundingClientRect();
+        return (
+          mark.top >= bounds.top &&
+          mark.bottom <= bounds.bottom &&
+          mark.top >= 0 &&
+          mark.bottom <= innerHeight
+        );
+      }),
+    );
+    await button("Next citation").click();
+    await show(2, "Paragraph block 3");
+    await button("Previous citation").click();
+    await show(1, "PDF page 2");
+    await button("Back to Chat").click();
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute("aria-label") === "Citation 1",
+    );
+    if (width > 900) await checkHeader("Source Viewer");
+    await toggle.click();
+    await link(1).waitFor();
+  }
   assert.deepEqual(errors, []);
   console.log(
-    "Synthetic reader checks passed for PDF, DOCX, Markdown, TXT, navigation, literal markup, unavailable versions and mobile focus.",
+    "Synthetic reader checks passed for PDF, DOCX, Markdown, TXT, navigation, literal markup, unavailable versions, bilingual headers, retained highlights and keyboard focus.",
   );
 } finally {
   await browser.close();

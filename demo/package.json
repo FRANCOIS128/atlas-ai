@@ -1,0 +1,17 @@
+{
+  "name": "atlas-public-reader",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "index": "node compile.mjs && cp lib/corpus.mjs public/",
+    "test": "npm run index && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1",
+    "node-llama-cpp": "3.22.5"
+  }
+}

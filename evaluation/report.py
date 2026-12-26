@@ -11,6 +11,7 @@ from evaluation.evidence import inventory, seal, verify
 from evaluation.journal import read, warmups
 from evaluation.metrics import metrics
 from evaluation.protocol import ROOT, RULES, checksum, digest, frozen, product
+from evaluation.replay import replay_source
 from evaluation.resources import resources
 from evaluation.run import RUNS, configuration, execute
 
@@ -31,7 +32,7 @@ def build(folder, labels=None, reviews=()):
     ident = configuration(data, lock, config)
     if (
         config["rules"] != checksum(RULES)
-        or config["product_hash"] != product()
+        or not replay_source(product())
         or not ident.items() <= meta.items()
         or digest(ident) != meta["config_id"]
     ):

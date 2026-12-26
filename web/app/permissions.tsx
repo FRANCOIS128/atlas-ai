@@ -1,3 +1,5 @@
+import type { Key } from "../lib/i18n";
+import { useLanguage } from "./language";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { json, post, type DocumentInfo } from "../lib/api";
 
@@ -21,11 +23,12 @@ export default function Permissions({
   workspaceId: number;
   close: () => void;
 }) {
+  const { t } = useLanguage();
   const modal = useRef<HTMLDialogElement>(null);
   const [policy, setPolicy] = useState<Policy>();
   const [members, setMembers] = useState<Member[]>([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Key | "">("");
   const path = "/documents/" + doc.id + "/permissions";
 
   useEffect(() => {
@@ -42,7 +45,7 @@ export default function Permissions({
         setPolicy(current);
       })
       .catch(() => {
-        if (!signal.aborted) setError("无法读取权限，请关闭后重试。");
+        if (!signal.aborted) setError("teamPermissionsFailure");
       });
     return () => controller.abort();
   }, [path, workspaceId]);
@@ -60,7 +63,7 @@ export default function Permissions({
       modal.current?.close();
       window.dispatchEvent(new Event("atlas:refresh"));
     } catch {
-      setError("保存失败，请重新打开并检查成员权限。");
+      setError("teamPermissionsSaveFailure");
       setBusy(false);
     }
   }
@@ -77,7 +80,7 @@ export default function Permissions({
     >
       <form onSubmit={save}>
         <div>
-          <h2 id="permission-title">文档权限</h2>
+          <h2 id="permission-title">{t("teamPermissions")}</h2>
           <p>{doc.filename}</p>
         </div>
         {policy ? (
@@ -91,16 +94,18 @@ export default function Permissions({
                   setPolicy({ ...policy, restricted: event.target.checked })
                 }
               />
-              限制访问
+              {t("teamRestrict")}
             </label>
             <p>
-              {policy.restricted
-                ? "所有者始终可以访问。其他成员需要单独授权，权限以工作区角色为上限。"
-                : "所有成员按工作区角色访问。保存时会清除单独授权。"}
+              {t(
+                policy.restricted
+                  ? "teamRestrictedHint"
+                  : "teamUnrestrictedHint",
+              )}
             </p>
             {policy.restricted && (
               <div className="grant-list">
-                {members.length === 0 && <p>暂无其他成员。</p>}
+                {members.length === 0 && <p>{t("teamNoMembers")}</p>}
                 {members.map(({ user_id, username, role }) => {
                   const access = policy.grants.find(
                     (g) => g.user_id === user_id,
@@ -109,7 +114,9 @@ export default function Permissions({
                     <label key={user_id}>
                       <span>{username}</span>
                       <select
-                        aria-label={username + " 的文档权限"}
+                        aria-label={t("teamMemberPermissions", {
+                          name: username,
+                        })}
                         value={access ?? "none"}
                         disabled={busy}
                         onChange={(event) => {
@@ -122,14 +129,14 @@ export default function Permissions({
                           setPolicy({ ...policy, grants });
                         }}
                       >
-                        <option value="none">无权访问</option>
-                        <option value="read">只读</option>
+                        <option value="none">{t("teamNoAccess")}</option>
+                        <option value="read">{t("teamRead")}</option>
                         {role === "editor" && (
-                          <option value="write">可编辑</option>
+                          <option value="write">{t("teamWrite")}</option>
                         )}
                         {role === "viewer" && access === "write" && (
                           <option value="write" disabled>
-                            仅可读取
+                            {t("teamReadOnly")}
                           </option>
                         )}
                       </select>
@@ -140,19 +147,19 @@ export default function Permissions({
             )}
           </>
         ) : (
-          !error && <p role="status">正在读取权限…</p>
+          !error && <p role="status">{t("teamLoadingPermissions")}</p>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{t(error)}</p>}
         <div className="actions">
           <button
             type="button"
             disabled={busy}
             onClick={() => modal.current?.close()}
           >
-            取消
+            {t("cancel")}
           </button>
           <button className="primary" disabled={!policy || busy}>
-            保存权限
+            {t("teamSavePermissions")}
           </button>
         </div>
       </form>
