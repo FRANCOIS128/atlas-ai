@@ -2,7 +2,9 @@
 
 Ask a question in Chinese or English, compare product manuals and open the exact passage behind each claim in a local reading workspace.
 
-![The local reader shows both Finch replay limits and the highlighted English source for one edition.](docs/images/atlas-reader.png)
+![The local reader shows both Finch replay limits and the highlighted English source for one edition.](docs/images/i18n-en.png)
+
+English is the default, including in a Chinese browser. Choose **中文** or **English** beside the globe at the top right, before or after signing in. [See the Simplified Chinese interface](docs/images/i18n-zh-CN.png) and [how language preferences work](docs/LOCAL_GUIDE.md#language-and-answer-preferences).
 
 ## Try it locally
 
@@ -14,13 +16,13 @@ make setup
 make showcase
 ```
 
-Choose two different demo passwords of at least 12 characters. Open [Atlas at 127.0.0.1:33177](http://127.0.0.1:33177), sign in as `demo-owner`, then select **历史对话 → Replay across editions**. Use **新建对话** for a fresh answer. Keep the terminal's settings for `make showcase-stop`. Stopping preserves the demo.
+Choose two different demo passwords of at least 12 characters. Open [Atlas at 127.0.0.1:33177](http://127.0.0.1:33177), sign in as `demo-owner`, then select **Chat History → Finch replay comparison (English)**. For the Mandarin exchange, open **Replay across editions**. Use **New Chat** for a fresh answer. Keep the terminal's settings for `make showcase-stop`. Stopping preserves the demo.
 
-> **Question**　请分别说明 Finch Recorder R1 和 R2 按 Replay 时各保存多少秒视频。
+> **Question** How many seconds of replay buffer do Finch Recorder R1 and R2 each save?
 >
-> **Answer**　Finch Recorder R1 按 Replay 时保存 20 秒视频。 [1]
+> **Answer** Finch Recorder R1 saves 20 seconds of replay buffer. [1]
 >
-> Finch Recorder R2 按 Replay 时保存 47 秒视频。 [2]
+> Finch Recorder R2 saves 47 seconds of replay buffer. [2]
 
 Click the numbered sources. [The first manual](examples/finch-r1.md#L5) says “Finch Recorder R1 saves the last 20 seconds of video when you press Replay.” [The second](examples/finch-r2.md#L5) specifies 47 seconds. Both are on line 5. The editions coexist as separate documents. Asking about a refund period returns insufficient evidence. Try the [90-second walkthrough](docs/LIVE_DEMO.md) or the [repeatable restart and access check](docs/SHOWCASE.md).
 
@@ -79,7 +81,7 @@ make test
 make replay
 ```
 
-Sign in at [the demo reader](http://127.0.0.1:33177) before stopping. The owner can also upload [Finch](examples/finch.md) into a new collection with **上传文档**, wait for **已就绪**, ask “Finch Recorder 按 Replay 时保存多少秒视频？” and open the citation. Sign in separately as `demo-reader` to check the read-only controls.
+Sign in at [the demo reader](http://127.0.0.1:33177) before stopping. The owner can also upload [Finch](examples/finch.md) into a new collection with **Upload Documents**, wait for **Ready**, ask “Finch Recorder 按 Replay 时保存多少秒视频？” and open the citation. Sign in separately as `demo-reader` to check the read-only controls.
 
 ```sh
 make showcase-stop
@@ -98,9 +100,10 @@ For a personal installation, use [the full stack instructions](docs/STARTUP.md#f
 | Diagnose database, object store and broker | `make service-report` |
 | Python regression | `make test` for the default suite or `make test-real` with both live models |
 | Reader with Node, npm and Chrome | `make web-setup`, `make web-types`, `make web-tests`, `make web-check` |
+| Bilingual chat and source screenshots | `make i18n-check` with Chrome and both local models after web setup |
 | Real upload, history and source navigation | `make reader-check` after web setup with the models ready |
 | Historical experiments | `make replay` with locked dependencies and no inference |
-| One new provisional run | `make reproduce-live` on the [frozen host and migrated test project](docs/REPRODUCE.md) |
+| New inference under the original protocol | Use `make reproduce-live` in the [frozen checkout](docs/REPRODUCE.md#one-new-live-run) |
 
 [CI and local checks](docs/QUALITY.md) distinguish model doubles, browser fixtures and live runs. See the [workflow](.github/workflows/ci.yml), [test evidence](TASKS.md) and [roadmap](docs/ROADMAP.md).
 
@@ -125,13 +128,12 @@ export COMPOSE_PROJECT_NAME=atlas_nacre
 export ATLAS_DB_PORT=55838 ATLAS_REDIS_PORT=16438 ATLAS_MINIO_PORT=19138
 make db
 make schema-check
-make visual-live
 make web-setup
 make visual-browser
 make visual-demo
 ```
 
-The live command prints a new ignored results directory. Rerun its comparison with `uv run --locked python -m visual.delivery --from-run DIRECTORY`. Keep failures and never replace the archived pair with a better run. Browser checks require Chrome. The demo target sets `ATLAS_VISUAL_LAB=1` for its own process only. Enter a temporary password at the hidden terminal prompt, open the printed loopback URL and sign in as `demo-reader`.
+For a new measured pair, use `make visual-live` in the [frozen checkout](docs/REPRODUCE.md#one-new-live-run) with those services and models. The command prints a new ignored results directory. Rerun its comparison with `uv run --locked python -m visual.delivery --from-run DIRECTORY`. Keep failures and never replace the archived pair with a better run. Browser checks require Chrome. The demo target sets `ATLAS_VISUAL_LAB=1` for its own process only. Enter a temporary password at the hidden terminal prompt, open the printed loopback URL and sign in as `demo-reader`.
 
 Ask **How many seconds does the Nacre replay buffer store?** Click the citation and enlarge the highlighted scan. The answer should match the original sentence on physical page 1. Then ask **How long is the Nacre warranty?** The guide gives no warranty duration. Press Enter in the terminal to end this disposable demo. Run `make stop` with the same settings to stop the data services.
 

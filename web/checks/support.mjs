@@ -10,26 +10,30 @@ export function readInput() {
   }
 }
 
-export async function signIn(page, credentials) {
+export async function signIn(page, credentials, locale = "zh-CN") {
   const url = process.env.ATLAS_WEB_URL;
   assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
   await page.goto(url);
   // Existing regression flows explicitly exercise the Chinese interface.
-  if ((await page.locator("html").getAttribute("lang")) !== "zh-CN")
+  const [user, password, submit, collections] = {
+    "zh-CN": ["用户名", "密码", "登录", "资料集合"],
+    en: ["Username", "Password", "Sign In", "Collections"],
+  }[locale];
+  if ((await page.locator("html").getAttribute("lang")) !== locale)
     await page.locator(".language-switch").click();
-  await page.getByLabel("用户名", { exact: true }).fill(credentials.username);
+  await page.getByLabel(user, { exact: true }).fill(credentials.username);
   // Playwright's error call log for fill() can contain its argument.
   try {
-    await page.getByLabel("密码", { exact: true }).fill(credentials.password);
+    await page.getByLabel(password, { exact: true }).fill(credentials.password);
   } catch {
     throw new Error("Unable to fill the local password field.");
   }
   const [response] = await Promise.all([
     page.waitForResponse(url + "/api/auth/login"),
-    page.getByRole("button", { name: "登录", exact: true }).click(),
+    page.getByRole("button", { name: submit, exact: true }).click(),
   ]);
   assert.equal(response.status(), 200);
   await page
-    .getByLabel("资料集合", { exact: true })
+    .getByLabel(collections, { exact: true })
     .waitFor({ state: "attached" });
 }

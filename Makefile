@@ -115,12 +115,17 @@ web-types:
 web-tests:
 	npm --prefix web run test:auth
 	npm --prefix web run test:stream
+	cd web && node_modules/.bin/tsx --test checks/i18n.test.ts
 
 browser-smoke:
 	$(UV) run --locked python -m scripts.web_check
 
 web-check: web-build
 	$(MAKE) browser-smoke
+
+.PHONY: i18n-check
+i18n-check: db web-build
+	$(UV) run --locked python -m scripts.i18n_check
 
 .PHONY: upload-check
 upload-check: web-build

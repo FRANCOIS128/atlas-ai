@@ -12,6 +12,8 @@
 
 - [x] 5.1. Reproduced the Ubuntu reader failure at 901 px with wider glyph spacing. Increased the source column width and verified production build, keyboard focus, highlights and browser smoke at both breakpoints.
 
+- [x] 6. Added the real browser language check and captured both interfaces with local Qwen and original manuals. Verified the Chrome restart, two live streams, upload continuity, retained draft, two line 5 citations, PDF and DOCX navigation, team access, OCR lab, offline replays, 413 Python tests including live cases and 37 frontend tests. The final guide and test changes also passed the unit suite, build and browser smoke checks.
+
 # Phase 8 — Optional multimodal experiment
 
 **Status:** 7 of 7 units complete. Phase 7 text retrieval remains the default.
