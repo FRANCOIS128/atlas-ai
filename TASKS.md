@@ -10,6 +10,8 @@
 
 - [x] 5. Passed 22 Node checks including UTC rollover and concurrent reservations, plus both Chrome fixtures. Private Blob initially returned 403. The live repeat reserved and released a lease and rejected a stale write with 412.
 
+- [x] 6. Deployed 16 files to atlas-ai-reader on Hobby. All 23 Node checks passed. An anonymous production Chrome comparison returned 20, 47 and 27 seconds in 11.714 s. The full reader passed lint, 151 offline tests, 37 web tests, TypeScript, build and replay.
+
 # English-first localisation
 
 - [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.
