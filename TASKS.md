@@ -4,6 +4,8 @@
 
 - [x] 2. Globe switch and localised login. TypeScript, build and three resource tests passed. Headless Chrome with a Chinese locale verified keyboard switching, retained input, titles and reload at 1440 and 375 px with a simulated anonymous session.
 
+- [x] 3. Translated the workspace, imports, reader, permissions, status updates and errors. Checked seven catalogue and UI rules, 25 stream checks, the production build, TypeScript and browser smoke flows.
+
 # Phase 8 — Optional multimodal experiment
 
 **Status:** 7 of 7 units complete. Phase 7 text retrieval remains the default.

@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { ApiError, json, request } from "../lib/api";
 import type { Citation, Entry } from "../lib/stream";
+import type { Key, Translate } from "../lib/i18n";
+import { useLanguage } from "./language";
 import "./reader.css";
 
 type Passage = Omit<
@@ -23,18 +25,16 @@ export type Selection = {
 };
 type Target = (value: Selection | undefined) => void;
 
-function location(c: Passage | Citation) {
-  if (c.page) return "物理页 " + c.page;
-  if (c.block) return "段落块 " + c.block;
+function location(c: Passage | Citation, t: Translate) {
+  if (c.page) return t("readerPage", { page: c.page });
+  if (c.block) return t("readerBlock", { block: c.block });
   if (c.line_start && c.line_end)
-    return (
-      "第 " +
-      c.line_start +
-      (c.line_start === c.line_end ? "" : "–" + c.line_end) +
-      " 行"
-    );
-  return "摘录";
+    return c.line_start === c.line_end
+      ? t("readerLine", { line: c.line_start })
+      : t("readerLines", { start: c.line_start, end: c.line_end });
+  return t("readerExcerpt");
 }
+
 export function CitedAnswer({
   entry,
   selection,
@@ -44,6 +44,7 @@ export function CitedAnswer({
   selection?: Selection;
   show: Target;
 }) {
+  const { t, number } = useLanguage();
   const cites = entry.citations;
   const open = (index: number, trigger: HTMLButtonElement) =>
     show({ entry, index, trigger });
@@ -62,18 +63,18 @@ export function CitedAnswer({
             <button
               key={i}
               className="marker"
-              aria-label={"引用 " + cites[index].source_id}
+              aria-label={t("readerCitation", { id: cites[index].source_id })}
               aria-pressed={current(index)}
               title={cites[index].filename}
               onClick={(e) => open(index, e.currentTarget)}
             >
-              {cites[index].source_id}
+              {number(cites[index].source_id)}
             </button>
           );
         })}
       </div>
       {cites.length > 0 && (
-        <div className="citations">
+        <div className="citations" role="group" aria-label={t("readerSources")}>
           {cites.map((c, i) => (
             <button
               className="cite"
@@ -83,7 +84,7 @@ export function CitedAnswer({
             >
               <FileText />
               <span>{c.filename}</span>
-              <small>{location(c)}</small>
+              <small>{location(c, t)}</small>
             </button>
           ))}
         </div>
@@ -119,8 +120,9 @@ function Excerpt({ text, quotes }: { text: string; quotes?: string[] }) {
 }
 
 function OriginalFile({ path, filename }: { path: string; filename: string }) {
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Key | "">("");
   const task = useRef<AbortController | null>(null);
   useEffect(() => () => task.current?.abort(), []);
   async function download() {
@@ -134,7 +136,7 @@ function OriginalFile({ path, filename }: { path: string; filename: string }) {
         cache: "no-store",
       });
       if ([404, 410].includes(res.status)) {
-        setError("此版本未保留原文件。");
+        setError("readerFileMissing");
         return;
       }
       if (
@@ -150,7 +152,7 @@ function OriginalFile({ path, filename }: { path: string; filename: string }) {
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch {
-      if (!c.signal.aborted) setError("下载失败，请检查本机服务后重试。");
+      if (!c.signal.aborted) setError("readerDownloadFailed");
     } finally {
       setBusy(false);
     }
@@ -159,11 +161,11 @@ function OriginalFile({ path, filename }: { path: string; filename: string }) {
     <>
       <button className="download" disabled={busy} onClick={download}>
         <Download />
-        下载此版本原件
+        {t(busy ? "readerDownloading" : "readerDownload")}
       </button>
       {error && (
         <p className="file-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
     </>
@@ -179,8 +181,9 @@ function OcrPage({
   unavailable,
 }: {
   cite: Citation;
-  unavailable: (message: string) => void;
+  unavailable: (issue: Key) => void;
 }) {
+  const { t } = useLanguage();
   const [image, setImage] = useState<{ url: string; x: number; y: number }>();
   const [zoom, setZoom] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
@@ -194,7 +197,7 @@ function OcrPage({
     async function load() {
       const res = await request(path, { signal, cache: "no-store" });
       if ([401, 403, 404, 410].includes(res.status)) {
-        unavailable("版本已不可用");
+        unavailable("readerUnavailable");
         return;
       }
       if (!res.ok || res.headers.get("content-type") !== "image/png")
@@ -230,7 +233,7 @@ function OcrPage({
       });
     }
     load().catch(() => {
-      if (!signal.aborted) unavailable("无法核对原页");
+      if (!signal.aborted) unavailable("readerPageFailed");
     });
     return () => {
       controller.abort();
@@ -246,40 +249,44 @@ function OcrPage({
     }
   }, [image, zoom]);
 
-  if (!image) return <div role="status">正在核对原页…</div>;
+  if (!image) return <div role="status">{t("readerVerifying")}</div>;
   return (
     <figure className="ocr-proof">
       <figcaption>
-        PDF 原页 · {location(cite)}
-        <span>{zoom ? "点击缩小" : "点击放大"}</span>
+        {t("readerOriginal", { location: location(cite, t) })}
+        <span>{t(zoom ? "readerZoomOut" : "readerZoomIn")}</span>
       </figcaption>
       <div className="ocr-frame" ref={frame}>
         <button
           className="ocr-zoom"
-          aria-label="放大原页"
+          aria-label={t("readerZoomPage")}
           aria-pressed={zoom}
           onClick={() => setZoom(!zoom)}
         >
           <img
             className="ocr-page"
             src={image.url}
-            alt={`${location(cite)}，橙色标出引用区域`}
-            onError={() => unavailable("无法核对原页")}
+            alt={t("readerImage", { location: location(cite, t) })}
+            onError={() => unavailable("readerPageFailed")}
             onLoad={() => frame.current?.scrollIntoView({ block: "center" })}
           />
         </button>
       </div>
       <div>
-        OCR 转录可能有误，请对照高亮区域。
-        {confidence && `识别置信度 ${confidence}`}
+        {t("readerOcrNote")}{" "}
+        {confidence &&
+          t("readerConfidence", {
+            value: Math.round(Number(confidence) * 100),
+          })}
       </div>
     </figure>
   );
 }
 
 function Preview({ cite }: { cite: Citation }) {
+  const { t } = useLanguage();
   const [data, loaded] = useState<Context>();
-  const [issue, failed] = useState("");
+  const [issue, failed] = useState<Key | "">("");
   const [retry, refresh] = useState(0);
   const anchor = useRef<HTMLParagraphElement>(null);
   const base =
@@ -297,11 +304,14 @@ function Preview({ cite }: { cite: Citation }) {
           !focus ||
           focus.text !== cite.excerpt ||
           focus.filename !== cite.filename ||
-          location(focus) !== location(cite) ||
+          focus.page !== cite.page ||
+          focus.block !== cite.block ||
+          focus.line_start !== cite.line_start ||
+          focus.line_end !== cite.line_end ||
           focus.section !== cite.section ||
           result.passages.some((p) => p.version_id !== cite.version_id)
         ) {
-          failed("版本已不可用");
+          failed("readerUnavailable");
           return;
         }
         loaded(result);
@@ -310,8 +320,8 @@ function Preview({ cite }: { cite: Citation }) {
         if (!c.signal.aborted)
           failed(
             e instanceof ApiError && [404, 410].includes(e.code)
-              ? "版本已不可用"
-              : "连接失败",
+              ? "readerUnavailable"
+              : "readerConnection",
           );
       });
     return () => c.abort();
@@ -325,11 +335,13 @@ function Preview({ cite }: { cite: Citation }) {
   if (issue)
     return (
       <div className="empty" role="status">
-        <h2>{issue}</h2>
+        <h2>{t(issue)}</h2>
         <p>
-          {issue === "版本已不可用"
-            ? "无法读取当时的文档版本，未替换为其他版本。"
-            : "请检查本机服务后重试。"}
+          {t(
+            issue === "readerUnavailable"
+              ? "readerMissingNote"
+              : "readerRetryNote",
+          )}
         </p>
         <button
           onClick={() => {
@@ -337,14 +349,14 @@ function Preview({ cite }: { cite: Citation }) {
             refresh((n) => n + 1);
           }}
         >
-          重新核对
+          {t("readerRetry")}
         </button>
       </div>
     );
   if (!data)
     return (
       <div className="empty" role="status">
-        正在打开原文…
+        {t("readerOpening")}
       </div>
     );
   return (
@@ -354,15 +366,22 @@ function Preview({ cite }: { cite: Citation }) {
         <div>
           <h2>{cite.filename}</h2>
           <small>
-            版本 {data.number} · {location(cite)}
+            {t("readerVersion", {
+              version: data.number,
+              location: location(cite, t),
+            })}
           </small>
         </div>
       </div>
-      <div className="paper" tabIndex={0} aria-label="原文摘录">
+      <div className="paper" tabIndex={0} aria-label={t("readerPassage")}>
         {data.passages.map((p, i) => (
           <Fragment key={p.id}>
             {p.section && p.section !== data.passages[i - 1]?.section && (
-              <h3>{isOcr(p) ? "OCR 转录 · " + location(p) : p.section}</h3>
+              <h3>
+                {isOcr(p)
+                  ? t("readerOcr", { location: location(p, t) })
+                  : p.section}
+              </h3>
             )}
             {p.id === cite.chunk_id && isOcr(cite) && (
               <OcrPage cite={cite} unavailable={failed} />
@@ -393,6 +412,7 @@ export function Reader({
   inert: boolean;
   removed: number;
 }) {
+  const { t } = useLanguage();
   const back = useRef<HTMLButtonElement>(null);
   const cite = selection?.entry.citations[selection.index];
   const count = selection?.entry.citations.length ?? 0;
@@ -405,7 +425,7 @@ export function Reader({
   }
   return (
     <aside
-      aria-label="原文"
+      aria-label={t("readerPanel")}
       className={"reader" + (cite ? " open" : "")}
       inert={inert}
       onKeyDown={(e) => {
@@ -414,11 +434,17 @@ export function Reader({
     >
       <header>
         <Quote />
-        原文核对
+        {t("readerHeading")}
         {selection && (
-          <button ref={back} className="back" onClick={close}>
+          <button
+            ref={back}
+            className="back"
+            aria-label={t("readerBack")}
+            title={t("readerBack")}
+            onClick={close}
+          >
             <ArrowLeft />
-            返回对话
+            <span>{t("readerBack")}</span>
           </button>
         )}
       </header>
@@ -427,19 +453,22 @@ export function Reader({
           <span className="quote">
             <Quote />
           </span>
-          <h2>在这里核对原文</h2>
-          <p>选择回答中的引用，查看对应版本的原文和位置。</p>
+          <h2>{t("readerEmpty")}</h2>
+          <p>{t("readerEmptyHint")}</p>
         </div>
       ) : (
         <>
           <div className="source-nav">
             <span>
-              引用 {selection.index + 1} / {count}
+              {t("readerPosition", {
+                current: selection.index + 1,
+                total: count,
+              })}
             </span>
             <button
               className="icon"
-              aria-label="上一条引用"
-              title="上一条引用"
+              aria-label={t("readerPrevious")}
+              title={t("readerPrevious")}
               disabled={!selection.index}
               onClick={() => show({ ...selection, index: selection.index - 1 })}
             >
@@ -447,8 +476,8 @@ export function Reader({
             </button>
             <button
               className="icon"
-              aria-label="下一条引用"
-              title="下一条引用"
+              aria-label={t("readerNext")}
+              title={t("readerNext")}
               disabled={selection.index + 1 >= count}
               onClick={() => show({ ...selection, index: selection.index + 1 })}
             >
@@ -457,7 +486,7 @@ export function Reader({
           </div>
           {removed === cite.document_id ? (
             <div className="empty" role="status">
-              版本已不可用
+              {t("readerUnavailable")}
             </div>
           ) : (
             <Preview

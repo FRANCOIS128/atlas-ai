@@ -1,4 +1,6 @@
 "use client";
+import { useLanguage } from "./language";
+import type { Key } from "../lib/i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   BookOpen,
@@ -16,9 +18,10 @@ import { Account, TeamBoundary, TeamPicker, type Active } from "./team";
 import { Logo } from "./art";
 
 function NewCollection({ created }: { created: (row: Collection) => void }) {
+  const { t } = useLanguage();
   const modal = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Key | "">("");
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -32,8 +35,8 @@ function NewCollection({ created }: { created: (row: Collection) => void }) {
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === 409
-          ? "已有同名集合，请换一个名称。"
-          : "创建失败，请检查本机服务后重试。",
+          ? "duplicateCollection"
+          : "collectionFailed",
       );
     } finally {
       setBusy(false);
@@ -44,8 +47,8 @@ function NewCollection({ created }: { created: (row: Collection) => void }) {
       <button
         type="button"
         className="icon new"
-        aria-label="新建集合"
-        title="新建集合"
+        aria-label={t("newCollection")}
+        title={t("newCollection")}
         onClick={() => {
           setError("");
           input.current!.value = "";
@@ -63,28 +66,28 @@ function NewCollection({ created }: { created: (row: Collection) => void }) {
         }}
       >
         <form onSubmit={submit}>
-          <h2 id="new-title">新建集合</h2>
+          <h2 id="new-title">{t("newCollection")}</h2>
           <label>
-            集合名称
+            {t("collectionName")}
             <input
               required
               ref={input}
               maxLength={80}
               pattern=".*\S.*"
-              placeholder="例如，录音设备"
+              placeholder={t("collectionHint")}
             />
           </label>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <div className="actions">
             <button
               type="button"
               disabled={busy}
               onClick={() => modal.current?.close()}
             >
-              取消
+              {t("cancel")}
             </button>
             <button className="primary" disabled={busy}>
-              创建集合
+              {t("createCollection")}
             </button>
           </div>
         </form>
@@ -112,6 +115,9 @@ export default function Page() {
 }
 
 function Library({ session }: { session: Active }) {
+  const { t } = useLanguage();
+  const collectionLabel = (item: Collection) =>
+    item.name === "Library" ? t("library") : item.name;
   const prefix = "atlas." + session.user.id + "." + session.team.id + ".";
   const [collections, setCollections] = useState<Collection[]>([]);
   const [selected, select] = useState(0);
@@ -157,25 +163,25 @@ function Library({ session }: { session: Active }) {
     return (
       <main className="empty full" role="alert">
         <Logo />
-        <h1>暂时无法连接资料库</h1>
-        <p>请检查本机 API 和数据库是否已启动。</p>
+        <h1>{t("libraryOffline")}</h1>
+        <p>{t("checkService")}</p>
         <button className="primary" onClick={() => retry((i) => i + 1)}>
           <RefreshCw />
-          重新连接
+          {t("reconnect")}
         </button>
       </main>
     );
   if (!collection)
     return (
       <main className="empty full" role="status">
-        正在连接本机资料库…
+        {t("connecting")}
       </main>
     );
   return (
     <div className="workspace">
       {drawer && <div className="scrim" onClick={close} />}
       <aside
-        aria-label="资料库"
+        aria-label={t("library")}
         ref={panel}
         className={"shelf" + (drawer ? " open" : "")}
         onKeyDown={(e) => {
@@ -191,7 +197,7 @@ function Library({ session }: { session: Active }) {
           Atlas AI
           <button
             className="icon mobile"
-            aria-label="关闭资料库"
+            aria-label={t("closeLibrary")}
             onClick={close}
           >
             <X />
@@ -202,13 +208,13 @@ function Library({ session }: { session: Active }) {
           <div className="select">
             <Folder />
             <select
-              aria-label="资料集合"
+              aria-label={t("collections")}
               value={selected}
               onChange={(e) => choose(Number(e.target.value))}
             >
               {collections.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name}
+                  {collectionLabel(item)}
                 </option>
               ))}
             </select>
@@ -242,13 +248,14 @@ function Library({ session }: { session: Active }) {
         <button
           ref={opener}
           className="mobile icon"
-          aria-label="打开资料库"
+          aria-label={t("openLibrary")}
           onClick={() => setDrawer(true)}
         >
           <PanelLeft />
         </button>
         <BookOpen className="wide" />
-        阅读对话<span className="context">{collection.name}</span>
+        {t("chat")}
+        <span className="context">{collectionLabel(collection)}</span>
       </Chat>
     </div>
   );

@@ -11,7 +11,7 @@ export function resolveLocale(value?: string): Locale {
   return value === "zh-CN" ? value : "en";
 }
 
-export function formatters(locale: Locale) {
+function createFormatters(locale: Locale) {
   const region = locale === "en" ? "en-AU" : locale;
   const number = new Intl.NumberFormat(region);
   const dateTime = new Intl.DateTimeFormat(region, {
@@ -26,6 +26,13 @@ export function formatters(locale: Locale) {
   };
 }
 
+const formats = {
+  en: createFormatters("en"),
+  "zh-CN": createFormatters("zh-CN"),
+};
+export function formatters(locale: Locale) {
+  return formats[locale];
+}
 export function translate(
   locale: Locale,
   key: Key,

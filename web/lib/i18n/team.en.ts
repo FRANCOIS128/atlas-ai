@@ -1,0 +1,51 @@
+export const teamEn = {
+  teamOwner: "Owner",
+  teamEditor: "Editor",
+  teamViewer: "Viewer",
+  teamLoadFailure: "Couldn’t load members. Close this dialog and try again.",
+  teamRemoveConfirm: "Remove {name} from this workspace?",
+  teamLastOwner: "Assign another owner first.",
+  teamAccountMissing: "Local account not found. Check the username.",
+  teamChangeFailure:
+    "Couldn’t update members. Check your permissions and connection.",
+  teamManage: "Manage Members",
+  teamClose: "Close Manage Members",
+  teamHint:
+    "Select a member to change their role, or enter an existing local username to add someone.",
+  teamRemoveMember: "Remove {name}",
+  teamRemove: "Remove",
+  teamUsername: "Member username",
+  teamRole: "Role",
+  teamSaveMember: "Save Member",
+  teamCreateFailure:
+    "Couldn’t create the workspace. Check the name and your connection.",
+  teamNew: "New Workspace",
+  teamName: "Workspace name",
+  teamCreate: "Create Workspace",
+  teamWorkspace: "Workspace",
+  teamPersonal: "Personal",
+  teamLocal: "Local account",
+  teamLogout: "Sign Out",
+  teamLogoutFailure: "Couldn’t confirm sign-out",
+  teamLogoutRetry: "Retry Sign Out",
+  teamNone: "No workspaces available",
+  teamRequest: "Ask a workspace owner to add you, or create a new workspace.",
+  teamPermissionsFailure:
+    "Couldn’t load permissions. Close this dialog and try again.",
+  teamPermissionsSaveFailure:
+    "Couldn’t save permissions. Reopen this dialog and check member access.",
+  teamPermissions: "Document Permissions",
+  teamRestrict: "Restrict access",
+  teamRestrictedHint:
+    "Owners always have access. Other members need individual access within the limits of their workspace role.",
+  teamUnrestrictedHint:
+    "Workspace roles determine access. Saving will clear individual permissions.",
+  teamNoMembers: "No other members yet.",
+  teamMemberPermissions: "Document permissions for {name}",
+  teamNoAccess: "No access",
+  teamRead: "Can view",
+  teamWrite: "Can edit",
+  teamReadOnly: "View only",
+  teamLoadingPermissions: "Loading permissions…",
+  teamSavePermissions: "Save Permissions",
+};

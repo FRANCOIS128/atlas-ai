@@ -8,18 +8,20 @@ import {
   X,
   RefreshCw,
 } from "lucide-react";
+import { json, library, scopedSignal, type DocumentInfo } from "../lib/api";
+import { useLanguage } from "./language";
+import type { Key } from "../lib/i18n";
 import {
-  ApiError,
-  json,
-  library,
-  scopedSignal,
-  type DocumentInfo,
-} from "../lib/api";
-import { stage, upload, type Job } from "../lib/imports";
+  stage,
+  upload,
+  uploadIssue,
+  importIssue,
+  type Job,
+} from "../lib/imports";
 import Permissions from "./permissions";
 import "./documents.css";
 
-type Failure = { file: File; message: string; documentId?: number };
+type Failure = { file: File; message: Key; documentId?: number };
 type Removal = { id: number; filename: string };
 const formats = ".txt,.md,.pdf,.docx";
 
@@ -34,15 +36,19 @@ export default function Documents({
   workspaceId: number;
   removed: (id: number) => void;
 }) {
+  const { t, number, plural } = useLanguage();
   const [rows, setRows] = useState<{ doc: DocumentInfo; job?: Job }[]>();
   const [policyDoc, setPolicyDoc] = useState<DocumentInfo>();
   const [writable, setWritable] = useState(new Set<number>());
   const canEdit = (target: number) =>
     role === "owner" || (role === "editor" && writable.has(target));
   const [revision, refresh] = useState(0);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Key | "">("");
   const [failures, setFailures] = useState<Failure[]>([]);
-  const [active, setActive] = useState("");
+  const [active, setActive] = useState<{
+    name: string;
+    percent?: number | null;
+  }>();
   const [deleting, setDeleting] = useState<Removal>();
   const [cleanup, setCleanup] = useState<Removal[]>([]);
   const [dragging, drag] = useState(false);
@@ -87,7 +93,7 @@ export default function Documents({
         setRows(undefined);
         setCleanup([]);
         setWritable(new Set());
-        setNotice("读取文档失败，请检查本机服务。");
+        setNotice("docLoadError");
       }
     }
     load();
@@ -105,38 +111,38 @@ export default function Documents({
     let changed = false;
     for (const file of files) {
       if (batch.aborted) break;
-      setActive(file.name + " · 正在上传");
+      setActive({ name: file.name });
+      const invalid =
+        file.size > 1048576
+          ? "docTooLarge"
+          : !/\.(md|txt|docx|pdf)$/i.test(file.name)
+            ? "docFormat"
+            : null;
+      if (invalid) {
+        setFailures((all) => [
+          ...all,
+          { file, documentId: target, message: invalid },
+        ]);
+        continue;
+      }
       try {
-        if (file.size > 1048576) throw new Error("请选用不超过 1 MiB 的文件。");
-        if (!/\.(md|txt|docx|pdf)$/i.test(file.name))
-          throw new Error("请上传 TXT、MD、PDF 或 DOCX。");
         await upload(
           file,
           id,
           target,
-          (percent) =>
-            setActive(
-              file.name +
-                " · " +
-                (percent === null ? "正在校验" : "上传 " + percent + "%"),
-            ),
+          (percent) => setActive({ name: file.name, percent }),
           batch,
         );
         changed = true;
       } catch (e) {
         if (batch.aborted) break;
-        const message =
-          e instanceof ApiError
-            ? typeof e.detail === "string"
-              ? e.detail
-              : "请检查本机服务后重试。"
-            : (e as Error).message;
+        const message = uploadIssue(e, file);
         setFailures((all) => [...all, { file, documentId: target, message }]);
       }
     }
     if (changed && !batch.aborted) reload();
     transfer.current = null;
-    setActive("");
+    setActive(undefined);
   }
   async function act(path: string, removal?: Removal) {
     if (busy) return;
@@ -151,7 +157,7 @@ export default function Documents({
         setFailures((old) => old.filter((f) => f.documentId !== removal.id));
       }
     } catch {
-      setNotice("操作失败，请检查服务，刷新状态后重试。");
+      setNotice("docActionError");
     } finally {
       setBusy(false);
       reload();
@@ -165,7 +171,7 @@ export default function Documents({
     }
   }
   return (
-    <section className="documents" aria-label="文档管理">
+    <section className="documents" aria-label={t("docLibrary")}>
       {role !== "viewer" && (
         <>
           <input
@@ -198,23 +204,39 @@ export default function Documents({
             }}
           >
             <CloudUpload />
-            <strong>上传文档</strong>
-            <small>或拖放 TXT、MD、PDF、DOCX</small>
+            <strong>{t("docUpload")}</strong>
+            <small>{t("docDrop")}</small>
           </button>
         </>
       )}
       <div aria-live="polite">
-        {active && <p className="transfer">{active}</p>}
+        {active && (
+          <p className="transfer">
+            {active.name} ·{" "}
+            {active.percent === undefined
+              ? t("docUploading")
+              : active.percent === null
+                ? t("docValidating")
+                : t("docProgress", { percent: active.percent })}
+          </p>
+        )}
         {failures.map((f, i) => {
           const dismiss = () =>
             setFailures((fs) => fs.filter((item) => item !== f));
           return (
             <div className="warning" key={i}>
-              <button className="icon" aria-label="关闭提示" onClick={dismiss}>
+              <button
+                className="icon"
+                aria-label={t("docDismiss")}
+                onClick={dismiss}
+              >
                 <X />
               </button>
               <p role="alert">
-                {f.file.name} 上传失败。{f.message}
+                {t("docUploadFailed", {
+                  name: f.file.name,
+                  reason: t(f.message),
+                })}
               </p>
               <button
                 disabled={
@@ -226,41 +248,43 @@ export default function Documents({
                   send([f.file], f.documentId);
                 }}
               >
-                重试上传
+                {t("docRetryUpload")}
               </button>
             </div>
           );
         })}
         {notice && (
           <div className="warning">
-            {notice}
+            {t(notice)}
             <button
               onClick={() => {
                 setNotice("");
                 reload();
               }}
             >
-              刷新状态
+              {t("docRefresh")}
             </button>
           </div>
         )}
         {cleanup.map((item) => (
           <div key={item.id} className="warning">
-            {item.filename} 已删除，原文件等待清理。
+            {t("docCleanup", { name: item.filename })}
             <button
               disabled={busy}
               onClick={() => act("/documents/" + item.id, item)}
             >
-              重试清理
+              {t("docRetryCleanup")}
             </button>
           </div>
         ))}
       </div>
-      <h2>文档 {rows && <span>{rows.length}</span>}</h2>
+      <h2>
+        {t("docHeading")} {rows && <span>{number(rows.length)}</span>}
+      </h2>
       {!rows ? (
-        <p>正在加载…</p>
+        <p>{t("docLoading")}</p>
       ) : !rows.length ? (
-        <p>还没有文档</p>
+        <p>{t("docEmpty")}</p>
       ) : (
         rows.map(({ doc, job }) => {
           const editable = canEdit(doc.id);
@@ -272,52 +296,76 @@ export default function Documents({
               <div className="file-info">
                 <div className="filename">{job?.filename ?? doc.filename}</div>
                 <div className="state">
-                  v{job?.number ?? doc.number} ·{" "}
+                  v{number(job?.number ?? doc.number)} ·{" "}
                   <span className={pending ? job.status : doc.status}>
                     {job
-                      ? stage(job)
+                      ? t(stage(job))
                       : doc.status === "indexed"
-                        ? "已就绪"
+                        ? t("docReady")
                         : doc.status === "failed"
-                          ? "处理失败"
-                          : "等待索引"}
+                          ? t("docFailed")
+                          : t("docIndexPending")}
                   </span>
-                  {!editable && " · 只读"}
+                  {!editable && <> · {t("docReadOnly")}</>}
                 </div>
                 {pending &&
                   doc.version_id !== job.version_id &&
-                  doc.status === "indexed" && <p>仍使用 v{doc.number}</p>}
-                {pages.length > 0 && <p>第 {pages.join("、")} 页未提取文字</p>}
-                {job?.error && <p role="alert">{job.error}</p>}
+                  doc.status === "indexed" && (
+                    <p>{t("docStillUsing", { version: doc.number })}</p>
+                  )}
+                {pages.length > 0 && (
+                  <p>
+                    {t(
+                      plural(pages.length) === "one"
+                        ? "docPageSkipped"
+                        : "docPagesSkipped",
+                      {
+                        pages: pages
+                          .map((n) => number(n))
+                          .join(t("docSeparator")),
+                      },
+                    )}
+                  </p>
+                )}
+                {job?.error && (
+                  <p role="alert">
+                    {t(
+                      importIssue(
+                        job.error,
+                        job.retryable ? "docService" : "docInvalid",
+                      ),
+                    )}
+                  </p>
+                )}
                 {editable && (
                   <div className="file-actions">
                     {pending && job.retryable && (
                       <button
-                        aria-label="重试处理"
+                        aria-label={t("docRetryProcessing")}
                         disabled={busy}
                         onClick={() => act("/imports/" + job.id + "/retry")}
                       >
                         <RefreshCw />
-                        重试
+                        {t("docRetry")}
                       </button>
                     )}
                     <button disabled={!!active} onClick={() => select(doc.id)}>
                       <FileUp />
-                      更新版本
+                      {t("docUpdate")}
                     </button>
                     {role === "owner" && (
                       <button
-                        aria-label="文档权限"
-                        title="文档权限"
+                        aria-label={t("docPermissions")}
+                        title={t("docPermissions")}
                         onClick={() => setPolicyDoc(doc)}
                       >
                         <ShieldCheck />
-                        权限
+                        {t("docAccess")}
                       </button>
                     )}
                     <button
-                      aria-label="删除文档"
-                      title="删除文档"
+                      aria-label={t("docDelete")}
+                      title={t("docDelete")}
                       disabled={busy || !!active}
                       onClick={() => {
                         setDeleting({ id: doc.id, filename: doc.filename });
@@ -342,12 +390,12 @@ export default function Documents({
       )}
       {role !== "viewer" && (
         <dialog ref={modal} aria-labelledby="remove-title">
-          <h2 id="remove-title">删除文档？</h2>
-          <p>
-            将删除「{deleting?.filename}」的所有版本。过去的引用将无法打开。
-          </p>
+          <h2 id="remove-title">{t("docDeleteHeading")}</h2>
+          <p>{t("docDeleteWarning", { name: deleting?.filename ?? "" })}</p>
           <div className="actions">
-            <button onClick={() => modal.current?.close()}>取消</button>
+            <button onClick={() => modal.current?.close()}>
+              {t("docCancel")}
+            </button>
             <button
               className="danger"
               onClick={() => {
@@ -355,7 +403,7 @@ export default function Documents({
                 if (deleting) act("/documents/" + deleting.id, deleting);
               }}
             >
-              确认删除
+              {t("docConfirmDelete")}
             </button>
           </div>
         </dialog>

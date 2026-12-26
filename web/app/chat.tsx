@@ -1,3 +1,5 @@
+import { useLanguage } from "./language";
+import type { Key } from "../lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
@@ -14,16 +16,16 @@ import "./chat.css";
 import { CitedAnswer, Reader, type Selection } from "./reader";
 
 type Thread = { id: number; title: string };
-type Pending = { question: string; request_id: string; stage: string };
-const failures: Record<string, string> = {
-  interrupted: "连接中断，未收到完整回答。",
-  cancelled: "已停止生成。",
-  model_timeout: "模型响应超时，请稍后重试。",
-  model_unavailable: "本机模型未连接，请启动 Ollama 后重试。",
-  model_mismatch: "索引与当前模型不匹配，请恢复原模型。",
-  model_error: "模型服务异常，请检查本机服务。",
-  invalid_citation: "回答未通过引文核对，请重试或换个问法。",
-  source_changed: "资料在生成期间有变动，请重新提问。",
+type Pending = { question: string; request_id: string; stage: Key };
+const failures: Record<string, Key> = {
+  interrupted: "interrupted",
+  cancelled: "cancelled",
+  model_timeout: "modelTimeout",
+  model_unavailable: "unavailableModel",
+  model_mismatch: "mismatch",
+  model_error: "modelError",
+  invalid_citation: "invalidCitation",
+  source_changed: "sourceChanged",
 };
 
 export default function Chat({
@@ -39,6 +41,7 @@ export default function Chat({
   removed: number;
   children: React.ReactNode;
 }) {
+  const { t } = useLanguage();
   const [selection, show] = useState<Selection>();
   const root = "/collections/" + id + "/conversations";
   const storageKey = prefix + "thread." + id;
@@ -128,12 +131,12 @@ export default function Chat({
       document_ids: options?.document_ids,
       top_k: options?.top_k,
     };
-    const progress = (stage: string) => {
+    const progress = (stage: Key) => {
       if (current()) setPending({ ...body, stage });
     };
     followLatest.current = true;
     input.current?.focus();
-    progress("正在准备对话");
+    progress("preparing");
     setDraft("");
     let target = thread;
     const timeout = window.setTimeout(
@@ -157,9 +160,7 @@ export default function Chat({
         body,
         controller.signal,
         (event) =>
-          progress(
-            event.type === "retrieval" ? "正在检索资料" : "正在生成并核对引文",
-          ),
+          progress(event.type === "retrieval" ? "retrieving" : "generating"),
       );
       if (current()) setMessages((old) => [...old, entry]);
     } catch {
@@ -212,16 +213,16 @@ export default function Chat({
           {children}
           <button
             className="icon"
-            title="历史对话"
-            aria-label="历史对话"
+            title={t("history")}
+            aria-label={t("history")}
             onClick={() => history.current?.showModal()}
           >
             <History />
           </button>
           <button
             className="icon"
-            title="新建对话"
-            aria-label="新建对话"
+            title={t("newChat")}
+            aria-label={t("newChat")}
             onClick={() => {
               open(0);
               focus();
@@ -236,16 +237,16 @@ export default function Chat({
           aria-labelledby="history-title"
         >
           <div className="history-head">
-            <h2 id="history-title">历史对话</h2>
+            <h2 id="history-title">{t("history")}</h2>
             <button
               className="icon"
-              aria-label="关闭历史"
+              aria-label={t("closeHistory")}
               onClick={() => history.current?.close()}
             >
               <X />
             </button>
           </div>
-          {!threads.length && <p>当前集合还没有对话。</p>}
+          {!threads.length && <p>{t("noHistory")}</p>}
           {threads.map((item) => (
             <button
               className="thread"
@@ -262,30 +263,30 @@ export default function Chat({
         </dialog>
         {busy ? (
           <div role="status" className="empty">
-            加载对话中…
+            {t("loadingChat")}
           </div>
         ) : unavailable ? (
           <div className="empty">
-            <p role="alert">无法读取历史对话，请检查本机服务。</p>
+            <p role="alert">{t("historyFailed")}</p>
             <button
               onClick={() =>
                 open(Number(localStorage.getItem(storageKey)), true)
               }
             >
-              重新加载
+              {t("reload")}
             </button>
           </div>
         ) : !messages.length && !pending ? (
           <div className="empty intro">
             <Book />
-            <h1>想从资料中了解什么？</h1>
-            <p>用中文或英文提问，从当前集合查找答案和出处。</p>
+            <h1>{t("intro")}</h1>
+            <p>{t("introHint")}</p>
           </div>
         ) : (
           <div
             className="log"
             role="log"
-            aria-label="对话记录"
+            aria-label={t("transcript")}
             tabIndex={0}
             ref={log}
             onScroll={({ currentTarget: el }) => {
@@ -303,31 +304,31 @@ export default function Chat({
                 {item.retrieval?.degraded && (
                   <p role="status">
                     {item.retrieval.degraded === "forced_dense"
-                      ? "已按配置使用 Dense 检索。"
-                      : "重排不可用，已使用 RRF 检索。"}
+                      ? t("dense")
+                      : t("rrf")}
                   </p>
                 )}
                 {failures[item.status] ? (
                   <div className="failure">
-                    <p>{failures[item.status]}</p>
+                    <p>{t(failures[item.status])}</p>
                     <button
-                      aria-label="重试回答"
+                      aria-label={t("retryAnswer")}
                       disabled={!!pending}
                       onClick={() =>
                         send(item.question, item.retrieval?.options)
                       }
                     >
                       <RefreshCw />
-                      重试
+                      {t("retry")}
                     </button>
                   </div>
                 ) : (
                   <div className="response">
                     {item.status === "empty_library" && (
-                      <strong>当前集合暂无可用文档</strong>
+                      <strong>{t("emptyLibrary")}</strong>
                     )}
                     {item.status === "insufficient_evidence" && (
-                      <strong>证据不足</strong>
+                      <strong>{t("insufficient")}</strong>
                     )}
                     <CitedAnswer
                       entry={item}
@@ -343,7 +344,7 @@ export default function Chat({
                 <div className="question">{pending.question}</div>
                 <div className="byline" role="status">
                   <Logo />
-                  {pending.stage}…
+                  {t(pending.stage)}…
                 </div>
               </div>
             )}
@@ -358,12 +359,12 @@ export default function Chat({
         >
           <div>
             <textarea
-              aria-label="提问"
+              aria-label={t("ask")}
               value={draft}
               disabled={busy || unavailable}
               rows={2}
               maxLength={800}
-              placeholder="向当前集合提问…"
+              placeholder={t("questionHint")}
               ref={input}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -383,8 +384,8 @@ export default function Chat({
                 key="stop"
                 type="button"
                 className="primary icon"
-                aria-label="停止生成"
-                title="停止生成"
+                aria-label={t("stop")}
+                title={t("stop")}
                 onClick={() => {
                   task.current?.abort();
                   input.current?.focus();
@@ -397,15 +398,16 @@ export default function Chat({
                 key="send"
                 className="primary icon"
                 disabled={!draft.trim() || busy || unavailable}
-                aria-label="发送问题"
-                title="发送问题"
+                aria-label={t("send")}
+                title={t("send")}
               >
                 <ArrowUp />
               </button>
             )}
           </div>
           <small>
-            仅检索当前集合<span>Enter 发送 · Shift + Enter 换行</span>
+            {t("scope")}
+            <span>{t("shortcuts")}</span>
           </small>
         </form>
       </main>
