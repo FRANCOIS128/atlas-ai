@@ -14,6 +14,8 @@
 
 - [x] 6.1. Reproduced an unverified Chinese production paraphrase. Four local live Chinese prompts now preserve the exact duration. Verified product scope, missing policy evidence and storage-disabled Chrome with 23 Node checks and both browser fixtures. Routed favicon requests to the app icon.
 
+- [x] 6.2. Reproduced the duplicate rewrite block with a failing regression before publication. Corrected the routing schema and passed all 24 offline demo tests.
+
 # English-first localisation
 
 - [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.

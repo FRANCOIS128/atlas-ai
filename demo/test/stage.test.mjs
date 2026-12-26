@@ -32,3 +32,14 @@ test("deployable tree includes one endpoint and no local configuration or model"
     manifest.dependencies["node-llama-cpp"],
   );
 });
+
+test("headers and icon rewrites occupy separate routing blocks", () => {
+  const cfg = JSON.parse(
+    readFileSync(new URL("../vercel.json", import.meta.url)),
+  );
+  assert.ok(cfg.headers.every((rule) => !("rewrites" in rule)));
+  assert.deepEqual(
+    cfg.rewrites.map((r) => r.destination),
+    ["/atlas.svg", "/atlas.svg"],
+  );
+});
