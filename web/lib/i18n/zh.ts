@@ -71,4 +71,9 @@ export const zh: typeof en = {
   pageMissing: "未找到页面",
   backToAtlas: "返回 Atlas AI",
   loadFailure: "无法加载工作区",
+  examples: "示例问题",
+  finchChanges: "Finch Recorder 从 R1 到 R2 有哪些变化？",
+  finchLonger: "哪个版本的回放缓冲时间更长？",
+  finchExtra: "R2 能多保存多少秒？",
+  finchRefund: "退款政策是什么？",
 };

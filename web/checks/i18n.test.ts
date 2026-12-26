@@ -68,7 +68,7 @@ test("Keep visible JSX copy and control labels in the catalogues", () => {
 
 test("Only technical terms and names stay in English in the Chinese interface", () => {
   const known = new Set(
-    "TXT MD PDF DOCX MiB Markdown Redis UTF OCR Atlas AI API Ollama Dense RRF Enter Shift".split(
+    "TXT MD PDF DOCX MiB Markdown Redis UTF OCR Atlas AI API Ollama Dense RRF Finch Recorder Enter Shift".split(
       " ",
     ),
   );

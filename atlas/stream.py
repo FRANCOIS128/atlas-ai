@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from atlas.answers import Question, error_status, generate, validate_answer
+from atlas.answers import error_status, generate, validate_answer
 from atlas.conversations import Entry, Turn, require_thread
 from atlas.database import Message
 from atlas.retrieval import DB, Options, selected, verify_active
@@ -138,7 +138,7 @@ async def events(request, entry, created, question):
 @router.post("/stream", response_class=StreamingResponse)
 def stream(collection_id: int, conversation_id: int, body: Submission, request: Request, db: DB):
     entry, created = reserve(db, collection_id, conversation_id, body)
-    question = Question(question=body.question, collection_id=collection_id, **body.options())
+    question = body.for_collection(collection_id)
     return StreamingResponse(
         events(request, entry, created, question),
         media_type="text/event-stream",

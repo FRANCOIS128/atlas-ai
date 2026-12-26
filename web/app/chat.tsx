@@ -3,6 +3,7 @@ import type { Key } from "../lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  ArrowUpRight,
   History,
   RefreshCw,
   Square,
@@ -41,7 +42,7 @@ export default function Chat({
   removed: number;
   children: React.ReactNode;
 }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [selection, show] = useState<Selection>();
   const root = "/collections/" + id + "/conversations";
   const storageKey = prefix + "thread." + id;
@@ -126,6 +127,7 @@ export default function Chat({
     const current = () => task.current === controller && !scope.aborted;
     const body = {
       question,
+      ui_language: locale,
       request_id,
       strategy: options?.strategy,
       document_ids: options?.document_ids,
@@ -281,6 +283,30 @@ export default function Chat({
             <Book />
             <h1>{t("intro")}</h1>
             <p>{t("introHint")}</p>
+            {!draft && (
+              <div className="examples" role="group" aria-label={t("examples")}>
+                {(
+                  [
+                    "finchChanges",
+                    "finchLonger",
+                    "finchExtra",
+                    "finchRefund",
+                  ] as const
+                ).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setDraft(t(key));
+                      focus();
+                    }}
+                  >
+                    {t(key)}
+                    <ArrowUpRight aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <div

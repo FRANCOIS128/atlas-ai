@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from atlas.answers import Answer
 from atlas.main import create_app
-from evaluation.protocol import digest, frozen, inventory
+from evaluation.protocol import digest, frozen, inventory, product
 from scripts.sandbox import authenticated, isolated_database
 from visual.protocol import lock
 
@@ -116,6 +116,8 @@ def measure(client, arm, route, files, manifest):
 def execute(output, arm="text", route="/documents", factory=create_app):
     from visual.corpus import files, manifest
 
+    if product() != frozen()["product_hash"]:
+        raise ValueError("Live visual comparison requires the frozen backend. See README.")
     fixed = manifest()
     if output.exists():
         raise ValueError("Check frozen fixture hashes and use a fresh output path")

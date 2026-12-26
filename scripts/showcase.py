@@ -19,9 +19,13 @@ QUESTION = "请分别说明 Finch Recorder R1 和 R2 按 Replay 时各保存多�
 GAP = "Finch Recorder 的退款期限是多少天？"
 TEAM = "Recorder lab"
 TITLE = "Replay across editions"
+ENGLISH_TITLE = "Finch replay comparison (English)"
+ENGLISH_QUESTION = "How many seconds of replay buffer do Finch Recorder R1 and R2 each save?"
+ENGLISH_GAP = "What is the refund policy for Finch Recorder?"
 
 
-def verify(answer):
+def verify(answer, *, english=False):
+    unit = r"seconds?\b" if english else "秒"
     if answer["status"] != "answered":
         raise ValueError("Expected an answer about both editions.")
     for name, (edition, seconds) in LIMITS.items():
@@ -34,7 +38,7 @@ def verify(answer):
         ]
         if len(matches) != 1 or not any(
             edition in line
-            and re.search(rf"(?<!\d){seconds}\s*秒", line)
+            and re.search(rf"(?<![\d.]){seconds}[\s-]*{unit}", line, re.IGNORECASE)
             and line.endswith(f"[{matches[0]['source_id']}]")
             for line in answer["answer"].splitlines()
         ):
@@ -118,20 +122,30 @@ def seed(owner, cid):
     return ids
 
 
-def demonstrate(owner, cid):
+def demonstrate(owner, cid, *, english=False):
+    title, comparison, gap = (
+        (ENGLISH_TITLE, ENGLISH_QUESTION, ENGLISH_GAP) if english else (TITLE, QUESTION, GAP)
+    )
     threads = f"collections/{cid}/conversations"
     history = owner.get(threads).raise_for_status().json()
-    thread = next((t for t in history if t["title"] == TITLE), None)
-    if not thread:
-        thread = owner.post(threads, json={"title": TITLE}).raise_for_status().json()
+    matches = [t for t in history if t["title"] == title]
+    if len(matches) > 1:
+        raise RuntimeError(f"Multiple conversations named {title}. Choose a fresh demo name.")
+    thread = (
+        matches[0]
+        if matches
+        else owner.post(threads, json={"title": title}).raise_for_status().json()
+    )
     url = threads + f"/{thread['id']}/messages"
     previous = owner.get(url).raise_for_status().json()
-    for question in (QUESTION, GAP):
+    if previous and previous[0]["question"] != comparison:
+        raise RuntimeError(f"Unrelated history in {title}. Choose a fresh demo name.")
+    for question in (comparison, gap):
         result = next((r for r in previous if r["question"] == question), None)
         if not result:
             result = owner.post(url, json={"question": question}).raise_for_status().json()
-        if question == QUESTION:
-            verify(result)
+        if question == comparison:
+            verify(result, english=english)
             answer = result
         elif result["status"] != "insufficient_evidence" or result["citations"]:
             raise ValueError("Expected an explicit evidence gap without citations.")
@@ -141,8 +155,10 @@ def demonstrate(owner, cid):
 
 def confirm(owner, viewer, url, answer):
     history = owner.get(url).raise_for_status().json()
+    gap = ENGLISH_GAP if answer["question"] == ENGLISH_QUESTION else GAP
     if answer not in history or not any(
-        r["question"] == GAP and r["status"] == "insufficient_evidence" for r in history
+        r["question"] == gap and r["status"] == "insufficient_evidence" and not r["citations"]
+        for r in history
     ):
         raise ValueError("History changed")
     for c in answer["citations"]:
@@ -168,14 +184,16 @@ def run(stack, owner_password, reader_password, restart):
     ):
         cid = library(owner, viewer)
         ids = seed(owner, cid)
-        url, answer = demonstrate(owner, cid)
-        confirm(owner, viewer, url, answer)
+        chats = [demonstrate(owner, cid), demonstrate(owner, cid, english=True)]
+        for url, answer in chats:
+            confirm(owner, viewer, url, answer)
         if restart:
             stack.restart()
             if ids != seed(owner, cid):
                 raise ValueError("Repeated import changed document identity.")
-            confirm(owner, viewer, url, answer)
-            print("Restart preserved both documents, history and viewer access.")
+            for url, answer in chats:
+                confirm(owner, viewer, url, answer)
+            print("Restart preserved both documents, both conversations and viewer access.")
     print("Open", stack.url, "and sign in as demo-owner or demo-reader.")
 
 

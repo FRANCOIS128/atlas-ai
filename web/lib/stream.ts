@@ -1,3 +1,4 @@
+import type { Locale } from "./i18n";
 import { ApiError, request, checkAccess, scopedSignal } from "./api";
 
 export type Citation = {
@@ -21,6 +22,7 @@ export type RetrievalOptions = {
   top_k: number;
 };
 type Turn = {
+  ui_language?: Locale;
   question: string;
   request_id: string;
 } & Partial<RetrievalOptions>;

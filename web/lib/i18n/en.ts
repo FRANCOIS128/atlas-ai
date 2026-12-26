@@ -74,4 +74,9 @@ export const en = {
   pageMissing: "Page not found",
   backToAtlas: "Back to Atlas AI",
   loadFailure: "Couldn’t load the workspace",
+  examples: "Example questions",
+  finchChanges: "What changed between Finch Recorder R1 and R2?",
+  finchLonger: "Which version has a longer replay buffer?",
+  finchExtra: "How many additional seconds does R2 save?",
+  finchRefund: "What is the refund policy?",
 };

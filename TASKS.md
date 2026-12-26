@@ -6,6 +6,8 @@
 
 - [x] 3. Translated the workspace, imports, reader, permissions, status updates and errors. Checked seven catalogue and UI rules, 25 stream checks, the production build, TypeScript and browser smoke flows.
 
+- [x] 4. Added a per-turn language hint, editable examples and separate real Finch chats. Verified 42 targeted Python tests, build, browser smoke, offline replays and both languages with local Ollama across an API restart. Frozen inference still requires the original backend.
+
 # Phase 8 — Optional multimodal experiment
 
 **Status:** 7 of 7 units complete. Phase 7 text retrieval remains the default.

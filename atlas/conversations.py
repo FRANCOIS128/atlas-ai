@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from atlas.access import role, visible
-from atlas.answers import Answer, Question, ask
+from atlas.answers import Answer, Language, Question, ask
 from atlas.collections import DB, require_collection
 from atlas.database import Conversation, Document, Message
 from atlas.retrieval import Options
@@ -28,6 +28,15 @@ class Thread(Title):
 class Turn(Options):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     question: str = Field(min_length=1, max_length=800, pattern=r"^[^\x00]+$")
+    ui_language: Language | None = None
+
+    def for_collection(self, collection_id: int) -> Question:
+        return Question(
+            question=self.question,
+            ui_language=self.ui_language,
+            collection_id=collection_id,
+            **self.options(),
+        )
 
 
 class Entry(Answer):
@@ -109,9 +118,7 @@ def history(collection_id: int, conversation_id: int, db: DB):
 @router.post("/{conversation_id}/messages", response_model=Entry)
 def send(collection_id: int, conversation_id: int, body: Turn, request: Request, db: DB):
     require_thread(db, collection_id, conversation_id)
-    result = ask(
-        Question(question=body.question, collection_id=collection_id, **body.options()), request, db
-    )
+    result = ask(body.for_collection(collection_id), request, db)
     if not isinstance(result, Answer):
         return result
     message = Message(

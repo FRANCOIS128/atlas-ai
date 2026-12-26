@@ -170,3 +170,26 @@
     max-width: 96%;
   }
 }
+.examples {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 28rem);
+  margin-top: 12px;
+}
+.examples button {
+  border: 1px solid var(--line);
+  text-align: left;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 44px;
+}
+.examples button:hover {
+  color: var(--accent);
+  background: var(--tint);
+}
+.examples svg {
+  color: var(--accent);
+  flex: 0 0 16px;
+  height: 16px;
+}

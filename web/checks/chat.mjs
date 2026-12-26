@@ -40,6 +40,23 @@ try {
   const interrupted = "断线后的问题";
   await signIn(page, readInput().credentials);
   assert.deepEqual(await read(threads), []);
+  const toggle = page.locator(".language-switch");
+  await button("哪个版本的回放缓冲时间更长？").click();
+  await toggle.click();
+  const composer = page.getByLabel("Ask a question", { exact: true });
+  assert.equal(await composer.inputValue(), "哪个版本的回放缓冲时间更长？");
+  await composer.fill("");
+  await button("What changed between Finch Recorder R1 and R2?").click();
+  assert.equal(
+    await composer.inputValue(),
+    "What changed between Finch Recorder R1 and R2?",
+  );
+  await toggle.click();
+  assert.equal(
+    await question.inputValue(),
+    "What changed between Finch Recorder R1 and R2?",
+  );
+  assert.deepEqual(await read(threads), []);
   await send(initial);
   await empty.waitFor();
   const [thread] = await read(threads);
@@ -247,7 +264,7 @@ try {
   } = replay.request().postDataJSON();
   assert.notEqual(request_id, previous.request_id);
   assert.equal(retried, previous.question);
-  assert.deepEqual(sent, scope);
+  assert.deepEqual(sent, { ...scope, ui_language: "zh-CN" });
   await empty.waitFor();
   const final = (await read(selected + "/messages")).at(-1);
   assert.deepEqual(final.retrieval.options, scope);
