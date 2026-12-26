@@ -6,6 +6,8 @@
 
 - [x] 3. Verified 17 Node checks and live Q4_0 inference on original Finch comparisons in both languages. The Gateway required a card, so generation runs in-process. Added a rejection check after an inaccurate power-saving draft.
 
+- [x] 4. Verified the 1440 px and 375 px Chrome reader with simulated inference and throttling. Both quotes, mobile focus, language switching, text safety and clearing passed alongside 17 Node tests.
+
 # English-first localisation
 
 - [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.

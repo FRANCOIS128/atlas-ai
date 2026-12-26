@@ -7,7 +7,7 @@
     "node": "22.x"
   },
   "scripts": {
-    "index": "node compile.mjs",
+    "index": "node compile.mjs && cp lib/corpus.mjs public/",
     "test": "npm run index && node --test test/*.test.mjs"
   },
   "dependencies": {
