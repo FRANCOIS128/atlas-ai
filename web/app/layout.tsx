@@ -1,4 +1,5 @@
 import "./global.css";
+import { LanguageSwitch } from "./language-switch";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { preference, resolveLocale, translate } from "../lib/i18n";
@@ -24,7 +25,10 @@ export default async function Layout({
   return (
     <html lang={locale}>
       <body>
-        <LanguageProvider initial={locale}>{children}</LanguageProvider>
+        <LanguageProvider initial={locale}>
+          <LanguageSwitch />
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -14,6 +14,9 @@ export async function signIn(page, credentials) {
   const url = process.env.ATLAS_WEB_URL;
   assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
   await page.goto(url);
+  // Existing regression flows explicitly exercise the Chinese interface.
+  if ((await page.locator("html").getAttribute("lang")) !== "zh-CN")
+    await page.locator(".language-switch").click();
   await page.getByLabel("用户名", { exact: true }).fill(credentials.username);
   // Playwright's error call log for fill() can contain its argument.
   try {

@@ -374,3 +374,52 @@ dialog input {
     margin-top: 13px;
   }
 }
+
+.language-switch {
+  position: fixed;
+  z-index: 9;
+  top: 15px;
+  right: 18px;
+  gap: 7px;
+  height: 40px;
+  padding: 0 13px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  background: white;
+  border: 1px solid #d8d7ed;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px #32256508;
+}
+.language-switch .lucide {
+  width: 17px;
+  height: 17px;
+}
+.language-switch:hover {
+  background: var(--tint);
+  border-color: #aba4ee;
+}
+.language-switch:active {
+  background: #dcd7ff;
+}
+.language-switch:focus-visible {
+  outline-color: var(--accent);
+}
+.reader header {
+  padding-right: 126px;
+}
+.sign-in:has(section) {
+  padding-top: 70px;
+  padding-bottom: 70px;
+}
+@media (max-width: 900px) {
+  .language-switch {
+    top: 10px;
+    right: 10px;
+    padding: 0 10px;
+  }
+  .workspace .chat-header,
+  .reader header {
+    padding-right: 112px;
+  }
+}

@@ -2,6 +2,8 @@
 
 - [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.
 
+- [x] 2. Globe switch and localised login. TypeScript, build and three resource tests passed. Headless Chrome with a Chinese locale verified keyboard switching, retained input, titles and reload at 1440 and 375 px with a simulated anonymous session.
+
 # Phase 8 — Optional multimodal experiment
 
 **Status:** 7 of 7 units complete. Phase 7 text retrieval remains the default.

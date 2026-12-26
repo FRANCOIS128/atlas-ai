@@ -1,3 +1,4 @@
+import type { Key } from "../lib/i18n";
 import { useLanguage } from "./language";
 import {
   useEffect,
@@ -27,8 +28,9 @@ function changedAccount() {
 }
 
 function Login() {
+  const { t } = useLanguage();
   const [busy, wait] = useState(false);
-  const [error, fail] = useState("");
+  const [error, fail] = useState<Key | "">("");
   async function login(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -46,10 +48,10 @@ function Login() {
     } catch (error) {
       fail(
         error instanceof ApiError && error.code === 429
-          ? "尝试次数过多，请稍等一分钟再登录。"
+          ? "tooMany"
           : error instanceof ApiError && [401, 422].includes(error.code)
-            ? "用户名或密码有误，请重新输入。"
-            : "暂时无法登录，请检查本机服务。",
+            ? "invalidLogin"
+            : "loginOffline",
       );
     } finally {
       wait(false);
@@ -62,11 +64,11 @@ function Login() {
           <Logo />
           Atlas AI
         </div>
-        <h1>登录阅读工作区</h1>
-        <p>使用这台电脑上已创建的本地账号。</p>
+        <h1>{t("loginHeading")}</h1>
+        <p>{t("loginHint")}</p>
         <form onSubmit={login}>
           <label>
-            用户名
+            {t("username")}
             <input
               name="username"
               autoComplete="username"
@@ -77,7 +79,7 @@ function Login() {
             />
           </label>
           <label>
-            密码
+            {t("password")}
             <input
               name="password"
               type="password"
@@ -85,9 +87,9 @@ function Login() {
               required
             />
           </label>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <button className="primary" disabled={busy}>
-            {busy ? "正在登录…" : "登录"}
+            {t(busy ? "signingIn" : "login")}
           </button>
         </form>
       </section>
