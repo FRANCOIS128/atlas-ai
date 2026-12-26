@@ -230,6 +230,11 @@ try {
     assert(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth));
   }
 
+  // Exercise wider glyph metrics than the macOS system font at tablet widths.
+  await page.addStyleTag({
+    content:
+      "@media (min-width: 901px) and (max-width: 1080px) { .reader header h2 { letter-spacing: 0.075em; } }",
+  });
   for (const width of [320, 375, 901, 1080]) {
     await page.setViewportSize({ width, height: 740 });
     await link(1).click();

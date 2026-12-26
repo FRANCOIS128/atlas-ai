@@ -10,6 +10,8 @@
 
 - [x] 5. Adjusted responsive controls, form validation and reader focus. Verified both languages at six widths from 320 to 1440 px, keyboard switching, citation continuity, the build, 37 frontend checks and two authenticated team sessions.
 
+- [x] 5.1. Reproduced the Ubuntu reader failure at 901 px with wider glyph spacing. Increased the source column width and verified production build, keyboard focus, highlights and browser smoke at both breakpoints.
+
 # Phase 8 — Optional multimodal experiment
 
 **Status:** 7 of 7 units complete. Phase 7 text retrieval remains the default.

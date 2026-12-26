@@ -98,7 +98,7 @@
     flex: none;
   }
 }
-@container (max-width: 310px) {
+@container (max-width: 350px) {
   .reader.open header {
     padding-left: 7px;
     gap: 2px;
