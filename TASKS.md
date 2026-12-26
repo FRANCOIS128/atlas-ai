@@ -8,6 +8,8 @@
 
 - [x] 4. Verified the 1440 px and 375 px Chrome reader with simulated inference and throttling. Both quotes, mobile focus, language switching, text safety and clearing passed alongside 17 Node tests.
 
+- [x] 5. Passed 22 Node checks including UTC rollover and concurrent reservations, plus both Chrome fixtures. Private Blob initially returned 403. The live repeat reserved and released a lease and rejected a stale write with 412.
+
 # English-first localisation
 
 - [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.

@@ -11,6 +11,7 @@
     "test": "npm run index && node --test test/*.test.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "3.0.1",
     "node-llama-cpp": "3.22.5"
   }
 }
