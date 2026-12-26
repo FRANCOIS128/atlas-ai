@@ -1,0 +1,22 @@
+# Public reader design
+
+## Scope
+
+The personal portfolio demo branches from the English-first reader at `ab1d2f4`, which includes main at `2ef2758`. Build a separate, read-only application in `demo/`. Deploy an explicit list of files to a new Hobby project with no Git auto-deploys. Never send the checkout, local environment or Docker contexts to the host.
+
+The full reader authenticates through a loopback Next.js proxy. FastAPI checks workspace membership and document grants before pgvector retrieval. Celery, Redis, MinIO and Ollama index private versions and preserve personal history. None of those services, credentials, cookies, addresses or routes belong in the public deployment. Leave the proxy's host, origin and CSRF guards intact.
+
+## Decision
+
+- Serve static assets and a single Node function on the same Vercel origin. Keep only the current tab's conversation in memory. Send one question at a time. No account, history API, uploads, tools or arbitrary URLs.
+- Compile a small allowlist of original Markdown into an immutable, line-addressed corpus. Include both Finch editions as separate sources and Heron as a control. Exclude the unversioned Finch duplicate, holdout data and private collections.
+- Use a bilingual sparse index with deterministic top five results. At this scale the entire public index fits in the function. This avoids a database, embedding service and new external credentials. The local Dense benchmark does not describe this path.
+- Use Vercel AI Gateway with project OIDC. Target the zero-priced NVIDIA Nemotron 3.5 Lightning Free route, check its [live catalogue](https://ai-gateway.vercel.sh/v1/models) before inference and stop on unavailable or nonzero pricing. Do not enable paid fallback, BYOK or automatic retries. The model provider may retain prompts and replies for improvement. Warn visitors before submission.
+- Stream progress and release only a checked final result. Bind generated claims to retrieved passage IDs and exact text. Calculate differences from cited measurements. Distinguish missing evidence from rejected output, infrastructure failures and throttling.
+- Coordinate short visitor limits, concurrent leases and a daily attempt counter with conditional writes to one private Blob. Retain no questions, replies or raw addresses in the ledger. Fail closed if enforcement is unavailable.
+
+## Constraints and acceptance
+
+This is a personal, non-commercial [Hobby](https://vercel.com/docs/plans/hobby) project. Keep well below [Blob's included operations](https://vercel.com/docs/vercel-blob/usage-and-pricing). Budget for contention and cold starts. The [Gateway free tier](https://vercel.com/docs/ai-gateway/pricing) has per-model limits. Monthly credit is not permission to buy credits. Recheck the plan, model, pricing, [identity](https://vercel.com/docs/ai-gateway/authentication-and-byok) and [conditional write semantics](https://vercel.com/docs/vercel-blob/using-blob-sdk) before changing providers.
+
+Verify retrieval, unsupported questions, source integrity, malformed output and quota races offline. Then exercise an anonymous production browser in English and Chinese, compare both line 5 values, inspect a new paraphrase, open the highlights, test refusal, clear, isolation, mobile layout and a real limit. Review network errors and deployment logs before advertising any URL. Keep the previous production deployment available for rollback.

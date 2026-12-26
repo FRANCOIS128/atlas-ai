@@ -1,3 +1,7 @@
+# Public interactive demo
+
+- [x] 1. Audited the local boundary, shareable manuals, Hobby plan and model catalogue. The existing 26 delivery checks and 37 web tests passed.
+
 # English-first localisation
 
 - [x] 1. Language provider and typed resources. Three unit tests, production build, TypeScript and three SSR checks passed with Chinese browser preferences.
