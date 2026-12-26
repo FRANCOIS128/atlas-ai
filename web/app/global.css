@@ -379,14 +379,24 @@ dialog input {
   }
 }
 
+:root {
+  --switch-width: 82px;
+  --switch-inset: 18px;
+  --switch-space: calc(var(--switch-width) + var(--switch-inset) + 10px);
+}
+:root:lang(zh-CN) {
+  --switch-width: 110px;
+}
 .language-switch {
   position: fixed;
   z-index: 9;
   top: 15px;
-  right: 18px;
+  right: var(--switch-inset);
+  width: var(--switch-width);
   gap: 7px;
   height: 40px;
-  padding: 0 13px;
+  padding: 0 5px;
+  white-space: nowrap;
   color: var(--accent);
   font-size: 14px;
   font-weight: 600;
@@ -410,21 +420,21 @@ dialog input {
   outline-color: var(--accent);
 }
 .reader header {
-  padding-right: 126px;
+  padding-right: var(--switch-space);
 }
 .sign-in:has(section) {
   padding-top: 70px;
   padding-bottom: 70px;
 }
 @media (max-width: 900px) {
+  :root {
+    --switch-inset: 10px;
+  }
   .language-switch {
     top: 10px;
-    right: 10px;
-    padding: 0 10px;
   }
-  .workspace .chat-header,
-  .reader header {
-    padding-right: 112px;
+  .workspace .chat-header {
+    padding-right: var(--switch-space);
   }
 }
 

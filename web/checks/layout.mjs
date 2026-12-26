@@ -36,11 +36,13 @@ try {
         if (
           el.closest("header") &&
           el.tagName === "BUTTON" &&
-          r.right > globe.left &&
+          r.right + 8 > globe.left &&
           r.top < globe.bottom &&
           r.bottom > globe.top
         )
-          bad.push("overlap " + el.getAttribute("aria-label"));
+          bad.push(
+            "insufficient switch clearance " + el.getAttribute("aria-label"),
+          );
       }
       return bad;
     }, scope);
@@ -70,7 +72,7 @@ try {
       if (locale === "en" && [1440, 320, 901].includes(width))
         await capture("workspace-" + width);
       await check(
-        "body,header,header button,.examples,.examples button,.composer,.composer small,.shelf,.documents,.team-account,.team-switch",
+        "body,.language-switch,header,header button,.examples,.examples button,.composer,.composer small,.shelf,.documents,.team-account,.team-switch",
       );
       if (width <= 900) {
         await page.locator(".chat-header .mobile").click();
