@@ -1,6 +1,16 @@
 # Atlas AI
 
-Ask a question in Chinese or English, compare product manuals and open the exact passage behind each claim in a local reading workspace.
+Which recorder saves more video when you press Replay? Ask Atlas in English or Chinese, then open the citations to check each answer against the manual.
+
+**[Live Demo](https://atlas-ai-reader.vercel.app/)** · [View Code](https://github.com/FRANCOIS128/atlas-ai/tree/codex/public-web-demo) · [Run locally](#try-it-locally)
+
+Select **Which version has a longer replay buffer, and by how much?** Open both citations to check the numbers. Finch R1 saves 20 seconds and R2 saves 47, a difference of 27 seconds. Then try the refund question to see how Atlas handles missing information.
+
+The public demo uses four read-only manuals, BM25 search and Qwen2.5 0.5B. It has a request limit and may take a few seconds to start. Use sample questions and keep private information out.
+
+## Local reader
+
+This branch contains the full local application. It uses Next.js, FastAPI, PostgreSQL with pgvector and Ollama. You can import documents, control access and return to the version cited in a conversation while you still have permission to read it.
 
 ![The local reader shows both Finch replay limits and the highlighted English source for one edition.](docs/images/atlas-reader.png)
 
@@ -24,7 +34,7 @@ Choose two different demo passwords of at least 12 characters. Open [Atlas at 12
 
 Click the numbered sources. [The first manual](examples/finch-r1.md#L5) says “Finch Recorder R1 saves the last 20 seconds of video when you press Replay.” [The second](examples/finch-r2.md#L5) specifies 47 seconds. Both are on line 5. The editions coexist as separate documents. Asking about a refund period returns insufficient evidence. Try the [90-second walkthrough](docs/LIVE_DEMO.md) or the [repeatable restart and access check](docs/SHOWCASE.md).
 
-**Measured limits.** On the [Phase 4 development set](docs/RETRIEVAL_RESULTS.md), exact Dense retrieval achieved 0.9886 macro Recall@5 and 0.9508 MRR@5 across 44 answerable questions. Dense remained the default under the frozen decision rule. The [Phase 6 report](docs/EVALUATION_REPORT.md) is provisional. Its independent labels await human review. A retrieved passage can still lead to a rejected answer, and a matching citation cannot establish that the claim is true.
+**Local retrieval.** On the [Phase 4 development set](docs/RETRIEVAL_RESULTS.md), dense search reached 98.86% macro Recall@5 and 0.9508 MRR@5 on 44 answerable questions. Reranking recovered one extra passage but added 68 ms to p95 retrieval time. Dense search remained the default. These scores measure retrieval in the local application. The [Phase 6 report](docs/EVALUATION_REPORT.md) is provisional. Its independent labels await human review. A retrieved passage can still lead to a rejected answer, and a matching citation cannot establish that the claim is true.
 
 ## Set up a fresh checkout
 
