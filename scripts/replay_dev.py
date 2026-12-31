@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 from shutil import copytree
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 
 from experiments import report
 from experiments.decision import choose
@@ -18,8 +17,7 @@ def replay_dev(output: Path) -> dict:
         raise ValueError("Keep replay output outside the reference directory")
     with TemporaryDirectory() as scratch:
         generated = Path(scratch)
-        with patch.object(report, "OUTPUT", generated):
-            summary = report.rebuild(RESULTS)
+        summary = report.rebuild(RESULTS, output=generated)
         for name in ("rankings.md", "summary.json"):
             if (generated / name).read_bytes() != (RESULTS / name).read_bytes():
                 raise ValueError(f"Development replay differs from {name}")
